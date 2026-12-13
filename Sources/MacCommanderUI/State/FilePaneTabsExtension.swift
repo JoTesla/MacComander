@@ -1,0 +1,102 @@
+import CoreFileSystem
+import CoreModels
+import Foundation
+
+/// Управление вкладками, выделением и сортировкой для `FilePaneViewModel`.
+extension FilePaneViewModel {
+    public func selectAll() {
+        selectedIDs = Set(visibleItems.filter { !$0.isParentEntry }.map(\.id))
+    }
+
+    public func invertSelection() {
+        let selectable = Set(visibleItems.filter { !$0.isParentEntry }.map(\.id))
+        selectedIDs = selectable.symmetricDifference(selectedIDs)
+    }
+
+    public func selectByMask(_ pattern: String) {
+        let matcher = WildcardMaskMatcher(pattern: pattern)
+        for item in visibleItems where !item.isParentEntry && matcher.matches(item.name) {
+            selectedIDs.insert(item.id)
+        }
+    }
+
+    public func deselectByMask(_ pattern: String) {
+        let matcher = WildcardMaskMatcher(pattern: pattern)
+        for item in visibleItems where !item.isParentEntry && matcher.matches(item.name) {
+            selectedIDs.remove(item.id)
+        }
+    }
+
+    public func toggleSelection(for item: FileItem) {
+        guard !item.isParentEntry else { return }
+        if selectedIDs.contains(item.id) {
+            selectedIDs.remove(item.id)
+        } else {
+            selectedIDs.insert(item.id)
+        }
+    }
+    public func selectTab(at index: Int) {
+        guard tabs.indices.contains(index) else { return }
+        activeTabIndex = index
+        reload()
+        onSessionChanged?()
+        onDirectoryChanged?(currentURL)
+    }
+
+    public func addTab(url: URL? = nil) {
+        let target = (url ?? currentURL).standardizedFileURL
+        tabs.append(PaneTabState(currentURL: target))
+        activeTabIndex = tabs.count - 1
+        reload()
+        onSessionChanged?()
+    }
+
+    public func duplicateTab(at index: Int) {
+        guard tabs.indices.contains(index) else { return }
+        tabs.insert(tabs[index].duplicated(), at: index + 1)
+        activeTabIndex = index + 1
+        reload()
+        onSessionChanged?()
+    }
+
+    public func closeTab(at index: Int) {
+        guard tabs.count > 1, tabs.indices.contains(index) else { return }
+        let removed = tabs.remove(at: index)
+        removeSearchResultsStorage(for: removed)
+        activeTabIndex = min(activeTabIndex, tabs.count - 1)
+        reload()
+        onSessionChanged?()
+    }
+
+    public func toggleLock(at index: Int) {
+        guard tabs.indices.contains(index) else { return }
+        tabs[index].toggleLock()
+        onSessionChanged?()
+    }
+
+    public func moveTab(from sourceIndex: Int, to destinationIndex: Int) {
+        guard tabs.indices.contains(sourceIndex),
+              tabs.indices.contains(destinationIndex),
+              sourceIndex != destinationIndex else {
+            return
+        }
+        let activeID = activeTab.id
+        let moved = tabs.remove(at: sourceIndex)
+        tabs.insert(moved, at: destinationIndex)
+        if let newActive = tabs.firstIndex(where: { $0.id == activeID }) {
+            activeTabIndex = newActive
+        }
+        onSessionChanged?()
+    }
+
+    public func setSortColumn(_ column: FileSortColumn) {
+        var descriptor = sortDescriptor
+        if descriptor.column == column {
+            descriptor.direction = descriptor.direction.toggled()
+        } else {
+            descriptor.column = column
+            descriptor.direction = .ascending
+        }
+        sortDescriptor = descriptor
+    }
+}

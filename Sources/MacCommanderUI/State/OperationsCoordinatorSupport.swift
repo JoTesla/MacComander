@@ -1,0 +1,55 @@
+import CoreModels
+import Foundation
+
+/// Тип открытого диалога файловой операции.
+public enum OperationDialogKind: Equatable, Sendable {
+    case copy
+    case move
+    case createDirectory
+    case delete(permanent: Bool)
+}
+
+extension OperationsCoordinator {
+    /// Проверяет корректность нового имени файла (запрещает пустое имя, `/`, `\`, `.`, `..` и дубль).
+    public static func validateRenameName(_ raw: String, originalName: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return "Имя не может быть пустым"
+        }
+        if trimmed == "." || trimmed == ".." {
+            return "Недопустимое имя: \(trimmed)"
+        }
+        if trimmed.contains("/") || trimmed.contains("\\") {
+            return "Имя не должно содержать разделители пути"
+        }
+        if trimmed == originalName {
+            return "Новое имя совпадает с исходным"
+        }
+        return nil
+    }
+
+    /// Выбирает строку для возврата курсора после удаления `F8`/`Shift+F8`.
+    public static func nextCursorIDAfterDeleting(
+        items: [FileItem],
+        deletedIDs: Set<FileItem.ID>
+    ) -> FileItem.ID? {
+        let remaining = items.filter { !deletedIDs.contains($0.id) }
+        guard !remaining.isEmpty else { return nil }
+        guard let firstDeletedIndex = items.firstIndex(where: { deletedIDs.contains($0.id) }) else {
+            return remaining.first(where: { !$0.isParentEntry })?.id ?? remaining.first?.id
+        }
+        let nextCandidates = items.dropFirst(firstDeletedIndex).filter {
+            !deletedIDs.contains($0.id) && !$0.isParentEntry
+        }
+        if let after = nextCandidates.first {
+            return after.id
+        }
+        let prevCandidates = items.prefix(firstDeletedIndex).filter {
+            !deletedIDs.contains($0.id) && !$0.isParentEntry
+        }
+        if let before = prevCandidates.last {
+            return before.id
+        }
+        return remaining.first?.id
+    }
+}

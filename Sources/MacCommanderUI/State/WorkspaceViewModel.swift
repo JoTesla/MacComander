@@ -1,0 +1,197 @@
+import CoreFileSystem
+import CoreModels
+import Foundation
+
+/// Главная ViewModel рабочего пространства MacCommander.
+@MainActor
+public final class WorkspaceViewModel: ObservableObject {
+    public let leftPane: FilePaneViewModel
+    public let rightPane: FilePaneViewModel
+    @Published public var activePanel: PanelSide
+    @Published public private(set) var panelFocusToken: UInt64 = 1
+    @Published public var showTerminal: Bool = false
+    @Published public var isSearchPresented: Bool = false
+    @Published public private(set) var volumes: [VolumeEntry] = []
+    @Published public var lastNotification: String = "Готово к работе"
+    @Published public var terminalSyncURL: URL?
+
+    private let volumeReader: VolumeInfoReader
+    private let defaults: UserDefaults
+    private let sessionKey: String
+
+    public var activePane: FilePaneViewModel {
+        activePanel == .left ? leftPane : rightPane
+    }
+
+    public var inactivePane: FilePaneViewModel {
+        activePanel == .left ? rightPane : leftPane
+    }
+
+    public init(
+        defaults: UserDefaults = .standard,
+        sessionKey: String = WorkspaceSessionSnapshot.defaultStorageKey,
+        volumeReader: VolumeInfoReader = VolumeInfoReader(),
+        loadInitialData: Bool = true,
+        restoreTabsOnLaunch: Bool = true
+    ) {
+        self.defaults = defaults
+        self.sessionKey = sessionKey
+        self.volumeReader = volumeReader
+
+        let homeURL = FileManager.default.homeDirectoryForCurrentUser
+        let snapshot = restoreTabsOnLaunch ? WorkspaceSessionSnapshot.load(from: defaults, key: sessionKey) : nil
+
+        self.leftPane = FilePaneViewModel(
+            initialURL: homeURL,
+            tabs: snapshot?.leftTabs,
+            activeTabIndex: snapshot?.leftActiveIndex ?? 0,
+            showHiddenFiles: snapshot?.showHiddenFiles ?? false,
+            volumeReader: volumeReader
+        )
+        self.rightPane = FilePaneViewModel(
+            initialURL: URL(fileURLWithPath: "/Applications"),
+            tabs: snapshot?.rightTabs,
+            activeTabIndex: snapshot?.rightActiveIndex ?? 0,
+            showHiddenFiles: snapshot?.showHiddenFiles ?? false,
+            volumeReader: volumeReader
+        )
+        self.activePanel = snapshot?.activePanel ?? .left
+
+        self.leftPane.attachCallbacks(
+            onSessionChanged: { [weak self] in self?.persistSession() },
+            onDirectoryChanged: { [weak self] url in
+                guard let self, self.activePanel == .left else { return }
+                self.terminalSyncURL = url
+            }
+        )
+        self.rightPane.attachCallbacks(
+            onSessionChanged: { [weak self] in self?.persistSession() },
+            onDirectoryChanged: { [weak self] url in
+                guard let self, self.activePanel == .right else { return }
+                self.terminalSyncURL = url
+            }
+        )
+
+        if loadInitialData {
+            refreshVolumes()
+            leftPane.reload()
+            rightPane.reload()
+            terminalSyncURL = activePane.currentURL
+        }
+    }
+
+    public func refreshVolumes() {
+        volumes = volumeReader.availableVolumes()
+    }
+
+    public func switchActivePanel() {
+        activePanel = activePanel.toggled()
+        if activePane.cursorID == nil {
+            activePane.cursorID = activePane.visibleItems.first?.id
+        }
+        terminalSyncURL = activePane.currentURL
+        panelFocusToken &+= 1
+        persistSession()
+    }
+
+    public func activatePanel(_ side: PanelSide) {
+        requestTableFocus(for: side)
+    }
+
+    public func requestTableFocus(for side: PanelSide) {
+        let changed = activePanel != side
+        if changed {
+            activePanel = side
+            terminalSyncURL = activePane.currentURL
+        }
+        if activePane.cursorID == nil {
+            activePane.cursorID = activePane.visibleItems.first?.id
+        }
+        panelFocusToken &+= 1
+        if changed {
+            persistSession()
+        }
+    }
+
+    public func syncActivePanelFromFirstResponder(_ side: PanelSide) {
+        guard activePanel != side else { return }
+        activePanel = side
+        terminalSyncURL = activePane.currentURL
+        persistSession()
+    }
+
+    /// Уравнивает пути обеих панелей (`Cmd+E`).
+    public func equalizePanels() {
+        let target = activePane.currentURL
+        _ = inactivePane.navigate(to: target)
+        lastNotification = "Панели синхронизированы: \(target.path)"
+    }
+
+    /// Открывает папку под курсором в противоположной панели (`Cmd+Left`/`Cmd+Right`).
+    public func openCursorInOppositePanel(targetSide: PanelSide) {
+        let sourcePane = targetSide == .right ? leftPane : rightPane
+        let destinationPane = targetSide == .right ? rightPane : leftPane
+        guard let cursorID = sourcePane.cursorID,
+              let item = sourcePane.items.first(where: { $0.id == cursorID }),
+              item.isDirectory,
+              case .local(let url) = item.location else {
+            return
+        }
+        _ = destinationPane.navigate(to: url)
+    }
+
+    /// Переключает отображение скрытых файлов в обеих панелях (`Cmd+.`).
+    public func toggleHiddenFiles() {
+        let newValue = !activePane.showHiddenFiles
+        leftPane.showHiddenFiles = newValue
+        rightPane.showHiddenFiles = newValue
+        leftPane.reload(preservingSelection: true)
+        rightPane.reload(preservingSelection: true)
+        persistSession()
+    }
+
+    public func toggleTerminal() {
+        showTerminal.toggle()
+        if showTerminal {
+            terminalSyncURL = activePane.currentURL
+        }
+    }
+
+    public func openSearch() {
+        isSearchPresented = true
+    }
+
+    public func navigateActivePane(to url: URL) {
+        _ = activePane.navigate(to: url)
+    }
+
+    /// Принудительно сохраняет состояние всех открытых вкладок обеих панелей.
+    public func saveAllTabsSession() {
+        persistSession()
+        lastNotification = "Сессия вкладок сохранена"
+    }
+
+    public func persistSession() {
+        let filteredLeft = Self.persistentTabs(from: leftPane)
+        let filteredRight = Self.persistentTabs(from: rightPane)
+        let snapshot = WorkspaceSessionSnapshot(
+            leftTabs: filteredLeft.tabs,
+            leftActiveIndex: filteredLeft.activeIndex,
+            rightTabs: filteredRight.tabs,
+            rightActiveIndex: filteredRight.activeIndex,
+            activePanel: activePanel,
+            showHiddenFiles: leftPane.showHiddenFiles
+        )
+        snapshot.save(to: defaults, key: sessionKey)
+    }
+
+    private static func persistentTabs(from pane: FilePaneViewModel) -> (tabs: [PaneTabState], activeIndex: Int) {
+        let nonSearch = pane.tabs.filter { !$0.isSearchResults }
+        guard !nonSearch.isEmpty else {
+            return ([PaneTabState(currentURL: pane.currentURL)], 0)
+        }
+        let activeID = pane.activeTab.id
+        let newIndex = nonSearch.firstIndex(where: { $0.id == activeID }) ?? 0
+        return (nonSearch, newIndex)
+    }
+}

@@ -1,0 +1,184 @@
+import CoreModels
+import CoreOperations
+import Foundation
+import Testing
+@testable import MacCommanderUI
+
+@Suite("OperationsCoordinator Tests")
+struct OperationsCoordinatorTests {
+    private func makeTempDir() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MacCommanderCoord-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    @Test("Валидация имени файла при конфликте и переименовании")
+    @MainActor
+    func validateRenameNames() {
+        #expect(OperationsCoordinator.validateRenameName("", originalName: "a.txt") != nil)
+        #expect(OperationsCoordinator.validateRenameName("   ", originalName: "a.txt") != nil)
+        #expect(OperationsCoordinator.validateRenameName(".", originalName: "a.txt") != nil)
+        #expect(OperationsCoordinator.validateRenameName("..", originalName: "a.txt") != nil)
+        #expect(OperationsCoordinator.validateRenameName("sub/a.txt", originalName: "a.txt") != nil)
+        #expect(OperationsCoordinator.validateRenameName("sub\\a.txt", originalName: "a.txt") != nil)
+        #expect(OperationsCoordinator.validateRenameName("a.txt", originalName: "a.txt") != nil)
+        #expect(OperationsCoordinator.validateRenameName("b.txt", originalName: "a.txt") == nil)
+    }
+
+    @Test("Выбор следующего курсора после удаления F8 не теряется на ..")
+    @MainActor
+    func nextCursorAfterDelete() {
+        let base = URL(fileURLWithPath: "/tmp/cursor")
+        let parent = FileItem.parentEntry(at: .local(base))
+        let f1 = FileItem(name: "one.txt", isDirectory: false, location: .local(base.appendingPathComponent("one.txt")))
+        let f2 = FileItem(name: "two.txt", isDirectory: false, location: .local(base.appendingPathComponent("two.txt")))
+        let f3 = FileItem(name: "three.txt", isDirectory: false, location: .local(base.appendingPathComponent("three.txt")))
+        let list = [parent, f1, f2, f3]
+
+        // Удаление среднего -> следующий
+        #expect(OperationsCoordinator.nextCursorIDAfterDeleting(items: list, deletedIDs: [f2.id]) == f3.id)
+        // Удаление последнего -> предыдущий файл (не ..)
+        #expect(OperationsCoordinator.nextCursorIDAfterDeleting(items: list, deletedIDs: [f3.id]) == f2.id)
+        // Удаление всех файлов -> ..
+        #expect(OperationsCoordinator.nextCursorIDAfterDeleting(items: list, deletedIDs: [f1.id, f2.id, f3.id]) == parent.id)
+    }
+
+    @Test("F7 создание вложенного каталога и Shift+F6 переименование через OperationsCoordinator")
+    @MainActor
+    func createDirectoryAndRename() throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let suiteName = "MacCommanderCoordTest.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let workspace = WorkspaceViewModel(defaults: defaults, loadInitialData: false)
+        _ = workspace.leftPane.navigate(to: root)
+
+        let coordinator = OperationsCoordinator(workspace: workspace)
+        coordinator.requestCreateDirectory()
+        coordinator.directoryName = "2026/12/Project_A"
+        coordinator.confirmCreateDirectory()
+
+        let created = root.appendingPathComponent("2026/12/Project_A")
+        #expect(FileManager.default.fileExists(atPath: created.path))
+        #expect(coordinator.activeDialog == nil)
+
+        let fileURL = root.appendingPathComponent("draft.txt")
+        try Data("hello".utf8).write(to: fileURL)
+        let item = FileItem(name: "draft.txt", isDirectory: false, location: .local(fileURL))
+
+        #expect(!coordinator.commitRename(item: item, newName: "../evil.txt"))
+        #expect(coordinator.errorMessage != nil)
+        #expect(coordinator.commitRename(item: item, newName: "final.txt"))
+        #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("final.txt").path))
+    }
+
+    @Test("F5 копирование через OperationsCoordinator завершает операцию в очереди")
+    @MainActor
+    func copyOperationThroughCoordinator() async throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let srcDir = root.appendingPathComponent("src")
+        let dstDir = root.appendingPathComponent("dst")
+        try FileManager.default.createDirectory(at: srcDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: dstDir, withIntermediateDirectories: true)
+        let srcFile = srcDir.appendingPathComponent("report.txt")
+        try Data("content".utf8).write(to: srcFile)
+
+        let suiteName = "MacCommanderCopyTest.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let workspace = WorkspaceViewModel(defaults: defaults, loadInitialData: false)
+        _ = workspace.leftPane.navigate(to: srcDir)
+        _ = workspace.rightPane.navigate(to: dstDir)
+
+        let item = FileItem(name: "report.txt", isDirectory: false, size: 7, location: .local(srcFile))
+        workspace.leftPane.replaceItemsForTesting([item])
+        workspace.leftPane.cursorID = item.id
+
+        let coordinator = OperationsCoordinator(workspace: workspace)
+        coordinator.requestCopy()
+        #expect(coordinator.activeDialog == .copy)
+        coordinator.confirmCopyOrMove(isMove: false)
+
+        let targetURL = dstDir.appendingPathComponent("report.txt")
+        let deadline = ContinuousClock.now + .seconds(5)
+        while ContinuousClock.now < deadline {
+            if FileManager.default.fileExists(atPath: targetURL.path) { break }
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        #expect(try String(contentsOf: targetURL, encoding: .utf8) == "content")
+    }
+
+    @Test("F8 confirmDelete удаляет в фоне через очередь и сдвигает курсор")
+    @MainActor
+    func confirmDeleteThroughQueue() async throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let f1 = root.appendingPathComponent("a.txt")
+        let f2 = root.appendingPathComponent("b.txt")
+        try Data("1".utf8).write(to: f1)
+        try Data("2".utf8).write(to: f2)
+
+        let suiteName = "MacCommanderDelTest.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let workspace = WorkspaceViewModel(defaults: defaults, loadInitialData: false)
+        _ = workspace.leftPane.navigate(to: root)
+
+        let item1 = FileItem(name: "a.txt", isDirectory: false, size: 1, location: .local(f1))
+        let item2 = FileItem(name: "b.txt", isDirectory: false, size: 1, location: .local(f2))
+        workspace.leftPane.replaceItemsForTesting([item1, item2])
+        workspace.leftPane.cursorID = item1.id
+
+        let coordinator = OperationsCoordinator(workspace: workspace)
+        coordinator.requestDelete(permanent: true)
+        #expect(coordinator.activeDialog == .delete(permanent: true))
+        coordinator.confirmDelete(permanent: true)
+
+        let deadline = ContinuousClock.now + .seconds(5)
+        while ContinuousClock.now < deadline {
+            let goneFromDisk = !FileManager.default.fileExists(atPath: f1.path)
+            let goneFromPane = !workspace.leftPane.items.contains(where: { $0.name == "a.txt" })
+            if goneFromDisk && goneFromPane && !workspace.lastNotification.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(!FileManager.default.fileExists(atPath: f1.path))
+        #expect(FileManager.default.fileExists(atPath: f2.path))
+        #expect(workspace.leftPane.cursorID == item2.id)
+    }
+
+    @Test("Отмена задачи при открытом окне конфликта завершает continuation")
+    @MainActor
+    func conflictPromptCancellation() async throws {
+        let coordinator = OperationsCoordinator()
+        let conflict = FileConflict(
+            sourceURL: URL(fileURLWithPath: "/tmp/src.txt"),
+            destinationURL: URL(fileURLWithPath: "/tmp/dst.txt"),
+            sourceSize: 1,
+            destinationSize: 1,
+            sourceDate: Date(),
+            destinationDate: Date(),
+            isDirectory: false
+        )
+
+        let task = Task {
+            try await coordinator.presentConflictPrompt(conflict)
+        }
+        try await Task.sleep(for: .milliseconds(20))
+        #expect(coordinator.activeConflict != nil)
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) {
+            _ = try await task.value
+        }
+        #expect(coordinator.activeConflict == nil)
+    }
+}

@@ -1,0 +1,191 @@
+import CoreModels
+import Foundation
+import SwiftUI
+
+/// Описание пользовательского клавиатурного сочетания.
+public struct KeyShortcutSpec: Codable, Sendable, Equatable, Hashable {
+    public var key: String
+    public var command: Bool
+    public var shift: Bool
+    public var option: Bool
+    public var control: Bool
+
+    public init(key: String, command: Bool = true, shift: Bool = false, option: Bool = false, control: Bool = false) {
+        self.key = key.lowercased()
+        self.command = command
+        self.shift = shift
+        self.option = option
+        self.control = control
+    }
+
+    public var displayString: String {
+        var result = ""
+        if control { result += "⌃" }
+        if option { result += "⌥" }
+        if shift { result += "⇧" }
+        if command { result += "⌘" }
+        result += key.uppercased()
+        return result
+    }
+
+    public var swiftUIKeyEquivalent: KeyEquivalent {
+        let char = key.first ?? "t"
+        return KeyEquivalent(char)
+    }
+
+    public var swiftUIModifiers: EventModifiers {
+        var mods: EventModifiers = []
+        if command { mods.insert(.command) }
+        if shift { mods.insert(.shift) }
+        if option { mods.insert(.option) }
+        if control { mods.insert(.control) }
+        return mods
+    }
+}
+
+/// Действия меню с настраиваемыми горячими клавишами.
+public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiable {
+    case newTab
+    case saveTabsSession
+    case closeTab
+    case duplicateTab
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .newTab: return "Новая вкладка"
+        case .saveTabsSession: return "Сохранить состояние всех вкладок"
+        case .closeTab: return "Закрыть вкладку"
+        case .duplicateTab: return "Дублировать вкладку"
+        }
+    }
+
+    public var defaultShortcut: KeyShortcutSpec {
+        switch self {
+        case .newTab: return KeyShortcutSpec(key: "t", command: true)
+        case .saveTabsSession: return KeyShortcutSpec(key: "s", command: true, shift: true)
+        case .closeTab: return KeyShortcutSpec(key: "w", command: true)
+        case .duplicateTab: return KeyShortcutSpec(key: "d", command: true)
+        }
+    }
+}
+
+/// Централизованное хранилище настроек MacCommander (вкладки, хоткеи, цветовые темы).
+@MainActor
+public final class AppSettingsStore: ObservableObject {
+    public static let defaultStorageKey = "com.maccommander.settings.v1"
+
+    private struct PersistedPayload: Codable {
+        var showTabCloseButtons: Bool
+        var closeTabOnMiddleClick: Bool
+        var restoreTabsOnLaunch: Bool
+        var shortcuts: [String: KeyShortcutSpec]
+        var activeThemeID: String
+        var customThemes: [AppColorTheme]
+    }
+
+    @Published public var showTabCloseButtons: Bool { didSet { save() } }
+    @Published public var closeTabOnMiddleClick: Bool { didSet { save() } }
+    @Published public var restoreTabsOnLaunch: Bool { didSet { save() } }
+    @Published public var shortcuts: [ShortcutAction: KeyShortcutSpec] { didSet { save() } }
+    @Published public var activeThemeID: String { didSet { save() } }
+    @Published public var customThemes: [AppColorTheme] { didSet { save() } }
+
+    private let defaults: UserDefaults
+    private let storageKey: String
+    private var isBootstrapping = true
+
+    public var allThemes: [AppColorTheme] { AppColorTheme.builtinThemes + customThemes }
+
+    public var activeTheme: AppColorTheme {
+        allThemes.first(where: { $0.id == activeThemeID }) ?? .pearcleanerAdaptive
+    }
+
+    public var newTabShortcut: KeyShortcutSpec { shortcut(for: .newTab) }
+    public var saveTabsSessionShortcut: KeyShortcutSpec { shortcut(for: .saveTabsSession) }
+    public var closeTabShortcut: KeyShortcutSpec { shortcut(for: .closeTab) }
+    public var duplicateTabShortcut: KeyShortcutSpec { shortcut(for: .duplicateTab) }
+
+    public init(defaults: UserDefaults = .standard, storageKey: String = AppSettingsStore.defaultStorageKey) {
+        self.defaults = defaults
+        self.storageKey = storageKey
+        self.showTabCloseButtons = true
+        self.closeTabOnMiddleClick = true
+        self.restoreTabsOnLaunch = true
+        self.shortcuts = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, $0.defaultShortcut) })
+        self.activeThemeID = AppColorTheme.pearcleanerAdaptive.id
+        self.customThemes = []
+        load()
+        isBootstrapping = false
+    }
+
+    public func shortcut(for action: ShortcutAction) -> KeyShortcutSpec {
+        shortcuts[action] ?? action.defaultShortcut
+    }
+
+    public func setShortcut(_ spec: KeyShortcutSpec, for action: ShortcutAction) {
+        shortcuts[action] = spec
+    }
+
+    public func resetShortcuts() {
+        shortcuts = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, $0.defaultShortcut) })
+    }
+
+    /// Возвращает пары конфликтующих команд с одинаковым сочетанием клавиш.
+    public func shortcutConflicts() -> [(ShortcutAction, ShortcutAction)] {
+        var conflicts: [(ShortcutAction, ShortcutAction)] = []
+        let actions = ShortcutAction.allCases
+        for i in 0..<actions.count {
+            for j in (i + 1)..<actions.count {
+                let a = actions[i], b = actions[j]
+                if shortcut(for: a) == shortcut(for: b) { conflicts.append((a, b)) }
+            }
+        }
+        return conflicts
+    }
+
+    /// Добавляет или обновляет пользовательскую тему и опционально делает её активной.
+    public func installTheme(_ theme: AppColorTheme, activate: Bool = true) {
+        if let idx = customThemes.firstIndex(where: { $0.id == theme.id }) {
+            customThemes[idx] = theme
+        } else if !AppColorTheme.builtinThemes.contains(where: { $0.id == theme.id }) {
+            customThemes.append(theme)
+        }
+        if activate { activeThemeID = theme.id }
+    }
+
+    public func removeCustomTheme(id: String) {
+        customThemes.removeAll { $0.id == id }
+        if activeThemeID == id { activeThemeID = AppColorTheme.pearcleanerAdaptive.id }
+    }
+
+    private func load() {
+        guard let data = defaults.data(forKey: storageKey),
+              let payload = try? JSONDecoder().decode(PersistedPayload.self, from: data) else { return }
+        showTabCloseButtons = payload.showTabCloseButtons
+        closeTabOnMiddleClick = payload.closeTabOnMiddleClick
+        restoreTabsOnLaunch = payload.restoreTabsOnLaunch
+        for (raw, spec) in payload.shortcuts {
+            if let action = ShortcutAction(rawValue: raw) { shortcuts[action] = spec }
+        }
+        customThemes = payload.customThemes
+        activeThemeID = payload.activeThemeID
+    }
+
+    private func save() {
+        guard !isBootstrapping else { return }
+        let rawShortcuts = Dictionary(uniqueKeysWithValues: shortcuts.map { ($0.key.rawValue, $0.value) })
+        let payload = PersistedPayload(
+            showTabCloseButtons: showTabCloseButtons,
+            closeTabOnMiddleClick: closeTabOnMiddleClick,
+            restoreTabsOnLaunch: restoreTabsOnLaunch,
+            shortcuts: rawShortcuts,
+            activeThemeID: activeThemeID,
+            customThemes: customThemes
+        )
+        if let data = try? JSONEncoder().encode(payload) {
+            defaults.set(data, forKey: storageKey)
+        }
+    }
+}

@@ -1,0 +1,235 @@
+import CoreModels
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Панель вкладок с поддержкой `Locked Tabs` и перетаскивания.
+public struct TabBarView: View {
+    @ObservedObject var pane: FilePaneViewModel
+    let scale: InterfaceScale
+    let showCloseButtons: Bool
+    let closeOnMiddleClick: Bool
+    let onActivatePanel: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appTheme) private var appTheme
+
+    public init(
+        pane: FilePaneViewModel,
+        scale: InterfaceScale,
+        showCloseButtons: Bool = true,
+        closeOnMiddleClick: Bool = true,
+        onActivatePanel: @escaping () -> Void
+    ) {
+        self.pane = pane
+        self.scale = scale
+        self.showCloseButtons = showCloseButtons
+        self.closeOnMiddleClick = closeOnMiddleClick
+        self.onActivatePanel = onActivatePanel
+    }
+
+    public var body: some View {
+        HStack(spacing: 4) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    ForEach(Array(pane.tabs.enumerated()), id: \.element.id) { index, tab in
+                        tabChip(tab: tab, index: index)
+                    }
+                }
+            }
+            Button {
+                onActivatePanel()
+                pane.addTab()
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: max(10, scale.fontSize - 1), weight: .semibold))
+            }
+            .buttonStyle(.borderless)
+            .frame(width: 24, height: 24)
+            .help("Новая вкладка")
+        }
+        .padding(.horizontal, 8)
+        .frame(height: scale.tabHeight)
+        .background(PearcleanerTheme.surfaceOverlay(for: colorScheme, theme: appTheme))
+    }
+
+    private func tabChip(tab: PaneTabState, index: Int) -> some View {
+        let isActive = index == pane.activeTabIndex
+        let accent = appTheme.isAdaptiveSystemDefault ? Color.accentColor : appTheme.accentColor.swiftUIColor
+        let border = appTheme.isAdaptiveSystemDefault ? Color.secondary.opacity(0.2) : appTheme.borderColor.swiftUIColor
+        let canClose = pane.tabs.count > 1 && !tab.isLocked
+        return HStack(spacing: 4) {
+            if tab.isLocked {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: max(9, scale.fontSize - 3)))
+                    .foregroundStyle(Color.orange)
+            }
+            Text(tab.title)
+                .font(.system(size: max(11, scale.fontSize - 1), weight: isActive ? .semibold : .regular))
+                .foregroundStyle(appTheme.isAdaptiveSystemDefault ? Color.primary : appTheme.primaryText.swiftUIColor)
+                .lineLimit(1)
+            if showCloseButtons && canClose {
+                Button {
+                    pane.closeTab(at: index)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8, weight: .bold))
+                }
+                .buttonStyle(.borderless)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(isActive ? accent.opacity(0.20) : Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(isActive ? accent.opacity(0.45) : border, lineWidth: 0.8)
+        )
+        .overlay {
+            MiddleClickTabMonitor(isEnabled: closeOnMiddleClick && canClose) {
+                pane.closeTab(at: index)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onActivatePanel()
+            pane.selectTab(at: index)
+        }
+        .onDrag {
+            NSItemProvider(object: "\(index)" as NSString)
+        }
+        .onDrop(of: [.plainText], isTargeted: nil) { providers in
+            guard let provider = providers.first else { return false }
+            provider.loadItem(forTypeIdentifier: UTType.plainText.identifier, options: nil) { data, _ in
+                let rawString: String?
+                if let str = data as? String {
+                    rawString = str
+                } else if let rawData = data as? Data {
+                    rawString = String(data: rawData, encoding: .utf8)
+                } else {
+                    rawString = nil
+                }
+                guard let text = rawString, let sourceIndex = Int(text) else { return }
+                Task { @MainActor in
+                    pane.moveTab(from: sourceIndex, to: index)
+                }
+            }
+            return true
+        }
+        .contextMenu {
+            Button(tab.isLocked ? "Открепить вкладку" : "Закрепить вкладку (Lock)") {
+                pane.toggleLock(at: index)
+            }
+            Button("Дублировать вкладку") {
+                pane.duplicateTab(at: index)
+            }
+            if pane.tabs.count > 1 {
+                Button("Закрыть вкладку") {
+                    pane.closeTab(at: index)
+                }
+            }
+        }
+    }
+}
+
+/// Строка навигации с кликабельными хлебными крошками, вводом пути (`Cmd+L`) и историей.
+public struct BreadcrumbsBarView: View {
+    @ObservedObject var pane: FilePaneViewModel
+    let scale: InterfaceScale
+    @StateObject private var editState = BreadcrumbEditState()
+
+    public var body: some View {
+        HStack(spacing: 6) {
+            Button {
+                pane.navigate(to: URL(fileURLWithPath: "/"))
+            } label: {
+                Text("/")
+                    .font(.system(size: max(11, scale.fontSize - 1), weight: .semibold))
+            }
+            .buttonStyle(.borderless)
+
+            Button {
+                pane.goUp()
+            } label: {
+                Text("..")
+                    .font(.system(size: max(11, scale.fontSize - 1), weight: .semibold))
+            }
+            .buttonStyle(.borderless)
+
+            if editState.isEditing {
+                TextField("Путь...", text: $editState.draftPath)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: max(11, scale.fontSize - 1)))
+                    .onSubmit {
+                        let expanded = (editState.draftPath as NSString).expandingTildeInPath
+                        pane.navigate(to: URL(fileURLWithPath: expanded))
+                        editState.isEditing = false
+                    }
+                    .onExitCommand {
+                        editState.isEditing = false
+                    }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 2) {
+                        ForEach(pathSegments, id: \.url) { segment in
+                            Button(segment.name) {
+                                pane.navigate(to: segment.url)
+                            }
+                            .buttonStyle(.borderless)
+                            .font(.system(size: max(11, scale.fontSize - 1)))
+                            Text("›")
+                                .foregroundStyle(Color.secondary)
+                        }
+                    }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) {
+                    editState.draftPath = pane.currentURL.path
+                    editState.isEditing = true
+                }
+            }
+
+            Spacer(minLength: 4)
+
+            Menu {
+                ForEach(Array(pane.activeTab.history.reversed().enumerated()), id: \.offset) { _, url in
+                    Button(url.path) {
+                        pane.navigate(to: url)
+                    }
+                }
+            } label: {
+                Image(systemName: "clock.arrow.circlepath")
+            }
+            .menuStyle(.borderlessButton)
+            .frame(width: 22)
+            .help("История переходов (Alt+Down)")
+
+            Button {
+                editState.draftPath = pane.currentURL.path
+                editState.isEditing.toggle()
+            } label: {
+                Image(systemName: "pencil")
+            }
+            .buttonStyle(.borderless)
+            .help("Редактировать путь (Cmd+L)")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+    }
+
+    private var pathSegments: [(name: String, url: URL)] {
+        let components = pane.currentURL.standardizedFileURL.pathComponents.filter { $0 != "/" }
+        var current = URL(fileURLWithPath: "/")
+        return components.map { name in
+            current = current.appendingPathComponent(name)
+            return (name: name, url: current)
+        }
+    }
+}
+
+@MainActor
+private final class BreadcrumbEditState: ObservableObject {
+    @Published var isEditing = false
+    @Published var draftPath = ""
+}

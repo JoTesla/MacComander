@@ -1,0 +1,98 @@
+import Foundation
+
+/// Пресет масштабирования интерфейса MacCommander.
+public enum InterfaceScale: String, CaseIterable, Codable, Sendable {
+    case compact
+    case standard
+    case large
+    case extraLarge
+
+    /// Локализованное название пресета.
+    public var displayName: String {
+        switch self {
+        case .compact:
+            return "Компактный"
+        case .standard:
+            return "Стандартный"
+        case .large:
+            return "Крупный"
+        case .extraLarge:
+            return "Очень крупный"
+        }
+    }
+
+    /// Высота строки таблицы файлов.
+    public var rowHeight: Double {
+        switch self {
+        case .compact: return 18
+        case .standard: return 22
+        case .large: return 28
+        case .extraLarge: return 34
+        }
+    }
+
+    /// Размер основного шрифта панели файлов.
+    public var fontSize: Double {
+        switch self {
+        case .compact: return 11
+        case .standard: return 13
+        case .large: return 15
+        case .extraLarge: return 17
+        }
+    }
+
+    /// Размер иконок файлов и папок.
+    public var iconSize: Double {
+        switch self {
+        case .compact: return 14
+        case .standard: return 16
+        case .large: return 20
+        case .extraLarge: return 24
+        }
+    }
+
+    /// Высота панели вкладок.
+    public var tabHeight: Double {
+        switch self {
+        case .compact: return 24
+        case .standard: return 28
+        case .large: return 34
+        case .extraLarge: return 40
+        }
+    }
+
+    /// Базовый отступ элементов интерфейса.
+    public var padding: Double {
+        switch self {
+        case .compact: return 6
+        case .standard: return 8
+        case .large: return 10
+        case .extraLarge: return 14
+        }
+    }
+
+    /// Переход к следующему более крупному пресету.
+    public func zoomIn() -> InterfaceScale {
+        switch self {
+        case .compact: return .standard
+        case .standard: return .large
+        case .large: return .extraLarge
+        case .extraLarge: return .extraLarge
+        }
+    }
+
+    /// Переход к предыдущему более компактному пресету.
+    public func zoomOut() -> InterfaceScale {
+        switch self {
+        case .compact: return .compact
+        case .standard: return .compact
+        case .large: return .standard
+        case .extraLarge: return .large
+        }
+    }
+
+    /// Сброс масштаба к стандартному пресету.
+    public static func reset() -> InterfaceScale {
+        .standard
+    }
+}

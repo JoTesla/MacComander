@@ -1,0 +1,224 @@
+import CoreModels
+import SwiftUI
+import ViewerEngine
+
+/// Единое представление Lister (`F3`) и `Quick View` (`Cmd+Q`) в стиле Pearcleaner.
+public struct ListerContentView: View {
+    let targetURL: URL?
+    let directoryItem: FileItem?
+    let isStandaloneSheet: Bool
+    let onClose: () -> Void
+
+    @StateObject private var vm = ListerViewModel()
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appTheme) private var appTheme
+
+    public init(
+        targetURL: URL?,
+        directoryItem: FileItem? = nil,
+        isStandaloneSheet: Bool = false,
+        onClose: @escaping () -> Void
+    ) {
+        self.targetURL = targetURL
+        self.directoryItem = directoryItem
+        self.isStandaloneSheet = isStandaloneSheet
+        self.onClose = onClose
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            headerBar
+            Divider()
+
+            if let dir = directoryItem, dir.isDirectory {
+                directorySummary(dir)
+            } else if let url = targetURL {
+                contentBody(for: url)
+                if vm.mode == .text || vm.mode == .code || vm.mode == .hex {
+                    Divider()
+                    footerBar
+                }
+            } else {
+                Text("Выберите файл для просмотра")
+                    .foregroundStyle(Color.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .frame(
+            minWidth: isStandaloneSheet ? 740 : 280,
+            minHeight: isStandaloneSheet ? 520 : 260
+        )
+        .onAppear {
+            vm.syntaxPalette = appTheme.isAdaptiveSystemDefault ? nil : appTheme.syntax
+            if let url = targetURL, directoryItem?.isDirectory != true {
+                vm.open(url: url, isDarkMode: resolvedIsDarkMode)
+            }
+        }
+        .onChange(of: targetURL) { _, newURL in
+            if let newURL, directoryItem?.isDirectory != true {
+                vm.open(url: newURL, isDarkMode: resolvedIsDarkMode)
+            } else {
+                vm.close()
+            }
+        }
+        .onChange(of: colorScheme) { _, newScheme in
+            vm.refreshWindow(isDarkMode: appTheme.isAdaptiveSystemDefault ? (newScheme == .dark) : appTheme.isDark)
+        }
+        .onChange(of: appTheme.id) { _, _ in
+            vm.syntaxPalette = appTheme.isAdaptiveSystemDefault ? nil : appTheme.syntax
+            vm.refreshWindow(isDarkMode: resolvedIsDarkMode)
+        }
+        .onDisappear {
+            vm.close()
+        }
+    }
+
+    private var resolvedIsDarkMode: Bool {
+        appTheme.isAdaptiveSystemDefault ? (colorScheme == .dark) : appTheme.isDark
+    }
+
+    private var headerBar: some View {
+        HStack(spacing: 8) {
+            Text(directoryItem?.name ?? targetURL?.lastPathComponent ?? "Просмотр")
+                .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
+
+            Spacer(minLength: 6)
+
+            if directoryItem?.isDirectory != true && targetURL != nil {
+                Picker("Режим", selection: Binding(
+                    get: { vm.mode },
+                    set: { vm.setMode($0, isDarkMode: resolvedIsDarkMode) }
+                )) {
+                    Text("Текст").tag(ViewerContentMode.text)
+                    Text("Код").tag(ViewerContentMode.code)
+                    Text("Hex").tag(ViewerContentMode.hex)
+                    Text("Медиа").tag(ViewerContentMode.image)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 210)
+
+                if vm.mode == .text || vm.mode == .code {
+                    Picker("Кодировка", selection: Binding(
+                        get: { vm.encoding },
+                        set: { vm.setEncoding($0, isDarkMode: resolvedIsDarkMode) }
+                    )) {
+                        ForEach(ViewerTextEncoding.allCases, id: \.self) { enc in
+                            Text(enc.displayName).tag(enc)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 112)
+
+                    Toggle("Перенос", isOn: $vm.wordWrap)
+                        .toggleStyle(.checkbox)
+                        .font(.caption)
+                }
+            }
+
+            Button("Закрыть") {
+                vm.close()
+                onClose()
+            }
+            .buttonStyle(.borderless)
+            .keyboardShortcut(isStandaloneSheet ? .cancelAction : nil)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    @ViewBuilder
+    private func contentBody(for url: URL) -> some View {
+        if let error = vm.errorMessage {
+            Text(error)
+                .foregroundStyle(Color.red)
+                .padding()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if vm.isLoading {
+            ProgressView("Загрузка...")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            switch vm.mode {
+            case .text, .code:
+                textViewer
+            case .hex:
+                hexViewer
+            case .image:
+                ListerImageView(url: url)
+            case .pdf:
+                ListerPDFView(url: url)
+            case .media:
+                ListerMediaView(url: url)
+            }
+        }
+    }
+
+    private var textViewer: some View {
+        let attributed = AttributedString(vm.highlightedText)
+        return ScrollView([.vertical, .horizontal]) {
+            Text(attributed)
+                .textSelection(.enabled)
+                .lineLimit(vm.wordWrap ? nil : 1000)
+                .frame(maxWidth: vm.wordWrap ? .infinity : nil, alignment: .leading)
+                .padding(10)
+        }
+    }
+
+    private var hexViewer: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+                ForEach(vm.hexLines) { line in
+                    HStack(spacing: 12) {
+                        Text(line.offsetString).foregroundStyle(Color.secondary)
+                        Text(line.hexColumns).frame(minWidth: 340, alignment: .leading)
+                        Text(line.asciiColumn).foregroundStyle(Color.accentColor)
+                    }
+                    .font(.system(size: 11, design: .monospaced))
+                    .textSelection(.enabled)
+                }
+            }
+            .padding(10)
+        }
+    }
+
+    private var footerBar: some View {
+        HStack(spacing: 8) {
+            TextField("Поиск в файле...", text: $vm.searchQuery)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 180)
+                .onSubmit { vm.findNext(isDarkMode: resolvedIsDarkMode) }
+            Button("Найти") { vm.findNext(isDarkMode: resolvedIsDarkMode) }
+                .buttonStyle(.bordered)
+            if !vm.searchStatus.isEmpty {
+                Text(vm.searchStatus)
+                    .font(.caption)
+                    .foregroundStyle(Color.secondary)
+            }
+            Spacer()
+            Text(String(format: "0x%08X / %d Б", vm.windowOffset, vm.fileSize))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(Color.secondary)
+            Button("⏮") { vm.goToStart(isDarkMode: resolvedIsDarkMode) }.disabled(!vm.canGoPreviousPage)
+            Button("◀") { vm.previousPage(isDarkMode: resolvedIsDarkMode) }.disabled(!vm.canGoPreviousPage)
+            Button("▶") { vm.nextPage(isDarkMode: resolvedIsDarkMode) }.disabled(!vm.canGoNextPage)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    private func directorySummary(_ item: FileItem) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(item.name, systemImage: "folder.fill")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+            Text("Тип: Директория")
+            Text("Размер: \(item.formattedSize)")
+            Text("Права: \(item.permissions.symbolicString)")
+            Text("Изменено: \(item.modificationDate.formatted(date: .abbreviated, time: .shortened))")
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(16)
+    }
+}
