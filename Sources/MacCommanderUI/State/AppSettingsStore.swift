@@ -80,14 +80,50 @@ public final class AppSettingsStore: ObservableObject {
         var showTabCloseButtons: Bool
         var closeTabOnMiddleClick: Bool
         var restoreTabsOnLaunch: Bool
+        var showToolbarButtonLabels: Bool
+        var fastTooltipDelayMs: Int
         var shortcuts: [String: KeyShortcutSpec]
         var activeThemeID: String
         var customThemes: [AppColorTheme]
+
+        init(
+            showTabCloseButtons: Bool,
+            closeTabOnMiddleClick: Bool,
+            restoreTabsOnLaunch: Bool,
+            showToolbarButtonLabels: Bool,
+            fastTooltipDelayMs: Int,
+            shortcuts: [String: KeyShortcutSpec],
+            activeThemeID: String,
+            customThemes: [AppColorTheme]
+        ) {
+            self.showTabCloseButtons = showTabCloseButtons
+            self.closeTabOnMiddleClick = closeTabOnMiddleClick
+            self.restoreTabsOnLaunch = restoreTabsOnLaunch
+            self.showToolbarButtonLabels = showToolbarButtonLabels
+            self.fastTooltipDelayMs = fastTooltipDelayMs
+            self.shortcuts = shortcuts
+            self.activeThemeID = activeThemeID
+            self.customThemes = customThemes
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            showTabCloseButtons = try c.decodeIfPresent(Bool.self, forKey: .showTabCloseButtons) ?? true
+            closeTabOnMiddleClick = try c.decodeIfPresent(Bool.self, forKey: .closeTabOnMiddleClick) ?? true
+            restoreTabsOnLaunch = try c.decodeIfPresent(Bool.self, forKey: .restoreTabsOnLaunch) ?? true
+            showToolbarButtonLabels = try c.decodeIfPresent(Bool.self, forKey: .showToolbarButtonLabels) ?? true
+            fastTooltipDelayMs = try c.decodeIfPresent(Int.self, forKey: .fastTooltipDelayMs) ?? 250
+            shortcuts = try c.decodeIfPresent([String: KeyShortcutSpec].self, forKey: .shortcuts) ?? [:]
+            activeThemeID = try c.decodeIfPresent(String.self, forKey: .activeThemeID) ?? AppColorTheme.pearcleanerAdaptive.id
+            customThemes = try c.decodeIfPresent([AppColorTheme].self, forKey: .customThemes) ?? []
+        }
     }
 
     @Published public var showTabCloseButtons: Bool { didSet { save() } }
     @Published public var closeTabOnMiddleClick: Bool { didSet { save() } }
     @Published public var restoreTabsOnLaunch: Bool { didSet { save() } }
+    @Published public var showToolbarButtonLabels: Bool { didSet { save() } }
+    @Published public var fastTooltipDelayMs: Int { didSet { save() } }
     @Published public var shortcuts: [ShortcutAction: KeyShortcutSpec] { didSet { save() } }
     @Published public var activeThemeID: String { didSet { save() } }
     @Published public var customThemes: [AppColorTheme] { didSet { save() } }
@@ -113,6 +149,8 @@ public final class AppSettingsStore: ObservableObject {
         self.showTabCloseButtons = true
         self.closeTabOnMiddleClick = true
         self.restoreTabsOnLaunch = true
+        self.showToolbarButtonLabels = true
+        self.fastTooltipDelayMs = 250
         self.shortcuts = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, $0.defaultShortcut) })
         self.activeThemeID = AppColorTheme.pearcleanerAdaptive.id
         self.customThemes = []
@@ -166,6 +204,8 @@ public final class AppSettingsStore: ObservableObject {
         showTabCloseButtons = payload.showTabCloseButtons
         closeTabOnMiddleClick = payload.closeTabOnMiddleClick
         restoreTabsOnLaunch = payload.restoreTabsOnLaunch
+        showToolbarButtonLabels = payload.showToolbarButtonLabels
+        fastTooltipDelayMs = payload.fastTooltipDelayMs
         for (raw, spec) in payload.shortcuts {
             if let action = ShortcutAction(rawValue: raw) { shortcuts[action] = spec }
         }
@@ -180,6 +220,8 @@ public final class AppSettingsStore: ObservableObject {
             showTabCloseButtons: showTabCloseButtons,
             closeTabOnMiddleClick: closeTabOnMiddleClick,
             restoreTabsOnLaunch: restoreTabsOnLaunch,
+            showToolbarButtonLabels: showToolbarButtonLabels,
+            fastTooltipDelayMs: fastTooltipDelayMs,
             shortcuts: rawShortcuts,
             activeThemeID: activeThemeID,
             customThemes: customThemes

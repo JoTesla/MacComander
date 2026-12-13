@@ -19,7 +19,7 @@ public struct SettingsWindowView: View {
     public var body: some View {
         TabView {
             tabsSection
-                .tabItem { Label("Вкладки", systemImage: "square.on.square") }
+                .tabItem { Label("Интерфейс", systemImage: "slider.horizontal.3") }
 
             shortcutsSection
                 .tabItem { Label("Горячие клавиши", systemImage: "keyboard") }
@@ -28,11 +28,19 @@ public struct SettingsWindowView: View {
                 .tabItem { Label("Цветовые схемы", systemImage: "paintpalette") }
         }
         .padding(16)
-        .frame(minWidth: 620, minHeight: 460)
+        .frame(minWidth: 620, minHeight: 480)
     }
 
     private var tabsSection: some View {
         Form {
+            Section("Панель инструментов и подсказки") {
+                Toggle("Показывать маленькие подписи под кнопками тулбара", isOn: $settings.showToolbarButtonLabels)
+                Picker("Задержка всплывающих подсказок", selection: $settings.fastTooltipDelayMs) {
+                    Text("150 мс (мгновенно)").tag(150)
+                    Text("250 мс (быстро)").tag(250)
+                    Text("500 мс (умеренно)").tag(500)
+                }
+            }
             Section("Поведение вкладок") {
                 Toggle("Показывать кнопку закрытия (×) на вкладках", isOn: $settings.showTabCloseButtons)
                 Toggle("Закрывать вкладку средней кнопкой мыши", isOn: $settings.closeTabOnMiddleClick)

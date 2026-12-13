@@ -44,7 +44,7 @@ public struct TabBarView: View {
             }
             .buttonStyle(.borderless)
             .frame(width: 24, height: 24)
-            .help("Новая вкладка")
+            .fastTooltip("Новая вкладка")
         }
         .padding(.horizontal, 8)
         .frame(height: scale.tabHeight)
@@ -74,6 +74,7 @@ public struct TabBarView: View {
                         .font(.system(size: 8, weight: .bold))
                 }
                 .buttonStyle(.borderless)
+                .fastTooltip("Закрыть вкладку")
             }
         }
         .padding(.horizontal, 8)
@@ -148,6 +149,7 @@ public struct BreadcrumbsBarView: View {
                     .font(.system(size: max(11, scale.fontSize - 1), weight: .semibold))
             }
             .buttonStyle(.borderless)
+            .fastTooltip("Корневой каталог (/)")
 
             Button {
                 pane.goUp()
@@ -156,6 +158,7 @@ public struct BreadcrumbsBarView: View {
                     .font(.system(size: max(11, scale.fontSize - 1), weight: .semibold))
             }
             .buttonStyle(.borderless)
+            .fastTooltip("На уровень выше (..)")
 
             if editState.isEditing {
                 TextField("Путь...", text: $editState.draftPath)
@@ -203,7 +206,7 @@ public struct BreadcrumbsBarView: View {
             }
             .menuStyle(.borderlessButton)
             .frame(width: 22)
-            .help("История переходов (Alt+Down)")
+            .fastTooltip("История переходов (Alt+Down)")
 
             Button {
                 editState.draftPath = pane.currentURL.path
@@ -212,7 +215,7 @@ public struct BreadcrumbsBarView: View {
                 Image(systemName: "pencil")
             }
             .buttonStyle(.borderless)
-            .help("Редактировать путь (Cmd+L)")
+            .fastTooltip("Редактировать путь (Cmd+L)")
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)

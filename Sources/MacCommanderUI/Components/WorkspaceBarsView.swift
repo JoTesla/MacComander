@@ -6,6 +6,7 @@ import SwiftUI
 public struct TopToolbarView: View {
     @ObservedObject var workspace: WorkspaceViewModel
     @Binding var interfaceScale: InterfaceScale
+    let showToolbarButtonLabels: Bool
     let onMultiRename: () -> Void
     let onCompare: () -> Void
     let onSyncDirs: () -> Void
@@ -16,6 +17,7 @@ public struct TopToolbarView: View {
     public init(
         workspace: WorkspaceViewModel,
         interfaceScale: Binding<InterfaceScale>,
+        showToolbarButtonLabels: Bool = true,
         onMultiRename: @escaping () -> Void = {},
         onCompare: @escaping () -> Void = {},
         onSyncDirs: @escaping () -> Void = {},
@@ -25,6 +27,7 @@ public struct TopToolbarView: View {
     ) {
         self.workspace = workspace
         self._interfaceScale = interfaceScale
+        self.showToolbarButtonLabels = showToolbarButtonLabels
         self.onMultiRename = onMultiRename
         self.onCompare = onCompare
         self.onSyncDirs = onSyncDirs
@@ -45,88 +48,99 @@ public struct TopToolbarView: View {
                                 .font(.system(size: max(11, interfaceScale.fontSize - 1)))
                         }
                         .buttonStyle(.bordered)
+                        .fastTooltip("Открыть «\(volume.name)»")
                     }
                 }
             }
 
             Spacer(minLength: 6)
 
-            HStack(spacing: 4) {
-                Button {
-                    workspace.toggleHiddenFiles()
-                } label: {
-                    Image(systemName: workspace.activePane.showHiddenFiles ? "eye.fill" : "eye.slash")
-                }
-                .buttonStyle(.bordered)
-                .help("Скрытые файлы (Cmd+.)")
+            HStack(spacing: 2) {
+                ToolbarActionButton(
+                    title: "Скрытые",
+                    systemImage: workspace.activePane.showHiddenFiles ? "eye.fill" : "eye.slash",
+                    tooltip: "Скрытые файлы (Cmd+.)",
+                    showLabel: showToolbarButtonLabels,
+                    isActive: workspace.activePane.showHiddenFiles
+                ) { workspace.toggleHiddenFiles() }
 
-                Button {
-                    workspace.equalizePanels()
-                } label: {
-                    Image(systemName: "equal.square")
-                }
-                .buttonStyle(.bordered)
-                .help("Уравнять панели (Cmd+E)")
+                ToolbarActionButton(
+                    title: "Уравнять",
+                    systemImage: "equal.square",
+                    tooltip: "Уравнять панели (Cmd+E)",
+                    showLabel: showToolbarButtonLabels
+                ) { workspace.equalizePanels() }
 
-                Button {
-                    workspace.activePane.calculateSizesForAllDirectories()
-                } label: {
-                    Image(systemName: "chart.bar.xaxis")
-                }
-                .buttonStyle(.bordered)
-                .help("Подсчитать размеры всех папок (Alt+Shift+Enter)")
+                ToolbarActionButton(
+                    title: "Размеры",
+                    systemImage: "chart.bar.xaxis",
+                    tooltip: "Подсчитать размеры всех папок (Alt+Shift+Enter)",
+                    showLabel: showToolbarButtonLabels
+                ) { workspace.activePane.calculateSizesForAllDirectories() }
 
-                Button { onMultiRename() } label: {
-                    Image(systemName: "pencil.and.outline")
-                }
-                .buttonStyle(.bordered)
-                .help("Групповое переименование (Cmd+M)")
+                ToolbarActionButton(
+                    title: "Имена",
+                    systemImage: "pencil.and.outline",
+                    tooltip: "Групповое переименование (Cmd+M)",
+                    showLabel: showToolbarButtonLabels,
+                    action: onMultiRename
+                )
 
-                Button { onCompare() } label: {
-                    Image(systemName: "rectangle.split.2x1")
-                }
-                .buttonStyle(.bordered)
-                .help("Сравнить файлы")
+                ToolbarActionButton(
+                    title: "Сравнить",
+                    systemImage: "rectangle.split.2x1",
+                    tooltip: "Сравнить файлы",
+                    showLabel: showToolbarButtonLabels,
+                    action: onCompare
+                )
 
-                Button { onSyncDirs() } label: {
-                    Image(systemName: "arrow.triangle.2.circlepath.doc.on.clipboard")
-                }
-                .buttonStyle(.bordered)
-                .help("Синхронизация каталогов")
+                ToolbarActionButton(
+                    title: "Синхр.",
+                    systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard",
+                    tooltip: "Синхронизация каталогов",
+                    showLabel: showToolbarButtonLabels,
+                    action: onSyncDirs
+                )
 
-                Button { onChecksums() } label: {
-                    Image(systemName: "checkmark.shield")
-                }
-                .buttonStyle(.bordered)
-                .help("Контрольные суммы (SHA256 / MD5 / CRC32)")
+                ToolbarActionButton(
+                    title: "Хэши",
+                    systemImage: "checkmark.shield",
+                    tooltip: "Контрольные суммы (SHA256 / MD5 / CRC32)",
+                    showLabel: showToolbarButtonLabels,
+                    action: onChecksums
+                )
 
-                Button { onRemoteConnections() } label: {
-                    Image(systemName: "network")
-                }
-                .buttonStyle(.bordered)
-                .help("Удалённые подключения (Cmd+K)")
+                ToolbarActionButton(
+                    title: "Сеть",
+                    systemImage: "network",
+                    tooltip: "Удалённые подключения (Cmd+K)",
+                    showLabel: showToolbarButtonLabels,
+                    action: onRemoteConnections
+                )
 
-                Button {
-                    workspace.openSearch()
-                } label: {
-                    Image(systemName: "magnifyingglass")
-                }
-                .buttonStyle(.bordered)
-                .help("Расширенный поиск (Cmd+F / Alt+F7)")
+                ToolbarActionButton(
+                    title: "Поиск",
+                    systemImage: "magnifyingglass",
+                    tooltip: "Расширенный поиск (Cmd+F / Alt+F7)",
+                    showLabel: showToolbarButtonLabels,
+                    isActive: workspace.isSearchPresented
+                ) { workspace.openSearch() }
 
-                Button {
-                    workspace.toggleTerminal()
-                } label: {
-                    Image(systemName: "terminal")
-                }
-                .buttonStyle(.bordered)
-                .help("Терминал (Ctrl+O / F9)")
+                ToolbarActionButton(
+                    title: "Терминал",
+                    systemImage: "terminal",
+                    tooltip: "Терминал (Ctrl+O / F9)",
+                    showLabel: showToolbarButtonLabels,
+                    isActive: workspace.showTerminal
+                ) { workspace.toggleTerminal() }
 
-                Button { onOpenSettings() } label: {
-                    Image(systemName: "gearshape")
-                }
-                .buttonStyle(.bordered)
-                .help("Настройки (⌘,)")
+                ToolbarActionButton(
+                    title: "Настройки",
+                    systemImage: "gearshape",
+                    tooltip: "Настройки (⌘,)",
+                    showLabel: showToolbarButtonLabels,
+                    action: onOpenSettings
+                )
             }
 
             Picker("Масштаб", selection: $interfaceScale) {
@@ -137,10 +151,11 @@ public struct TopToolbarView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 268)
+            .frame(width: 244)
+            .fastTooltip("Масштаб списка (Cmd + / Cmd - / Cmd 0)")
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.vertical, showToolbarButtonLabels ? 6 : 8)
         .pearCard(isActive: false)
     }
 

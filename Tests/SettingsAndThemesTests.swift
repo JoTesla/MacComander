@@ -202,4 +202,59 @@ struct SettingsAndThemesTests {
         #expect(loaded?.rightTabs.count == 2)
         #expect(vm.lastNotification == "Сессия вкладок сохранена")
     }
+
+    @Test("AppSettingsStore: миграция старого JSON, подписи тулбара и задержка хинтов")
+    @MainActor
+    func toolbarLabelsTooltipSettingsAndMigration() {
+        let suiteName = "mc.toolbar.settings.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let legacyJSON = """
+        {"showTabCloseButtons":false,"closeTabOnMiddleClick":true,"restoreTabsOnLaunch":false,"shortcuts":{},"activeThemeID":"one-dark-pro","customThemes":[]}
+        """
+        defaults.set(Data(legacyJSON.utf8), forKey: "legacy-key")
+
+        let migrated = AppSettingsStore(defaults: defaults, storageKey: "legacy-key")
+        #expect(!migrated.showTabCloseButtons)
+        #expect(!migrated.restoreTabsOnLaunch)
+        #expect(migrated.activeThemeID == "one-dark-pro")
+        #expect(migrated.showToolbarButtonLabels)
+        #expect(migrated.fastTooltipDelayMs == 250)
+
+        migrated.showToolbarButtonLabels = false
+        migrated.fastTooltipDelayMs = 150
+        let reloaded = AppSettingsStore(defaults: defaults, storageKey: "legacy-key")
+        #expect(!reloaded.showToolbarButtonLabels)
+        #expect(reloaded.fastTooltipDelayMs == 150)
+    }
+
+    @Test("FastTooltipPresenter.clampedOrigin: центрирование, кламп по краю и переворот вверх")
+    @MainActor
+    func fastTooltipClampedOrigin() {
+        let screen = CGRect(x: 0, y: 0, width: 1200, height: 800)
+        let tipSize = CGSize(width: 200, height: 26)
+
+        let centerOrigin = FastTooltipPresenter.clampedOrigin(
+            anchorFrame: CGRect(x: 500, y: 700, width: 40, height: 30),
+            tooltipSize: tipSize,
+            visibleScreen: screen
+        )
+        #expect(centerOrigin.x == 420)
+        #expect(centerOrigin.y == 668)
+
+        let rightEdgeOrigin = FastTooltipPresenter.clampedOrigin(
+            anchorFrame: CGRect(x: 1150, y: 500, width: 40, height: 30),
+            tooltipSize: tipSize,
+            visibleScreen: screen
+        )
+        #expect(rightEdgeOrigin.x == 994)
+
+        let bottomFlipOrigin = FastTooltipPresenter.clampedOrigin(
+            anchorFrame: CGRect(x: 300, y: 8, width: 40, height: 24),
+            tooltipSize: tipSize,
+            visibleScreen: screen
+        )
+        #expect(bottomFlipOrigin.y == 38)
+    }
 }

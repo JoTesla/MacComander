@@ -45,6 +45,7 @@ public struct WorkspaceRootView: View {
                 TopToolbarView(
                     workspace: workspace,
                     interfaceScale: $interfaceScale,
+                    showToolbarButtonLabels: settings.showToolbarButtonLabels,
                     onMultiRename: {
                         tools.openMultiRename(items: selectedOrCursorItems(in: workspace.activePane))
                     },
@@ -102,6 +103,7 @@ public struct WorkspaceRootView: View {
         }
         .environment(\.interfaceScale, interfaceScale)
         .environment(\.appTheme, settings.activeTheme)
+        .environment(\.fastTooltipDelayMs, settings.fastTooltipDelayMs)
         .onAppear {
             operations.attach(workspace: workspace)
         }
