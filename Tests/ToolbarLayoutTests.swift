@@ -35,8 +35,39 @@ struct ToolbarLayoutTests {
         #expect(ToolbarVolumesSection.iconName(for: .network) == "externaldrive.connected.to.line.below")
     }
 
+    @Test("ToolbarVolumesLayoutPlanner поштучно сжимает диски справа налево и включает fade-ленту")
+    func progressiveVolumeCollapseAndFadeOverflow() {
+        let fullWidths: [CGFloat] = [90, 120, 115, 85, 75]
+        let spacingTotal = CGFloat(fullWidths.count - 1) * ToolbarVolumesLayoutPlanner.itemSpacing
+        let compactWidth = ToolbarVolumesLayoutPlanner.compactItemWidth
+
+        let widePlan = ToolbarVolumesLayoutPlanner.plan(fullWidths: fullWidths, availableWidth: 600)
+        #expect(widePlan == ToolbarVolumesLayoutPlan(expandedCount: 5, showsOverflowAndFade: false, showsMenuOnly: false))
+
+        var observedCounts: [Int] = [widePlan.expandedCount]
+        for width in stride(from: 510.0, through: 174.0, by: -5.0) {
+            let plan = ToolbarVolumesLayoutPlanner.plan(fullWidths: fullWidths, availableWidth: width)
+            #expect(!plan.showsOverflowAndFade)
+            #expect(!plan.showsMenuOnly)
+            if plan.expandedCount != observedCounts.last {
+                observedCounts.append(plan.expandedCount)
+            }
+        }
+        #expect(observedCounts == [5, 4, 3, 2, 1, 0])
+
+        let exactZeroExpanded = CGFloat(fullWidths.count) * compactWidth + spacingTotal
+        let zeroExpandedPlan = ToolbarVolumesLayoutPlanner.plan(fullWidths: fullWidths, availableWidth: exactZeroExpanded)
+        #expect(zeroExpandedPlan == ToolbarVolumesLayoutPlan(expandedCount: 0, showsOverflowAndFade: false, showsMenuOnly: false))
+
+        let fadePlan = ToolbarVolumesLayoutPlanner.plan(fullWidths: fullWidths, availableWidth: 100)
+        #expect(fadePlan == ToolbarVolumesLayoutPlan(expandedCount: 0, showsOverflowAndFade: true, showsMenuOnly: false))
+
+        let menuOnlyPlan = ToolbarVolumesLayoutPlanner.plan(fullWidths: fullWidths, availableWidth: 40)
+        #expect(menuOnlyPlan == ToolbarVolumesLayoutPlan(expandedCount: 0, showsOverflowAndFade: true, showsMenuOnly: true))
+    }
+
     @MainActor
-    @Test("TopToolbarView укладывается в минимальную ширину карточки 868 pt с подписями и без них")
+    @Test("TopToolbarView укладывается в ширину карточки 868, 950 и 1050 pt с подписями и без них")
     func topToolbarFitsMinimumWindowWidth() {
         let suiteName = "ToolbarLayoutTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName) ?? .standard
@@ -50,23 +81,28 @@ struct ToolbarLayoutTests {
         )
         workspace.refreshVolumes()
 
-        for showLabels in [true, false] {
-            var scale: InterfaceScale = .extraLarge
-            let binding = Binding(get: { scale }, set: { scale = $0 })
-            let toolbar = TopToolbarView(
-                workspace: workspace,
-                interfaceScale: binding,
-                showToolbarButtonLabels: showLabels
-            )
-            .frame(width: 868)
+        for width in [CGFloat(868), CGFloat(950), CGFloat(1050)] {
+            for showLabels in [true, false] {
+                var scale: InterfaceScale = .extraLarge
+                let binding = Binding(get: { scale }, set: { scale = $0 })
+                let toolbar = TopToolbarView(
+                    workspace: workspace,
+                    interfaceScale: binding,
+                    showToolbarButtonLabels: showLabels
+                )
+                .frame(width: width)
 
-            let hostingView = NSHostingView(rootView: toolbar)
-            hostingView.frame = NSRect(x: 0, y: 0, width: 868, height: 80)
-            hostingView.layoutSubtreeIfNeeded()
+                let hostingView = NSHostingView(rootView: toolbar)
+                hostingView.frame = NSRect(x: 0, y: 0, width: width, height: 80)
+                hostingView.layoutSubtreeIfNeeded()
 
-            let fitting = hostingView.fittingSize
-            #expect(fitting.width <= 868, "TopToolbarView (showLabels=\(showLabels)) exceeded 868 pt: \(fitting.width)")
-            #expect(fitting.height > 0)
+                let fitting = hostingView.fittingSize
+                #expect(
+                    fitting.width <= width,
+                    "TopToolbarView (width=\(width), showLabels=\(showLabels)) exceeded width: \(fitting.width)"
+                )
+                #expect(fitting.height > 0)
+            }
         }
     }
 }
