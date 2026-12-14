@@ -214,4 +214,31 @@ struct ThemePreviewAndStylingTests {
         #expect(store.hiddenBuiltinThemeIDs.contains(AppColorTheme.macComanderAdaptive.id))
         #expect(store.hiddenBuiltinThemeIDs.contains(AppColorTheme.solarizedDark.id))
     }
+
+    @Test("SystemAppearanceObserver.resolvedColorScheme: конкретная схема для адаптивной темы в Light и Dark macOS")
+    func systemAppearanceResolvedColorScheme() {
+        #expect(SystemAppearanceObserver.resolvedColorScheme(for: .macComanderAdaptive, isSystemDark: false) == .light)
+        #expect(SystemAppearanceObserver.resolvedColorScheme(for: .macComanderAdaptive, isSystemDark: true) == .dark)
+        #expect(SystemAppearanceObserver.resolvedColorScheme(for: .solarizedDark, isSystemDark: false) == .dark)
+
+        let base = AppColorTheme.macComanderAdaptive
+        let lightTheme = AppColorTheme(
+            id: "custom.light",
+            name: "Custom Light",
+            source: .vscode,
+            isDark: false,
+            windowBackground: base.windowBackground,
+            cardBackground: base.cardBackground,
+            elevatedBackground: base.elevatedBackground,
+            primaryText: base.primaryText,
+            secondaryText: base.secondaryText,
+            accentColor: base.accentColor,
+            selectionBackground: base.selectionBackground,
+            borderColor: base.borderColor,
+            fileColors: base.fileColors,
+            syntax: base.syntax,
+            terminal: base.terminal
+        )
+        #expect(SystemAppearanceObserver.resolvedColorScheme(for: lightTheme, isSystemDark: true) == .light)
+    }
 }

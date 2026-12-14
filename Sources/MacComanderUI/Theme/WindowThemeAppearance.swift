@@ -28,6 +28,46 @@ public extension AppColorTheme {
     }
 }
 
+/// Отслеживает системный режим macOS (Light / Dark) для корректного сброса `.preferredColorScheme` в SwiftUI.
+@MainActor
+public final class SystemAppearanceObserver: ObservableObject {
+    public static let shared = SystemAppearanceObserver()
+
+    @Published public private(set) var isSystemDark: Bool
+    private nonisolated(unsafe) var observer: NSObjectProtocol?
+
+    public init() {
+        self.isSystemDark = Self.readSystemDarkMode()
+        self.observer = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refresh()
+            }
+        }
+    }
+
+    deinit {
+        if let observer {
+            DistributedNotificationCenter.default().removeObserver(observer)
+        }
+    }
+
+    public func refresh() {
+        isSystemDark = Self.readSystemDarkMode()
+    }
+
+    public static func readSystemDarkMode(defaults: UserDefaults = .standard) -> Bool {
+        defaults.string(forKey: "AppleInterfaceStyle")?.caseInsensitiveCompare("dark") == .orderedSame
+    }
+
+    public nonisolated static func resolvedColorScheme(for theme: AppColorTheme, isSystemDark: Bool) -> ColorScheme {
+        theme.isAdaptiveSystemDefault ? (isSystemDark ? .dark : .light) : (theme.isDark ? .dark : .light)
+    }
+}
+
 /// Синхронизирует `NSWindow.appearance` (и при необходимости фон непрозрачного окна) с `AppColorTheme`.
 public struct WindowAppearanceBridge: NSViewRepresentable {
     public let theme: AppColorTheme
@@ -81,13 +121,28 @@ public struct WindowAppearanceBridge: NSViewRepresentable {
     }
 }
 
+private struct MacComanderThemeModifier: ViewModifier {
+    let theme: AppColorTheme
+    let applyWindowBackground: Bool
+    @ObservedObject private var systemAppearance = SystemAppearanceObserver.shared
+
+    func body(content: Content) -> some View {
+        let resolvedScheme = SystemAppearanceObserver.resolvedColorScheme(
+            for: theme,
+            isSystemDark: systemAppearance.isSystemDark
+        )
+        content
+            .environment(\.appTheme, theme)
+            .environment(\.colorScheme, resolvedScheme)
+            .preferredColorScheme(resolvedScheme)
+            .tint(theme.isAdaptiveSystemDefault ? nil : theme.accentColor.swiftUIColor)
+            .background(WindowAppearanceBridge(theme: theme, applyWindowBackground: applyWindowBackground))
+    }
+}
+
 public extension View {
     /// Применяет тему MacComander на уровне окна: окружение, colorScheme, tint и NSAppearance.
     func applyMacComanderTheme(_ theme: AppColorTheme, applyWindowBackground: Bool = false) -> some View {
-        self
-            .environment(\.appTheme, theme)
-            .preferredColorScheme(theme.preferredSwiftUIColorScheme)
-            .tint(theme.isAdaptiveSystemDefault ? nil : theme.accentColor.swiftUIColor)
-            .background(WindowAppearanceBridge(theme: theme, applyWindowBackground: applyWindowBackground))
+        modifier(MacComanderThemeModifier(theme: theme, applyWindowBackground: applyWindowBackground))
     }
 }
