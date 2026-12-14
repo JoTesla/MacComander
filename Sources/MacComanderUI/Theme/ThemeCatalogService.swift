@@ -35,14 +35,22 @@ public struct URLSessionThemeFetcher: ThemeNetworkFetching {
 }
 
 /// Источник онлайн-каталога тем.
-public enum ThemeCatalogSource: String, CaseIterable, Sendable, Identifiable {
+public enum ThemeCatalogSource: String, CaseIterable, Codable, Sendable, Identifiable {
     case iterm2GitHub = "iTerm2-Color-Schemes (GitHub)"
     case openVSX = "Open VSX Themes"
     public var id: String { rawValue }
+
+    /// Имя файла локального кэша для каталога.
+    public var cacheFileName: String {
+        switch self {
+        case .iterm2GitHub: return "iterm2-catalog.json"
+        case .openVSX: return "openvsx-catalog.json"
+        }
+    }
 }
 
 /// Элемент каталога доступных к установке тем.
-public struct ThemeCatalogItem: Sendable, Identifiable, Equatable {
+public struct ThemeCatalogItem: Codable, Sendable, Identifiable, Equatable {
     public let id: String
     public let name: String
     public let subtitle: String

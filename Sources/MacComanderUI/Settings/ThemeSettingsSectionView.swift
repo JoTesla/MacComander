@@ -20,6 +20,12 @@ struct ThemeSettingsSectionView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .foregroundStyle(theme.resolvedPrimaryText)
+        .onAppear {
+            vm.restoreFromCache()
+        }
+        .onChange(of: vm.selectedCatalog) { _, newValue in
+            vm.switchCatalog(to: newValue)
+        }
         .onDisappear {
             vm.cancelAllTasks()
             vm.previewingID = nil
@@ -94,16 +100,20 @@ struct ThemeSettingsSectionView: View {
                     }
                 }
                 .labelsHidden()
-                Button("Загрузить") { loadCatalog() }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(vm.isLoadingCatalog)
+                Button(vm.catalogItems.isEmpty ? "Загрузить" : "Обновить") {
+                    vm.loadCatalog(using: catalogService)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(vm.isLoadingCatalog)
             }
 
             TextField("Поиск темы... (клик или ПКМ по строке для предпросмотра)", text: $vm.searchQuery)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit {
-                    if vm.selectedCatalog == .openVSX { loadCatalog() }
+                    if vm.selectedCatalog == .openVSX {
+                        vm.loadCatalog(using: catalogService)
+                    }
                 }
 
             if let preview = settings.previewTheme {
@@ -147,34 +157,6 @@ struct ThemeSettingsSectionView: View {
         }
     }
 
-    private func loadCatalog() {
-        vm.catalogTask?.cancel()
-        vm.isLoadingCatalog = true
-        vm.statusMessage = ""
-        vm.isError = false
-        let source = vm.selectedCatalog
-        let query = vm.searchQuery
-        let service = catalogService
-        vm.catalogTask = Task {
-            do {
-                let items: [ThemeCatalogItem]
-                switch source {
-                case .iterm2GitHub: items = try await service.fetchITerm2Catalog()
-                case .openVSX: items = try await service.fetchOpenVSXCatalog(query: query)
-                }
-                guard !Task.isCancelled else { return }
-                vm.catalogItems = items
-                vm.statusMessage = "Найдено тем: \(items.count)"
-                vm.isLoadingCatalog = false
-            } catch {
-                if isCancellation(error) { return }
-                vm.isError = true
-                vm.statusMessage = error.localizedDescription
-                vm.isLoadingCatalog = false
-            }
-        }
-    }
-
     private func previewCatalogItem(_ item: ThemeCatalogItem) {
         vm.previewTask?.cancel()
         vm.previewingID = nil
@@ -197,7 +179,7 @@ struct ThemeSettingsSectionView: View {
                     if vm.previewingID == targetID { vm.previewingID = nil }
                     return
                 }
-                vm.previewCache[targetID] = theme
+                vm.cachePreview(theme, for: targetID)
                 vm.activePreviewCatalogID = targetID
                 settings.startThemePreview(theme)
                 vm.statusMessage = "Предпросмотр: «\(theme.name)»"
@@ -247,7 +229,7 @@ struct ThemeSettingsSectionView: View {
                     if vm.installingID == targetID { vm.installingID = nil }
                     return
                 }
-                vm.previewCache[targetID] = theme
+                vm.cachePreview(theme, for: targetID)
                 vm.activePreviewCatalogID = nil
                 settings.installTheme(theme, activate: true)
                 vm.statusMessage = "Установлена тема «\(theme.name)»"
