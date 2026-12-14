@@ -1,5 +1,6 @@
 import AppKit
 import CoreModels
+import ObjectiveC
 
 /// Тематизированная строка `NSTableView` с поддержкой курсора активной/неактивной панели и отмеченных элементов.
 public final class ThemedTableRowView: NSTableRowView {
@@ -50,19 +51,48 @@ public final class ThemedTableRowView: NSTableRowView {
     }
 }
 
-/// Тематизированная ячейка заголовка колонки таблицы.
+private final class HeaderThemeBox: NSObject, Sendable {
+    let theme: AppColorTheme
+    init(_ theme: AppColorTheme) { self.theme = theme }
+}
+
+private nonisolated(unsafe) var headerThemeAssociationKey: UInt8 = 0
+
+/// Тематизированная ячейка заголовка колонки таблицы (без хранимых Swift-полей из-за `NSCopyObject`).
 public final class ThemedTableHeaderCell: NSTableHeaderCell {
-    public var theme: AppColorTheme = .macComanderAdaptive
+    public var theme: AppColorTheme {
+        get {
+            (objc_getAssociatedObject(self, &headerThemeAssociationKey) as? HeaderThemeBox)?.theme
+                ?? .macComanderAdaptive
+        }
+        set {
+            objc_setAssociatedObject(
+                self,
+                &headerThemeAssociationKey,
+                HeaderThemeBox(newValue),
+                .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+            )
+        }
+    }
+
+    public override func copy(with zone: NSZone? = nil) -> Any {
+        let copied = super.copy(with: zone)
+        if let cell = copied as? ThemedTableHeaderCell {
+            cell.theme = theme
+        }
+        return copied
+    }
 
     public override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
-        if theme.isAdaptiveSystemDefault {
+        let activeTheme = (controlView as? ThemedTableHeaderView)?.theme ?? theme
+        if activeTheme.isAdaptiveSystemDefault {
             super.draw(withFrame: cellFrame, in: controlView)
             return
         }
-        theme.elevatedBackground.nsColor.setFill()
+        activeTheme.elevatedBackground.nsColor.setFill()
         cellFrame.fill()
 
-        theme.borderColor.nsColor.setFill()
+        activeTheme.borderColor.nsColor.setFill()
         NSRect(x: cellFrame.minX, y: cellFrame.maxY - 1, width: cellFrame.width, height: 1).fill()
         NSRect(x: cellFrame.maxX - 1, y: cellFrame.minY + 4, width: 1, height: max(0, cellFrame.height - 8)).fill()
 
@@ -74,20 +104,21 @@ public final class ThemedTableHeaderCell: NSTableHeaderCell {
         )
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 11, weight: .semibold),
-            .foregroundColor: theme.secondaryText.nsColor
+            .foregroundColor: activeTheme.secondaryText.nsColor
         ]
         (stringValue as NSString).draw(in: titleRect, withAttributes: attrs)
     }
 
     public override func drawSortIndicator(withFrame cellFrame: NSRect, in controlView: NSView, ascending: Bool, priority: Int) {
-        if theme.isAdaptiveSystemDefault {
+        let activeTheme = (controlView as? ThemedTableHeaderView)?.theme ?? theme
+        if activeTheme.isAdaptiveSystemDefault {
             super.drawSortIndicator(withFrame: cellFrame, in: controlView, ascending: ascending, priority: priority)
             return
         }
         let symbol = ascending ? "▲" : "▼"
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 8.5, weight: .bold),
-            .foregroundColor: theme.accentColor.nsColor
+            .foregroundColor: activeTheme.accentColor.nsColor
         ]
         let point = NSPoint(x: cellFrame.maxX - 14, y: cellFrame.minY + max(0, (cellFrame.height - 11) / 2))
         (symbol as NSString).draw(at: point, withAttributes: attrs)

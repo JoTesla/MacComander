@@ -1,7 +1,10 @@
 import AppKit
 import CoreModels
+import os
 import SwiftUI
 import UniformTypeIdentifiers
+
+private let themeLogger = Logger(subsystem: "com.maccomander.app", category: "themes")
 
 /// Секция настроек цветовых схем: установленные темы, предпросмотр каталогов и локальный импорт.
 struct ThemeSettingsSectionView: View {
@@ -171,6 +174,7 @@ struct ThemeSettingsSectionView: View {
         vm.previewingID = item.id
         vm.statusMessage = "Загрузка превью «\(item.name)»..."
         vm.isError = false
+        themeLogger.info("Запуск превью темы: \(item.name, privacy: .public)")
         let service = catalogService
         let targetID = item.id
         vm.previewTask = Task {
@@ -184,12 +188,14 @@ struct ThemeSettingsSectionView: View {
                 vm.activePreviewCatalogID = targetID
                 settings.startThemePreview(theme)
                 vm.statusMessage = "Предпросмотр: «\(theme.name)»"
+                themeLogger.info("Применено превью темы: \(theme.name, privacy: .public)")
                 if vm.previewingID == targetID { vm.previewingID = nil }
             } catch {
                 if isCancellation(error) {
                     if vm.previewingID == targetID { vm.previewingID = nil }
                     return
                 }
+                themeLogger.error("Ошибка превью темы \(item.name, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 if vm.previewingID == targetID {
                     vm.isError = true
                     vm.statusMessage = error.localizedDescription
@@ -221,6 +227,7 @@ struct ThemeSettingsSectionView: View {
         vm.installingID = item.id
         vm.statusMessage = "Установка «\(item.name)»..."
         vm.isError = false
+        themeLogger.info("Установка темы из каталога: \(item.name, privacy: .public)")
         let service = catalogService
         let targetID = item.id
         vm.installTask = Task {
@@ -234,12 +241,14 @@ struct ThemeSettingsSectionView: View {
                 vm.activePreviewCatalogID = nil
                 settings.installTheme(theme, activate: true)
                 vm.statusMessage = "Установлена тема «\(theme.name)»"
+                themeLogger.info("Установлена тема: \(theme.name, privacy: .public)")
                 if vm.installingID == targetID { vm.installingID = nil }
             } catch {
                 if isCancellation(error) {
                     if vm.installingID == targetID { vm.installingID = nil }
                     return
                 }
+                themeLogger.error("Ошибка установки темы \(item.name, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 if vm.installingID == targetID {
                     vm.isError = true
                     vm.statusMessage = error.localizedDescription
@@ -271,7 +280,9 @@ struct ThemeSettingsSectionView: View {
                 settings.installTheme(theme, activate: true)
                 vm.isError = false
                 vm.statusMessage = "Импортирована тема «\(theme.name)»"
+                themeLogger.info("Импортирован файл темы: \(theme.name, privacy: .public)")
             } catch {
+                themeLogger.error("Ошибка импорта файла темы: \(error.localizedDescription, privacy: .public)")
                 vm.isError = true
                 vm.statusMessage = error.localizedDescription
             }

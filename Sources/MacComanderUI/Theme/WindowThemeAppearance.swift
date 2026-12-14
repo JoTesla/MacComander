@@ -88,7 +88,9 @@ public struct WindowAppearanceBridge: NSViewRepresentable {
     public func updateNSView(_ nsView: BridgeView, context: Context) {
         nsView.theme = theme
         nsView.applyWindowBackground = applyWindowBackground
-        nsView.applyToWindow()
+        DispatchQueue.main.async { [weak nsView] in
+            nsView?.applyToWindow()
+        }
     }
 
     @MainActor
@@ -98,7 +100,10 @@ public struct WindowAppearanceBridge: NSViewRepresentable {
 
         public override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            applyToWindow()
+            guard window != nil else { return }
+            DispatchQueue.main.async { [weak self] in
+                self?.applyToWindow()
+            }
         }
 
         func applyToWindow() {

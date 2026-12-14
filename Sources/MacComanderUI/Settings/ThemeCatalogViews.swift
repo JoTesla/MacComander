@@ -96,7 +96,7 @@ struct ThemeCatalogItemRow: View {
                         .foregroundStyle(theme.resolvedSecondaryText)
                 }
             } else {
-                Button("Установить") { onInstall() }
+                Button("Установить", action: onInstall)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
             }

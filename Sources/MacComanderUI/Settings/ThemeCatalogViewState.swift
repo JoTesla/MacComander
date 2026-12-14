@@ -1,5 +1,8 @@
 import CoreModels
 import Foundation
+import os
+
+private let themeCacheLogger = Logger(subsystem: "com.maccomander.app", category: "themes")
 
 /// Состояние каталога, локального кэша и временного предпросмотра тем в окне настроек.
 @MainActor
@@ -61,6 +64,7 @@ final class ThemeCatalogViewState: ObservableObject {
                     catalogItems = cached.items
                     isError = false
                     statusMessage = "Из кэша: \(cached.items.count) тем"
+                    themeCacheLogger.info("Восстановлен кэш каталога \(source.rawValue, privacy: .public): \(cached.items.count) тем")
                 } else {
                     catalogItems = []
                     isError = false
@@ -89,6 +93,7 @@ final class ThemeCatalogViewState: ObservableObject {
         let source = selectedCatalog
         let query = searchQuery
         let store = cacheStore
+        themeCacheLogger.info("Загрузка каталога тем: \(source.rawValue, privacy: .public)")
 
         catalogTask = Task {
             do {
@@ -102,6 +107,7 @@ final class ThemeCatalogViewState: ObservableObject {
                 catalogItems = items
                 statusMessage = "Обновлено: \(items.count) тем"
                 isLoadingCatalog = false
+                themeCacheLogger.info("Каталог \(source.rawValue, privacy: .public) загружен: \(items.count) тем")
 
                 let mergeExisting = (source == .openVSX && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 _ = try? await store.saveCatalog(items, for: source, mergeExisting: mergeExisting)
@@ -109,6 +115,7 @@ final class ThemeCatalogViewState: ObservableObject {
                 if error is CancellationError || (error as? URLError)?.code == .cancelled {
                     return
                 }
+                themeCacheLogger.error("Ошибка загрузки каталога \(source.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 isError = true
                 statusMessage = error.localizedDescription
                 isLoadingCatalog = false
