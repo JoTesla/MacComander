@@ -75,6 +75,7 @@ public struct WorkspaceRootView: View {
                         NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
                     }
                 )
+                .zIndex(20)
 
                 HSplitView {
                     panelCard(side: .left, pane: workspace.leftPane)

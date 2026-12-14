@@ -13,6 +13,7 @@ public struct TopToolbarView: View {
     let onChecksums: () -> Void
     let onRemoteConnections: () -> Void
     let onOpenSettings: () -> Void
+    @StateObject private var deckZState = DeckExpandZIndexState()
 
     public init(
         workspace: WorkspaceViewModel,
@@ -37,41 +38,102 @@ public struct TopToolbarView: View {
     }
 
     public var body: some View {
-        HStack(spacing: ToolbarMetrics.sectionSpacing) {
-            ToolbarVolumesSection(
-                volumes: workspace.volumes,
-                interfaceScale: interfaceScale,
-                showLabel: showToolbarButtonLabels,
-                onUnmountVolume: { workspace.unmountVolume($0) },
-                onConnectNetworkDrive: onRemoteConnections
-            ) { url in
-                workspace.navigateActivePane(to: url)
+        let controlH = ToolbarMetrics.scaleControlHeight(showLabel: showToolbarButtonLabels)
+        GeometryReader { proxy in
+            let rightMode = resolveRightMode(innerWidth: proxy.size.width)
+            HStack(spacing: ToolbarMetrics.sectionSpacing) {
+                ToolbarVolumesSection(
+                    volumes: workspace.volumes,
+                    interfaceScale: interfaceScale,
+                    showLabel: showToolbarButtonLabels,
+                    onUnmountVolume: { workspace.unmountVolume($0) },
+                    onConnectNetworkDrive: onRemoteConnections
+                ) { url in
+                    workspace.navigateActivePane(to: url)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .clipped()
+                .layoutPriority(0)
+
+                actionsRow
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(2)
+                    .zIndex(1)
+
+                rightControls(for: rightMode)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(2)
+                    .zIndex(20)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .clipped()
-            .layoutPriority(0)
-
-            actionsRow
-                .fixedSize(horizontal: true, vertical: false)
-                .layoutPriority(2)
-
-            ActivePaneViewModeToolbarHost(
-                pane: workspace.activePane,
-                showLabel: showToolbarButtonLabels
-            )
-            .fixedSize(horizontal: true, vertical: false)
-            .layoutPriority(2)
-
-            ToolbarScaleControl(
-                interfaceScale: $interfaceScale,
-                showLabel: showToolbarButtonLabels
-            )
-            .fixedSize(horizontal: true, vertical: false)
-            .layoutPriority(2)
+            .frame(width: proxy.size.width, height: controlH, alignment: .center)
         }
+        .frame(height: controlH)
         .padding(.horizontal, ToolbarMetrics.toolbarHorizontalPadding)
         .padding(.vertical, showToolbarButtonLabels ? 6 : 7)
         .pearCard(isActive: false)
+    }
+
+    private func resolveRightMode(innerWidth: CGFloat) -> ToolbarRightControlsMode {
+        let items = ToolbarVolumeItem.buildItems(volumes: workspace.volumes, includeConnectDrive: true)
+        let textFont = max(11, CGFloat(interfaceScale.fontSize - 1))
+        let spacing = CGFloat(max(0, items.count - 1)) * ToolbarVolumesLayoutPlanner.itemSpacing
+        let fullVolumesW = items.reduce(CGFloat(0)) { total, item in
+            total + ToolbarVolumesLayoutPlanner.estimatedFullWidth(
+                title: item.title, hasInlineEject: item.hasInlineEject, textFontSize: textFont
+            )
+        } + spacing
+        let compactVolumesW = CGFloat(items.count) * ToolbarVolumesLayoutPlanner.compactItemWidth + spacing
+        let actionsW = ToolbarAdaptiveLayoutPlanner.estimatedActionsWidth(showLabel: showToolbarButtonLabels)
+        return ToolbarAdaptiveLayoutPlanner.mode(
+            innerWidth: innerWidth,
+            fullVolumesWidth: fullVolumesW,
+            compactVolumesWidth: compactVolumesW,
+            actionsWidth: actionsW,
+            showLabel: showToolbarButtonLabels
+        )
+    }
+
+    @ViewBuilder
+    private func rightControls(for mode: ToolbarRightControlsMode) -> some View {
+        switch mode {
+        case .expanded:
+            HStack(spacing: ToolbarMetrics.sectionSpacing) {
+                ActivePaneViewModeToolbarHost(pane: workspace.activePane, showLabel: showToolbarButtonLabels)
+                ToolbarScaleControl(interfaceScale: $interfaceScale, showLabel: showToolbarButtonLabels)
+            }
+        case .deck:
+            HStack(spacing: ToolbarMetrics.sectionSpacing) {
+                ActivePaneViewModeDeckHost(
+                    pane: workspace.activePane,
+                    showLabel: showToolbarButtonLabels,
+                    onExpandedChange: { deckZState.isViewModeExpanded = $0 }
+                )
+                .zIndex(deckZState.isViewModeExpanded ? 30 : 10)
+
+                ToolbarDeckFanControl(
+                    items: InterfaceScale.allCases.map {
+                        ToolbarDeckItem(
+                            value: $0,
+                            title: $0.compactLabel,
+                            shortSymbol: $0.shortSymbol,
+                            systemImage: nil,
+                            tooltip: "Масштаб: \($0.displayName) (Cmd + / Cmd - / Cmd 0)"
+                        )
+                    },
+                    selectedValue: interfaceScale,
+                    showLabel: showToolbarButtonLabels,
+                    onExpandedChange: { deckZState.isScaleExpanded = $0 },
+                    onSelect: { interfaceScale = $0 }
+                )
+                .zIndex(deckZState.isScaleExpanded ? 30 : 5)
+            }
+        case .toolboxMenu:
+            ActivePaneToolboxMenuHost(
+                pane: workspace.activePane,
+                interfaceScale: $interfaceScale,
+                showLabel: showToolbarButtonLabels
+            )
+        }
     }
 
     private var actionsRow: some View {
@@ -166,15 +228,10 @@ public struct TopToolbarView: View {
 }
 
 /// Подписчик на активную панель для реактивного обновления состояния кнопок вида.
-private struct ActivePaneViewModeToolbarHost: View {
-    @ObservedObject var pane: FilePaneViewModel
-    let showLabel: Bool
-
-    var body: some View {
-        ToolbarViewModeControl(activeMode: pane.activeViewMode, showLabel: showLabel) { mode in
-            pane.setActiveTabViewMode(mode)
-        }
-    }
+@MainActor
+private final class DeckExpandZIndexState: ObservableObject {
+    @Published var isViewModeExpanded = false
+    @Published var isScaleExpanded = false
 }
 
 /// Строка состояния панели со счётчиком выделения и свободным местом на диске.

@@ -1,0 +1,176 @@
+import AppKit
+import CoreModels
+import SwiftUI
+
+/// Компактная кнопка-тулбокс на узком окне для выбора режима вида вкладки и масштаба интерфейса.
+public struct ToolbarViewAndScaleToolboxButton: View {
+    let activeMode: PaneViewMode
+    @Binding var interfaceScale: InterfaceScale
+    let showLabel: Bool
+    let onSelectMode: (PaneViewMode) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appTheme) private var appTheme
+    @StateObject private var anchorRef = VolumesMenuAnchorRef()
+    @StateObject private var hoverState = ToolboxHoverState()
+
+    public init(
+        activeMode: PaneViewMode,
+        interfaceScale: Binding<InterfaceScale>,
+        showLabel: Bool,
+        onSelectMode: @escaping (PaneViewMode) -> Void
+    ) {
+        self.activeMode = activeMode
+        self._interfaceScale = interfaceScale
+        self.showLabel = showLabel
+        self.onSelectMode = onSelectMode
+    }
+
+    public var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        let primaryFG = appTheme.isAdaptiveSystemDefault ? Color.primary : appTheme.primaryText.swiftUIColor
+        let secondaryFG = appTheme.isAdaptiveSystemDefault ? Color.secondary : appTheme.secondaryText.swiftUIColor
+        let btnW = ToolbarAdaptiveLayoutPlanner.toolboxButtonWidth(showLabel: showLabel)
+        let btnH = ToolbarMetrics.scaleControlHeight(showLabel: showLabel)
+
+        Button {
+            FastTooltipPresenter.shared.hide()
+            ViewAndScaleNSMenuPresenter.present(
+                activeMode: activeMode,
+                interfaceScale: interfaceScale,
+                onSelectMode: onSelectMode,
+                onSelectScale: { interfaceScale = $0 },
+                anchorView: anchorRef.view
+            )
+        } label: {
+            VStack(spacing: showLabel ? 2 : 0) {
+                HStack(spacing: 2) {
+                    Image(systemName: activeMode.systemImage)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(primaryFG)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(secondaryFG)
+                }
+                .frame(height: 15)
+                if showLabel {
+                    Text("Вид")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(secondaryFG)
+                        .lineLimit(1)
+                }
+            }
+            .frame(width: btnW, height: btnH)
+            .background(shape.fill(containerFill.opacity(hoverState.isHovered ? 1.0 : 0.88)))
+            .overlay(
+                shape.strokeBorder(
+                    PearcleanerTheme.cardStroke(isActive: false, colorScheme: colorScheme, theme: appTheme),
+                    lineWidth: 0.7
+                )
+            )
+            .background(VolumesMenuAnchorRepresentable(anchorRef: anchorRef))
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .onHover { hoverState.isHovered = $0 }
+        .fastTooltip("Вид (\(activeMode.title)) и масштаб (\(interfaceScale.shortSymbol))")
+    }
+
+    private var containerFill: Color {
+        if !appTheme.isAdaptiveSystemDefault { return appTheme.elevatedBackground.swiftUIColor }
+        return colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.06)
+    }
+}
+
+@MainActor
+private final class ToolboxHoverState: ObservableObject {
+    @Published var isHovered = false
+}
+
+@MainActor
+enum ViewAndScaleNSMenuPresenter {
+    static func present(
+        activeMode: PaneViewMode,
+        interfaceScale: InterfaceScale,
+        onSelectMode: @escaping (PaneViewMode) -> Void,
+        onSelectScale: @escaping (InterfaceScale) -> Void,
+        anchorView: NSView?
+    ) {
+        let menu = NSMenu()
+        let modeHeader = NSMenuItem(title: "Вид вкладки", action: nil, keyEquivalent: "")
+        modeHeader.isEnabled = false
+        menu.addItem(modeHeader)
+
+        for mode in PaneViewMode.allCases {
+            menu.addItem(ClosureMenuItem(
+                title: mode.title,
+                systemImage: mode.systemImage,
+                isSelected: mode == activeMode
+            ) { onSelectMode(mode) })
+        }
+
+        menu.addItem(.separator())
+        let scaleHeader = NSMenuItem(title: "Масштаб интерфейса", action: nil, keyEquivalent: "")
+        scaleHeader.isEnabled = false
+        menu.addItem(scaleHeader)
+
+        for scale in InterfaceScale.allCases {
+            menu.addItem(ClosureMenuItem(
+                title: "\(scale.displayName) (\(scale.shortSymbol))",
+                systemImage: "textformat.size",
+                isSelected: scale == interfaceScale
+            ) { onSelectScale(scale) })
+        }
+
+        if let view = anchorView {
+            let point = NSPoint(x: 0, y: view.isFlipped ? view.bounds.maxY + 4 : -4)
+            menu.popUp(positioning: nil, at: point, in: view)
+        } else if let event = NSApp.currentEvent, let view = event.window?.contentView {
+            NSMenu.popUpContextMenu(menu, with: event, for: view)
+        }
+    }
+}
+
+/// Подписчики на активную панель для реактивного переключения вида вкладки в тулбаре.
+struct ActivePaneViewModeToolbarHost: View {
+    @ObservedObject var pane: FilePaneViewModel
+    let showLabel: Bool
+
+    var body: some View {
+        ToolbarViewModeControl(activeMode: pane.activeViewMode, showLabel: showLabel) { mode in
+            pane.setActiveTabViewMode(mode)
+        }
+    }
+}
+
+struct ActivePaneViewModeDeckHost: View {
+    @ObservedObject var pane: FilePaneViewModel
+    let showLabel: Bool
+    let onExpandedChange: (Bool) -> Void
+
+    var body: some View {
+        ToolbarDeckFanControl(
+            items: PaneViewMode.allCases.map {
+                ToolbarDeckItem(value: $0, title: $0.title, shortSymbol: nil, systemImage: $0.systemImage, tooltip: "\($0.title): \($0.tooltip)")
+            },
+            selectedValue: pane.activeViewMode,
+            showLabel: showLabel,
+            onExpandedChange: onExpandedChange,
+            onSelect: { pane.setActiveTabViewMode($0) }
+        )
+    }
+}
+
+struct ActivePaneToolboxMenuHost: View {
+    @ObservedObject var pane: FilePaneViewModel
+    @Binding var interfaceScale: InterfaceScale
+    let showLabel: Bool
+
+    var body: some View {
+        ToolbarViewAndScaleToolboxButton(
+            activeMode: pane.activeViewMode,
+            interfaceScale: $interfaceScale,
+            showLabel: showLabel
+        ) { pane.setActiveTabViewMode($0) }
+    }
+}

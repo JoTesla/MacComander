@@ -143,13 +143,19 @@ struct VolumesMenuAnchorRepresentable: NSViewRepresentable {
 }
 
 @MainActor
-private final class ClosureMenuItem: NSMenuItem {
+final class ClosureMenuItem: NSMenuItem {
     private let actionHandler: () -> Void
 
-    init(title: String, systemImage: String, actionHandler: @escaping () -> Void) {
+    init(
+        title: String,
+        systemImage: String,
+        isSelected: Bool = false,
+        actionHandler: @escaping () -> Void
+    ) {
         self.actionHandler = actionHandler
         super.init(title: title, action: #selector(invokeAction), keyEquivalent: "")
         self.target = self
+        self.state = isSelected ? .on : .off
         self.image = NSImage(systemSymbolName: systemImage, accessibilityDescription: title)
     }
 
