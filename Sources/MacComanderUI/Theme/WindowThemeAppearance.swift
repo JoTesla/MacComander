@@ -53,7 +53,7 @@ public struct WindowAppearanceBridge: NSViewRepresentable {
 
     @MainActor
     public final class BridgeView: NSView {
-        var theme: AppColorTheme = .pearcleanerAdaptive
+        var theme: AppColorTheme = .macComanderAdaptive
         var applyWindowBackground = false
 
         public override func viewDidMoveToWindow() {

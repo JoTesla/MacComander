@@ -133,7 +133,7 @@ public final class AppSettingsStore: ObservableObject {
             let rawBrief = try c.decodeIfPresent(Int.self, forKey: .briefColumnWidth) ?? 190
             briefColumnWidth = min(max(rawBrief, 140), 300)
             shortcuts = try c.decodeIfPresent([String: KeyShortcutSpec].self, forKey: .shortcuts) ?? [:]
-            activeThemeID = try c.decodeIfPresent(String.self, forKey: .activeThemeID) ?? AppColorTheme.pearcleanerAdaptive.id
+            activeThemeID = try c.decodeIfPresent(String.self, forKey: .activeThemeID) ?? AppColorTheme.macComanderAdaptive.id
             customThemes = try c.decodeIfPresent([AppColorTheme].self, forKey: .customThemes) ?? []
             hiddenBuiltinThemeIDs = try c.decodeIfPresent([String].self, forKey: .hiddenBuiltinThemeIDs)
         }
@@ -186,7 +186,7 @@ public final class AppSettingsStore: ObservableObject {
         self.iconsViewSize = 72
         self.briefColumnWidth = 190
         self.shortcuts = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, $0.defaultShortcut) })
-        self.activeThemeID = AppColorTheme.pearcleanerAdaptive.id
+        self.activeThemeID = AppColorTheme.macComanderAdaptive.id
         self.customThemes = []
         self.hiddenBuiltinThemeIDs = []
         load()
@@ -241,8 +241,21 @@ public final class AppSettingsStore: ObservableObject {
             if let action = ShortcutAction(rawValue: raw) { shortcuts[action] = spec }
         }
         customThemes = payload.customThemes
-        hiddenBuiltinThemeIDs = Set(payload.hiddenBuiltinThemeIDs ?? [])
-        activeThemeID = payload.activeThemeID
+        hiddenBuiltinThemeIDs = Set((payload.hiddenBuiltinThemeIDs ?? []).map(Self.migrateBuiltinThemeID))
+        activeThemeID = Self.migrateBuiltinThemeID(payload.activeThemeID)
+    }
+
+    private static func migrateBuiltinThemeID(_ id: String) -> String {
+        if id == AppColorTheme.macComanderAdaptive.id || id == AppColorTheme.macComanderDarkGraphite.id {
+            return id
+        }
+        if id.hasSuffix("-adaptive") && (id.hasPrefix("builtin.") || !id.contains(".")) {
+            return AppColorTheme.macComanderAdaptive.id
+        }
+        if id.hasSuffix("-dark-graphite") && id.hasPrefix("builtin.") {
+            return AppColorTheme.macComanderDarkGraphite.id
+        }
+        return id
     }
 
     private func save() {

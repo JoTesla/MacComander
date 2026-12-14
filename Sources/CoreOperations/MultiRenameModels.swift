@@ -36,7 +36,7 @@ public enum CaseTransformMode: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Правило группового переименования в стиле Total Commander.
+/// Правило группового переименования файлов по шаблонам.
 public struct MultiRenameRule: Codable, Hashable, Sendable {
     public var nameTemplate: String
     public var extensionTemplate: String

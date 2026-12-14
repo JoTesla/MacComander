@@ -11,10 +11,10 @@ extension AppSettingsStore {
     }
 
     public var activeTheme: AppColorTheme {
-        previewTheme ?? allThemes.first(where: { $0.id == activeThemeID }) ?? .pearcleanerAdaptive
+        previewTheme ?? allThemes.first(where: { $0.id == activeThemeID }) ?? .macComanderAdaptive
     }
 
-    /// Проверяет, можно ли удалить тему (базовая `Pearcleaner Adaptive` защищена от удаления).
+    /// Проверяет, можно ли удалить тему (базовая `MacComander Adaptive` защищена от удаления).
     public func canDeleteTheme(_ theme: AppColorTheme) -> Bool {
         !theme.isAdaptiveSystemDefault
     }
@@ -52,7 +52,7 @@ extension AppSettingsStore {
 
     /// Удаляет загруженную тему или скрывает дополнительную встроенную тему, кроме базовой.
     public func removeTheme(id: String) {
-        guard id != AppColorTheme.pearcleanerAdaptive.id else { return }
+        guard id != AppColorTheme.macComanderAdaptive.id else { return }
         if AppColorTheme.builtinThemes.contains(where: { $0.id == id }) {
             hiddenBuiltinThemeIDs.insert(id)
         }
@@ -61,7 +61,7 @@ extension AppSettingsStore {
             previewTheme = nil
         }
         if activeThemeID == id {
-            activeThemeID = AppColorTheme.pearcleanerAdaptive.id
+            activeThemeID = AppColorTheme.macComanderAdaptive.id
         }
     }
 

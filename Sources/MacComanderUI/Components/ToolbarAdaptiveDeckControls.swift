@@ -268,7 +268,7 @@ public struct ToolbarDeckFanControl<Value: Hashable & Sendable>: View {
     private var primaryFG: Color { appTheme.isAdaptiveSystemDefault ? .primary : appTheme.primaryText.swiftUIColor }
     private var secondaryFG: Color { appTheme.isAdaptiveSystemDefault ? .secondary : appTheme.secondaryText.swiftUIColor }
     private var selectedFG: Color { appTheme.isAdaptiveSystemDefault ? .primary : appTheme.accentColor.swiftUIColor }
-    private var cardStroke: Color { PearcleanerTheme.cardStroke(isActive: false, colorScheme: colorScheme, theme: appTheme) }
+    private var cardStroke: Color { MacComanderTheme.cardStroke(isActive: false, colorScheme: colorScheme, theme: appTheme) }
     private var backdropFill: Color {
         if !appTheme.isAdaptiveSystemDefault { return appTheme.cardBackground.swiftUIColor }
         return colorScheme == .dark ? Color(nsColor: .windowBackgroundColor) : Color.white

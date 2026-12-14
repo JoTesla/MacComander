@@ -10,7 +10,7 @@ private final class MaskDialogState: ObservableObject {
     @Published var pattern = "*"
 }
 
-/// Корневое представление рабочего пространства MacComander в стиле Pearcleaner.
+/// Корневое представление рабочего пространства MacComander.
 public struct WorkspaceRootView: View {
     @Environment(\.openSettings) private var openSettings
     @Binding private var interfaceScale: InterfaceScale
@@ -155,7 +155,7 @@ public struct WorkspaceRootView: View {
                     isStandaloneSheet: false,
                     onClose: { tools.closeQuickView() }
                 )
-                .pearCard(isActive: isActive)
+                .surfaceCard(isActive: isActive)
             )
         }
         return AnyView(VStack(spacing: 0) {
@@ -232,7 +232,7 @@ public struct WorkspaceRootView: View {
             }
             PaneStatusBarView(pane: pane, scale: interfaceScale)
         }
-        .pearCard(isActive: isActive)
+        .surfaceCard(isActive: isActive)
         .contentShape(Rectangle())
         .onTapGesture {
             workspace.activatePanel(side)

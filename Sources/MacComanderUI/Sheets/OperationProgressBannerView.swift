@@ -62,7 +62,7 @@ public struct OperationProgressBannerView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .pearCard(isActive: false)
+            .surfaceCard(isActive: false)
         }
     }
 

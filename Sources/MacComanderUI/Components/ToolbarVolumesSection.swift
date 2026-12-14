@@ -157,7 +157,7 @@ private struct VolumePillChromeModifier: ViewModifier {
             .background(shape.fill(fill))
             .overlay(
                 shape.strokeBorder(
-                    PearcleanerTheme.cardStroke(isActive: false, colorScheme: colorScheme, theme: appTheme),
+                    MacComanderTheme.cardStroke(isActive: false, colorScheme: colorScheme, theme: appTheme),
                     lineWidth: 0.8
                 )
             )

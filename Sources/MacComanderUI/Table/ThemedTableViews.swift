@@ -3,7 +3,7 @@ import CoreModels
 
 /// Тематизированная строка `NSTableView` с поддержкой курсора активной/неактивной панели и отмеченных элементов.
 public final class ThemedTableRowView: NSTableRowView {
-    public var theme: AppColorTheme = .pearcleanerAdaptive
+    public var theme: AppColorTheme = .macComanderAdaptive
     public var isActivePanel: Bool = true
     public var isMarkedItem: Bool = false
 
@@ -52,7 +52,7 @@ public final class ThemedTableRowView: NSTableRowView {
 
 /// Тематизированная ячейка заголовка колонки таблицы.
 public final class ThemedTableHeaderCell: NSTableHeaderCell {
-    public var theme: AppColorTheme = .pearcleanerAdaptive
+    public var theme: AppColorTheme = .macComanderAdaptive
 
     public override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
         if theme.isAdaptiveSystemDefault {
@@ -96,7 +96,7 @@ public final class ThemedTableHeaderCell: NSTableHeaderCell {
 
 /// Тематизированный заголовок таблицы, закрашивающий всю ширину полосы колонок.
 public final class ThemedTableHeaderView: NSTableHeaderView {
-    public var theme: AppColorTheme = .pearcleanerAdaptive
+    public var theme: AppColorTheme = .macComanderAdaptive
 
     public override func draw(_ dirtyRect: NSRect) {
         if !theme.isAdaptiveSystemDefault {

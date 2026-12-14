@@ -160,7 +160,7 @@ public enum ExternalThemeImporter {
     private static func importJetBrainsTheme(_ root: [String: Any], fallbackName: String) -> AppColorTheme {
         let name = (root["name"] as? String) ?? fallbackName
         let isDark = (root["dark"] as? Bool) ?? true
-        let base = isDark ? AppColorTheme.pearcleanerDarkGraphite : lightFallback(name: name)
+        let base = isDark ? AppColorTheme.macComanderDarkGraphite : lightFallback(name: name)
         let ui = root["ui"] as? [String: Any] ?? [:]
         let colors = root["colors"] as? [String: Any] ?? [:]
         func c(_ key: String, _ fallback: RGBAColor) -> RGBAColor {
@@ -188,10 +188,10 @@ public enum ExternalThemeImporter {
         guard parser.parse() else {
             throw ThemeImportError.invalidXML(parser.parserError?.localizedDescription ?? fallbackName)
         }
-        let bg = delegate.colors["CONSOLE_BACKGROUND_KEY"] ?? delegate.colors["GUTTER_BACKGROUND"] ?? AppColorTheme.pearcleanerDarkGraphite.cardBackground
-        let fg = delegate.colors["LINE_NUMBERS_COLOR"] ?? AppColorTheme.pearcleanerDarkGraphite.primaryText
+        let bg = delegate.colors["CONSOLE_BACKGROUND_KEY"] ?? delegate.colors["GUTTER_BACKGROUND"] ?? AppColorTheme.macComanderDarkGraphite.cardBackground
+        let fg = delegate.colors["LINE_NUMBERS_COLOR"] ?? AppColorTheme.macComanderDarkGraphite.primaryText
         let isDark = luminance(bg) < 0.5
-        let base = isDark ? AppColorTheme.pearcleanerDarkGraphite : lightFallback(name: delegate.schemeName)
+        let base = isDark ? AppColorTheme.macComanderDarkGraphite : lightFallback(name: delegate.schemeName)
         let syntax = ThemeSyntaxColors(
             keyword: delegate.attrColors["DEFAULT_KEYWORD"] ?? base.syntax.keyword,
             string: delegate.attrColors["DEFAULT_STRING"] ?? base.syntax.string,

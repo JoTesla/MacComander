@@ -5,7 +5,7 @@ import SwiftUI
 /// Псевдоним кросс-модульного цвета RGBA для совместимости UI-слоя.
 public typealias FileColorRGBA = RGBAColor
 
-/// Системный размытый фон окна в стиле Pearcleaner.
+/// Системный размытый фон окна MacComander.
 public struct VisualEffectBackground: NSViewRepresentable {
     public let material: NSVisualEffectView.Material
     public let blendingMode: NSVisualEffectView.BlendingMode
@@ -44,7 +44,7 @@ private struct InterfaceScaleEnvironmentKey: EnvironmentKey {
 
 /// Ключ окружения SwiftUI для активной цветовой темы приложения.
 private struct AppThemeEnvironmentKey: EnvironmentKey {
-    static let defaultValue: AppColorTheme = .pearcleanerAdaptive
+    static let defaultValue: AppColorTheme = .macComanderAdaptive
 }
 
 public extension EnvironmentValues {
@@ -99,18 +99,18 @@ public extension AdaptiveColor {
     }
 }
 
-/// Палитра и константы дизайн-системы Pearcleaner.
-public enum PearcleanerTheme {
+/// Палитра и константы дизайн-системы MacComander.
+public enum MacComanderTheme {
     public static let cardCornerRadius: CGFloat = 12
     public static let cardBorderWidth: CGFloat = 1
     public static let activeBorderWidth: CGFloat = 1.5
 
-    public static func cardFill(for colorScheme: ColorScheme, theme: AppColorTheme = .pearcleanerAdaptive) -> Color {
+    public static func cardFill(for colorScheme: ColorScheme, theme: AppColorTheme = .macComanderAdaptive) -> Color {
         if !theme.isAdaptiveSystemDefault { return theme.cardBackground.swiftUIColor }
         return colorScheme == .dark ? Color.white.opacity(0.06) : Color.white.opacity(0.72)
     }
 
-    public static func cardStroke(isActive: Bool, colorScheme: ColorScheme, theme: AppColorTheme = .pearcleanerAdaptive) -> Color {
+    public static func cardStroke(isActive: Bool, colorScheme: ColorScheme, theme: AppColorTheme = .macComanderAdaptive) -> Color {
         if !theme.isAdaptiveSystemDefault {
             return isActive ? theme.accentColor.swiftUIColor.opacity(0.85) : theme.borderColor.swiftUIColor
         }
@@ -123,31 +123,31 @@ public enum PearcleanerTheme {
         return Color.black.opacity(isActive ? 0.14 : 0.08)
     }
 
-    public static func surfaceOverlay(for colorScheme: ColorScheme, theme: AppColorTheme = .pearcleanerAdaptive) -> Color {
+    public static func surfaceOverlay(for colorScheme: ColorScheme, theme: AppColorTheme = .macComanderAdaptive) -> Color {
         if !theme.isAdaptiveSystemDefault { return theme.elevatedBackground.swiftUIColor.opacity(0.75) }
         return colorScheme == .dark ? Color.white.opacity(0.05) : Color.black.opacity(0.03)
     }
 }
 
-/// Модификатор парящей карточки в стиле Pearcleaner.
-private struct PearCardModifier: ViewModifier {
+/// Модификатор парящей карточки интерфейса MacComander.
+private struct SurfaceCardModifier: ViewModifier {
     let isActive: Bool
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appTheme) private var appTheme
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: PearcleanerTheme.cardCornerRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MacComanderTheme.cardCornerRadius, style: .continuous)
         content
-            .background { shape.fill(PearcleanerTheme.cardFill(for: colorScheme, theme: appTheme)) }
+            .background { shape.fill(MacComanderTheme.cardFill(for: colorScheme, theme: appTheme)) }
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(
-                    PearcleanerTheme.cardStroke(isActive: isActive, colorScheme: colorScheme, theme: appTheme),
-                    lineWidth: isActive ? PearcleanerTheme.activeBorderWidth : PearcleanerTheme.cardBorderWidth
+                    MacComanderTheme.cardStroke(isActive: isActive, colorScheme: colorScheme, theme: appTheme),
+                    lineWidth: isActive ? MacComanderTheme.activeBorderWidth : MacComanderTheme.cardBorderWidth
                 )
             }
             .shadow(
-                color: PearcleanerTheme.cardShadowColor(isActive: isActive, colorScheme: colorScheme),
+                color: MacComanderTheme.cardShadowColor(isActive: isActive, colorScheme: colorScheme),
                 radius: isActive ? 10 : 6, x: 0, y: 3
             )
     }
@@ -155,7 +155,7 @@ private struct PearCardModifier: ViewModifier {
 
 public extension View {
     /// Оформляет представление как парящую карточку со скруглением 12 pt.
-    func pearCard(isActive: Bool = false) -> some View {
-        modifier(PearCardModifier(isActive: isActive))
+    func surfaceCard(isActive: Bool = false) -> some View {
+        modifier(SurfaceCardModifier(isActive: isActive))
     }
 }

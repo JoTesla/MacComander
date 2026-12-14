@@ -4,7 +4,7 @@
 
 Нативный двухпанельный файловый менеджер для macOS в стиле **Pearcleaner** с функциональностью **Total Commander**.
 
-Экономим байты данных, поэтому убрали лишнюю букву «M».
+Экономим байты данных, поэтому убрали лишнюю букву `m`.
 
 ![MacComander — экономим байты](docs/screenshots/why-one-m.jpg)
 
@@ -16,7 +16,7 @@
 - **Адаптивный тулбар и 4 пресета масштаба (`S / M / L / XL`)** — Compact, Standard, Large, Extra Large (`Cmd +`, `Cmd -`, `Cmd 0`), поштучное сжатие кнопок дисков в иконки и выпадающее меню, быстрые подсказки.
 - **Вкладки и навигация** — обычные и закреплённые (`Locked`) вкладки, breadcrumbs + `Cmd+L`, история переходов (`Alt+Down`), сохранение и восстановление сессии вкладок.
 - **Окно настроек (`Cmd+,`)** — управление отображением кнопок закрытия (`x`), закрытие вкладок средней кнопкой мыши, подписи кнопок тулбара, переназначение горячих клавиш (`Cmd+T`, `Cmd+Shift+S`, `Cmd+W`, `Cmd+D`).
-- **Цветовые темы и онлайн-каталоги** — встроенные пресеты (`Pearcleaner Adaptive`, `Dark Graphite`, `Solarized Dark`, `One Dark Pro`), импорт тем **VS Code** (`.json`/`.jsonc`), **JetBrains / IntelliJ IDEA** (`.theme.json`, `.icls`/`.xml`), **iTerm2-Color-Schemes**, а также встроенные онлайн-каталоги (GitHub `iTerm2-Color-Schemes` и Open VSX `.vsix`).
+- **Цветовые темы и онлайн-каталоги** — встроенные пресеты (`MacComander Adaptive`, `MacComander Dark Graphite`, `Solarized Dark`, `One Dark Pro`), импорт тем **VS Code** (`.json`/`.jsonc`), **JetBrains / IntelliJ IDEA** (`.theme.json`, `.icls`/`.xml`), **iTerm2-Color-Schemes**, а также встроенные онлайн-каталоги (GitHub `iTerm2-Color-Schemes` и Open VSX `.vsix`).
 - **Фоновые файловые операции (`F5`–`F8`)** — очередь задач с отслеживанием скорости и ETA, 6 режимов разрешения конфликтов, инлайн-переименование (`Shift+F6`), Drag-and-Drop.
 - **Поиск и фильтр** — мгновенный Quick Filter (`Cmd+S`) и расширенный поиск (`Alt+F7`) по маске, RegEx, содержимому (`UTF-8`/`Windows-1251`), размеру и дате с выгрузкой результатов на панель («Файлы на панель»).
 - **Просмотрщик Lister (`F3`) и Quick Look (`Cmd+Y`)** — `mmap`-чтение гигабайтных файлов без загрузки в RAM, переключение `UTF-8`/`CP1251`/`ASCII`, Hex-дамп, подсветка синтаксиса с поддержкой тем, медиа (`AVKit`, `PDFKit`), режим Quick View (`Cmd+Q`).
@@ -79,3 +79,5 @@ git push origin v1.0.1
 ## Лицензия
 
 MIT License — см. [LICENSE](LICENSE).
+
+> **Disclaimer:** MacComander is an independent open-source project inspired by Pearcleaner and Total Commander. All product names, logos, and brands are property of their respective owners and are used for reference purposes only.

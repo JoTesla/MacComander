@@ -64,7 +64,7 @@ public struct ToolbarViewAndScaleToolboxButton: View {
             .background(shape.fill(containerFill.opacity(hoverState.isHovered ? 1.0 : 0.88)))
             .overlay(
                 shape.strokeBorder(
-                    PearcleanerTheme.cardStroke(isActive: false, colorScheme: colorScheme, theme: appTheme),
+                    MacComanderTheme.cardStroke(isActive: false, colorScheme: colorScheme, theme: appTheme),
                     lineWidth: 0.7
                 )
             )

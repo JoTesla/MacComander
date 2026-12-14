@@ -51,7 +51,7 @@ final class FileIconCache {
     }
 }
 
-/// Кастомный `NSTableView` с горячими клавишами в стиле Total Commander.
+/// Кастомный `NSTableView` с двухпанельными горячими клавишами.
 final class CommanderTableView: NSTableView {
     var onSwitchPanel: (() -> Void)?
     var onToggleSelectAndMoveDown: (() -> Void)?

@@ -3,7 +3,7 @@ import CoreModels
 import CoreOperations
 import Foundation
 
-/// Итог сравнения двух каталогов в стиле Norton Commander.
+/// Итог сравнения двух каталогов.
 public struct DirectoryCompareSummary: Equatable, Sendable {
     public let leftSelectedCount: Int
     public let rightSelectedCount: Int

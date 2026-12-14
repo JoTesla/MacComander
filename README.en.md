@@ -4,7 +4,7 @@
 
 Native dual-pane file manager for macOS combining the translucent **Pearcleaner** aesthetic with **Total Commander** workflows.
 
-We save bytes of data, so we dropped the extra "M".
+We save bytes of data, so we dropped the extra `m`.
 
 ![MacComander — saving bytes](docs/screenshots/why-one-m.jpg)
 
@@ -16,7 +16,7 @@ We save bytes of data, so we dropped the extra "M".
 - **Adaptive toolbar & 4 scale presets (`S / M / L / XL`)** — Compact, Standard, Large, Extra Large (`Cmd +`, `Cmd -`, `Cmd 0`), progressive volume button collapsing into icons/dropdown menu, and fast tooltips.
 - **Tabs & navigation** — regular and locked tabs, breadcrumbs + `Cmd+L`, navigation history (`Alt+Down`), and persistent tab session restore.
 - **Settings window (`Cmd+,`)** — tab close button visibility (`x`), middle-click tab closing, toolbar button labels toggle, and customizable keyboard shortcuts (`Cmd+T`, `Cmd+Shift+S`, `Cmd+W`, `Cmd+D`).
-- **Color themes & online catalogs** — built-in presets (`Pearcleaner Adaptive`, `Dark Graphite`, `Solarized Dark`, `One Dark Pro`), **VS Code** (`.json`/`.jsonc`), **JetBrains / IntelliJ IDEA** (`.theme.json`, `.icls`/`.xml`), and **iTerm2-Color-Schemes** import, plus built-in GitHub `iTerm2-Color-Schemes` and Open VSX `.vsix` catalogs.
+- **Color themes & online catalogs** — built-in presets (`MacComander Adaptive`, `MacComander Dark Graphite`, `Solarized Dark`, `One Dark Pro`), **VS Code** (`.json`/`.jsonc`), **JetBrains / IntelliJ IDEA** (`.theme.json`, `.icls`/`.xml`), and **iTerm2-Color-Schemes** import, plus built-in GitHub `iTerm2-Color-Schemes` and Open VSX `.vsix` catalogs.
 - **Background file operations (`F5`–`F8`)** — queued tasks with speed & ETA tracking, 6 conflict resolution modes, inline rename (`Shift+F6`), and Drag-and-Drop.
 - **Search & quick filter** — instant Quick Filter (`Cmd+S`) and advanced search (`Alt+F7`) by wildcard, RegEx, content (`UTF-8`/`Windows-1251`), size, and date with "Feed to listbox".
 - **Lister viewer (`F3`) & Quick Look (`Cmd+Y`)** — `mmap`-backed gigabyte file viewing with minimal RAM footprint, `UTF-8`/`CP1251`/`ASCII` switching, Hex dump, theme-aware syntax highlighting, media preview (`AVKit`, `PDFKit`), and Quick View (`Cmd+Q`).
@@ -79,3 +79,5 @@ git push origin v1.0.1
 ## License
 
 MIT License — see [LICENSE](LICENSE).
+
+> **Disclaimer:** MacComander is an independent open-source project inspired by Pearcleaner and Total Commander. All product names, logos, and brands are property of their respective owners and are used for reference purposes only.

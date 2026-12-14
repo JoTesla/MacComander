@@ -52,7 +52,7 @@ public struct TabBarView: View {
         }
         .padding(.horizontal, 8)
         .frame(height: scale.tabHeight)
-        .background(PearcleanerTheme.surfaceOverlay(for: colorScheme, theme: appTheme))
+        .background(MacComanderTheme.surfaceOverlay(for: colorScheme, theme: appTheme))
     }
 
     private func tabChip(tab: PaneTabState, index: Int) -> some View {

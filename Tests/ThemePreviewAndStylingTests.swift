@@ -15,7 +15,7 @@ struct ThemePreviewAndStylingTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let store = AppSettingsStore(defaults: defaults, storageKey: "test.settings")
-        #expect(store.activeThemeID == AppColorTheme.pearcleanerAdaptive.id)
+        #expect(store.activeThemeID == AppColorTheme.macComanderAdaptive.id)
         #expect(store.previewTheme == nil)
 
         let customPreview = AppColorTheme(
@@ -39,16 +39,16 @@ struct ThemePreviewAndStylingTests {
         store.startThemePreview(customPreview)
         #expect(store.previewTheme == customPreview)
         #expect(store.activeTheme == customPreview)
-        #expect(store.activeThemeID == AppColorTheme.pearcleanerAdaptive.id)
+        #expect(store.activeThemeID == AppColorTheme.macComanderAdaptive.id)
         #expect(!store.customThemes.contains(customPreview))
 
         let reloadedWhilePreviewing = AppSettingsStore(defaults: defaults, storageKey: "test.settings")
-        #expect(reloadedWhilePreviewing.activeThemeID == AppColorTheme.pearcleanerAdaptive.id)
+        #expect(reloadedWhilePreviewing.activeThemeID == AppColorTheme.macComanderAdaptive.id)
         #expect(reloadedWhilePreviewing.customThemes.isEmpty)
 
         store.cancelThemePreview()
         #expect(store.previewTheme == nil)
-        #expect(store.activeTheme == AppColorTheme.pearcleanerAdaptive)
+        #expect(store.activeTheme == AppColorTheme.macComanderAdaptive)
 
         store.startThemePreview(customPreview)
         store.activeThemeID = AppColorTheme.solarizedDark.id
@@ -68,8 +68,8 @@ struct ThemePreviewAndStylingTests {
 
     @Test("AppColorTheme: appearance, контраст Solarized Dark и light VS Code")
     func themeAppearanceAndContrast() throws {
-        #expect(AppColorTheme.pearcleanerAdaptive.preferredSwiftUIColorScheme == nil)
-        #expect(AppColorTheme.pearcleanerAdaptive.preferredNSAppearance == nil)
+        #expect(AppColorTheme.macComanderAdaptive.preferredSwiftUIColorScheme == nil)
+        #expect(AppColorTheme.macComanderAdaptive.preferredNSAppearance == nil)
 
         let solarized = AppColorTheme.solarizedDark
         #expect(solarized.preferredSwiftUIColorScheme == .dark)
@@ -133,11 +133,11 @@ struct ThemePreviewAndStylingTests {
         headerCell.theme = .solarizedDark
         #expect(headerCell.theme == .solarizedDark)
 
-        rowView.theme = .pearcleanerAdaptive
+        rowView.theme = .macComanderAdaptive
         #expect(rowView.theme.preferredNSAppearance == nil)
     }
 
-    @Test("Удаление тем: базовая Pearcleaner Adaptive защищена, остальные удаляются с откатом и сохранением")
+    @Test("Удаление тем: базовая MacComander Adaptive защищена, остальные удаляются с откатом и сохранением")
     @MainActor
     func themeDeletionAndRestore() {
         let suiteName = "MC-ThemeDelete-\(UUID().uuidString)"
@@ -145,8 +145,8 @@ struct ThemePreviewAndStylingTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let store = AppSettingsStore(defaults: defaults, storageKey: "test.settings")
-        #expect(!store.canDeleteTheme(.pearcleanerAdaptive))
-        #expect(store.canDeleteTheme(.pearcleanerDarkGraphite))
+        #expect(!store.canDeleteTheme(.macComanderAdaptive))
+        #expect(store.canDeleteTheme(.macComanderDarkGraphite))
         #expect(store.canDeleteTheme(.solarizedDark))
         #expect(store.canDeleteTheme(.oneDarkPro))
 
@@ -169,28 +169,49 @@ struct ThemePreviewAndStylingTests {
         )
         #expect(store.canDeleteTheme(custom))
 
-        store.removeTheme(id: AppColorTheme.pearcleanerAdaptive.id)
-        #expect(store.allThemes.contains(where: { $0.id == AppColorTheme.pearcleanerAdaptive.id }))
+        store.removeTheme(id: AppColorTheme.macComanderAdaptive.id)
+        #expect(store.allThemes.contains(where: { $0.id == AppColorTheme.macComanderAdaptive.id }))
 
         store.installTheme(custom, activate: true)
         #expect(store.activeThemeID == custom.id)
         store.removeTheme(id: custom.id)
         #expect(!store.customThemes.contains(custom))
         #expect(!store.allThemes.contains(custom))
-        #expect(store.activeThemeID == AppColorTheme.pearcleanerAdaptive.id)
+        #expect(store.activeThemeID == AppColorTheme.macComanderAdaptive.id)
 
         store.activeThemeID = AppColorTheme.solarizedDark.id
         store.removeTheme(id: AppColorTheme.solarizedDark.id)
-        #expect(store.activeThemeID == AppColorTheme.pearcleanerAdaptive.id)
+        #expect(store.activeThemeID == AppColorTheme.macComanderAdaptive.id)
         #expect(!store.allThemes.contains(where: { $0.id == AppColorTheme.solarizedDark.id }))
 
         let reloaded = AppSettingsStore(defaults: defaults, storageKey: "test.settings")
         #expect(!reloaded.allThemes.contains(where: { $0.id == AppColorTheme.solarizedDark.id }))
-        #expect(reloaded.allThemes.contains(where: { $0.id == AppColorTheme.pearcleanerAdaptive.id }))
-        #expect(reloaded.activeThemeID == AppColorTheme.pearcleanerAdaptive.id)
+        #expect(reloaded.allThemes.contains(where: { $0.id == AppColorTheme.macComanderAdaptive.id }))
+        #expect(reloaded.activeThemeID == AppColorTheme.macComanderAdaptive.id)
 
         reloaded.restoreDefaultThemes()
         #expect(reloaded.allThemes.contains(where: { $0.id == AppColorTheme.solarizedDark.id }))
         #expect(reloaded.hiddenBuiltinThemeIDs.isEmpty)
+    }
+
+    @Test("AppSettingsStore: мягкая миграция устаревших builtin ID тем")
+    @MainActor
+    func themeIDMigration() {
+        let suiteName = "MC-ThemeMigrate-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let legacyPayload = """
+        {
+          "activeThemeID": "builtin.legacy-dark-graphite",
+          "hiddenBuiltinThemeIDs": ["builtin.legacy-adaptive", "builtin.solarized-dark"]
+        }
+        """
+        defaults.set(Data(legacyPayload.utf8), forKey: "test.migrate")
+
+        let store = AppSettingsStore(defaults: defaults, storageKey: "test.migrate")
+        #expect(store.activeThemeID == AppColorTheme.macComanderDarkGraphite.id)
+        #expect(store.hiddenBuiltinThemeIDs.contains(AppColorTheme.macComanderAdaptive.id))
+        #expect(store.hiddenBuiltinThemeIDs.contains(AppColorTheme.solarizedDark.id))
     }
 }

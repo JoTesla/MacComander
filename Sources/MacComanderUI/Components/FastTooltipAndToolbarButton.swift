@@ -225,7 +225,7 @@ public extension View {
     }
 }
 
-/// Аккуратная кнопка тулбара в стиле Pearcleaner с опциональной маленькой подписью и быстрой подсказкой.
+/// Аккуратная кнопка тулбара с опциональной маленькой подписью и быстрой подсказкой.
 public struct ToolbarActionButton: View {
     let title: String
     let systemImage: String

@@ -1,7 +1,7 @@
 import CoreModels
 import SwiftUI
 
-/// Нижняя панель функциональных клавиш F3–F9 в стиле Total Commander.
+/// Нижняя панель функциональных клавиш F3–F9.
 public struct WorkspaceFunctionKeyBar: View {
     public let scale: InterfaceScale
     public let onLister: () -> Void
@@ -71,6 +71,6 @@ public struct WorkspaceFunctionKeyBar: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .pearCard(isActive: false)
+        .surfaceCard(isActive: false)
     }
 }

@@ -28,7 +28,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         scale: InterfaceScale,
         isActivePanel: Bool,
         focusToken: UInt64,
-        theme: AppColorTheme = .pearcleanerAdaptive,
+        theme: AppColorTheme = .macComanderAdaptive,
         onSwitchPanel: @escaping () -> Void,
         onActivatePanel: @escaping () -> Void,
         onToggleHidden: @escaping () -> Void,

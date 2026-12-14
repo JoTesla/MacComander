@@ -2,7 +2,7 @@ import CoreFileSystem
 import CoreModels
 import SwiftUI
 
-/// Верхняя панель инструментов в стиле Pearcleaner.
+/// Верхняя панель инструментов MacComander.
 public struct TopToolbarView: View {
     @ObservedObject var workspace: WorkspaceViewModel
     @Binding var interfaceScale: InterfaceScale
@@ -70,7 +70,7 @@ public struct TopToolbarView: View {
         .frame(height: controlH)
         .padding(.horizontal, ToolbarMetrics.toolbarHorizontalPadding)
         .padding(.vertical, showToolbarButtonLabels ? 6 : 7)
-        .pearCard(isActive: false)
+        .surfaceCard(isActive: false)
     }
 
     private func resolveRightMode(innerWidth: CGFloat) -> ToolbarRightControlsMode {

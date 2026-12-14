@@ -55,7 +55,7 @@ public struct ToolbarScaleControl: View {
         .background(containerShape.fill(containerBackground))
         .overlay(
             containerShape.strokeBorder(
-                PearcleanerTheme.cardStroke(isActive: false, colorScheme: colorScheme, theme: appTheme),
+                MacComanderTheme.cardStroke(isActive: false, colorScheme: colorScheme, theme: appTheme),
                 lineWidth: 0.7
             )
         )

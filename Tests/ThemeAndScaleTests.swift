@@ -42,17 +42,17 @@ struct ThemeAndScaleTests {
         #expect(adaptive.rgba(isDarkMode: true) == dark)
     }
 
-    @Test("Палитра PearcleanerTheme различает активные и неактивные карточки и темы")
-    func pearcleanerCardStyling() {
-        #expect(PearcleanerTheme.cardCornerRadius == 12)
-        #expect(PearcleanerTheme.cardFill(for: .light) != PearcleanerTheme.cardFill(for: .dark))
+    @Test("Палитра MacComanderTheme различает активные и неактивные карточки и темы")
+    func macComanderCardStyling() {
+        #expect(MacComanderTheme.cardCornerRadius == 12)
+        #expect(MacComanderTheme.cardFill(for: .light) != MacComanderTheme.cardFill(for: .dark))
         #expect(
-            PearcleanerTheme.cardStroke(isActive: true, colorScheme: .dark)
-                != PearcleanerTheme.cardStroke(isActive: false, colorScheme: .dark)
+            MacComanderTheme.cardStroke(isActive: true, colorScheme: .dark)
+                != MacComanderTheme.cardStroke(isActive: false, colorScheme: .dark)
         )
         #expect(
-            PearcleanerTheme.cardStroke(isActive: true, colorScheme: .light)
-                != PearcleanerTheme.cardStroke(isActive: false, colorScheme: .light)
+            MacComanderTheme.cardStroke(isActive: true, colorScheme: .light)
+                != MacComanderTheme.cardStroke(isActive: false, colorScheme: .light)
         )
     }
 

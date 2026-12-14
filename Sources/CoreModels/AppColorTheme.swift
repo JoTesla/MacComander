@@ -124,7 +124,7 @@ public struct AppColorTheme: Codable, Sendable, Identifiable, Equatable {
     public var syntax: ThemeSyntaxColors
     public var terminal: ThemeTerminalColors
 
-    public var isAdaptiveSystemDefault: Bool { id == Self.pearcleanerAdaptive.id }
+    public var isAdaptiveSystemDefault: Bool { id == Self.macComanderAdaptive.id }
 
     public init(
         id: String, name: String, source: ThemeSource, isDark: Bool,
@@ -142,11 +142,11 @@ public struct AppColorTheme: Codable, Sendable, Identifiable, Equatable {
     }
 
     public static let builtinThemes: [AppColorTheme] = [
-        .pearcleanerAdaptive, .pearcleanerDarkGraphite, .solarizedDark, .oneDarkPro
+        .macComanderAdaptive, .macComanderDarkGraphite, .solarizedDark, .oneDarkPro
     ]
 
-    public static let pearcleanerAdaptive = AppColorTheme(
-        id: "builtin.pearcleaner-adaptive", name: "Pearcleaner Adaptive", source: .builtin, isDark: true,
+    public static let macComanderAdaptive = AppColorTheme(
+        id: "builtin.maccomander-adaptive", name: "MacComander Adaptive", source: .builtin, isDark: true,
         windowBackground: RGBAColor(hex: "#1E1E22")!, cardBackground: RGBAColor(hex: "#FFFFFF12")!,
         elevatedBackground: RGBAColor(hex: "#2C2C32")!, primaryText: RGBAColor(hex: "#EBF0F7")!,
         secondaryText: RGBAColor(hex: "#98A2B3")!, accentColor: RGBAColor(hex: "#0A84FF")!,
@@ -165,8 +165,8 @@ public struct AppColorTheme: Codable, Sendable, Identifiable, Equatable {
         terminal: ThemeTerminalColors(background: RGBAColor(hex: "#1A1B20")!, foreground: RGBAColor(hex: "#E6EBF2")!)
     )
 
-    public static let pearcleanerDarkGraphite = AppColorTheme(
-        id: "builtin.pearcleaner-dark-graphite", name: "Pearcleaner Dark Graphite", source: .builtin, isDark: true,
+    public static let macComanderDarkGraphite = AppColorTheme(
+        id: "builtin.maccomander-dark-graphite", name: "MacComander Dark Graphite", source: .builtin, isDark: true,
         windowBackground: RGBAColor(hex: "#18191D")!, cardBackground: RGBAColor(hex: "#22242A")!,
         elevatedBackground: RGBAColor(hex: "#2A2D35")!, primaryText: RGBAColor(hex: "#E4E7EC")!,
         secondaryText: RGBAColor(hex: "#8F96A3")!, accentColor: RGBAColor(hex: "#4C9AFF")!,

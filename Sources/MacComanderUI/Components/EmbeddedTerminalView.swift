@@ -273,7 +273,7 @@ public struct EmbeddedTerminalView: View {
             .padding(.horizontal, 10).padding(.vertical, 6)
         }
         .frame(height: 190)
-        .pearCard(isActive: true)
+        .surfaceCard(isActive: true)
         .onAppear { applyDisplayTheme(); session.start(initialDirectory: syncURL ?? FileManager.default.homeDirectoryForCurrentUser) }
         .onChange(of: colorScheme) { _, _ in applyDisplayTheme() }
         .onChange(of: appTheme.id) { _, _ in applyDisplayTheme() }

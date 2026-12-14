@@ -80,7 +80,7 @@ public struct ExtendedAttributesManager: Sendable {
     }
 }
 
-/// Сопоставление имен файлов с масками Total Commander (`*`, `?`, разделители `;` и пробелы).
+/// Сопоставление имён файлов с масками (`*`, `?`, разделители `;` и пробелы).
 public struct WildcardMaskMatcher: Sendable {
     public let rawPattern: String
     public let caseSensitive: Bool

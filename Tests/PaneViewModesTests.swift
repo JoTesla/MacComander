@@ -71,7 +71,7 @@ struct PaneViewModesTests {
         defer { defaults.removePersistentDomain(forName: suite) }
 
         let legacyJSON = """
-        {"showTabCloseButtons":true,"closeTabOnMiddleClick":true,"restoreTabsOnLaunch":true,"showToolbarButtonLabels":true,"fastTooltipDelayMs":250,"shortcuts":{},"activeThemeID":"pearcleaner-adaptive","customThemes":[]}
+        {"showTabCloseButtons":true,"closeTabOnMiddleClick":true,"restoreTabsOnLaunch":true,"showToolbarButtonLabels":true,"fastTooltipDelayMs":250,"shortcuts":{},"activeThemeID":"legacy-adaptive","customThemes":[]}
         """
         defaults.set(Data(legacyJSON.utf8), forKey: "k")
 

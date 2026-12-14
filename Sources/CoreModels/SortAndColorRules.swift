@@ -115,7 +115,7 @@ public struct AdaptiveColor: Codable, Hashable, Sendable {
     }
 }
 
-/// Категория цветовой дифференциации файлов в стиле Total Commander.
+/// Категория цветовой дифференциации файлов по типам и флагам.
 public enum FileColorCategory: String, CaseIterable, Codable, Sendable {
     case parentEntry
     case directory

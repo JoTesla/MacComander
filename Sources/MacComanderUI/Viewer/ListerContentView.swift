@@ -2,7 +2,7 @@ import CoreModels
 import SwiftUI
 import ViewerEngine
 
-/// Единое представление Lister (`F3`) и `Quick View` (`Cmd+Q`) в стиле Pearcleaner.
+/// Единое представление Lister (`F3`) и `Quick View` (`Cmd+Q`).
 public struct ListerContentView: View {
     let targetURL: URL?
     let directoryItem: FileItem?

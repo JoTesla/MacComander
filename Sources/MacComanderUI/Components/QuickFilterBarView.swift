@@ -1,7 +1,7 @@
 import CoreModels
 import SwiftUI
 
-/// Компактная плашка быстрого фильтра в стиле Pearcleaner (`Cmd+S` / ввод на лету).
+/// Компактная плашка быстрого фильтра (`Cmd+S` / ввод на лету).
 public struct QuickFilterBarView: View {
     @ObservedObject var pane: FilePaneViewModel
     let scale: InterfaceScale
