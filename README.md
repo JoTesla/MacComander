@@ -44,6 +44,15 @@ swift test --enable-swift-testing --disable-xctest \
 ./scripts/package_dmg.sh
 ```
 
+### Релиз DMG в GitHub / Automated DMG Release
+
+Сборка и публикация `.dmg` в GitHub Releases настроены в `.github/workflows/ci.yml` только по релизному тегу (`v*`, `release-*`) или через ручной запуск `workflow_dispatch`:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
 ## Горячие клавиши / Hotkeys
 
 | Клавиша / Shortcut | Действие / Action |
