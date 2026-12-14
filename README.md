@@ -5,6 +5,13 @@ Native dual-pane file manager for macOS combining the translucent **Pearcleaner*
 
 ![MacComander Main Window](docs/screenshots/maccomander-main.jpg)
 
+## Почему «MacComander» с одной «M»? / Why one “M”?
+
+Написание **MacComander** с одной буквой `m` — намеренное авторское решение: минимализм без лишних букв и байтов (*Lightweight Edition — 1 M Only!*).  
+Spelling **MacComander** with a single `m` is intentional: lightweight minimalism with zero extra bytes (*One 'm' is enough!*).
+
+![Why MacComander has one M](docs/screenshots/why-one-m.jpg)
+
 ## Возможности / Features
 
 - **Две парящие панели (`HSplitView` + `NSVisualEffectView`)** — нативная прозрачность/vibrancy, поддержка Светлой и Тёмной тем macOS и `NSTableView` на 100 000+ строк.
