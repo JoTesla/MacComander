@@ -136,4 +136,61 @@ struct ThemePreviewAndStylingTests {
         rowView.theme = .pearcleanerAdaptive
         #expect(rowView.theme.preferredNSAppearance == nil)
     }
+
+    @Test("Удаление тем: базовая Pearcleaner Adaptive защищена, остальные удаляются с откатом и сохранением")
+    @MainActor
+    func themeDeletionAndRestore() {
+        let suiteName = "MC-ThemeDelete-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = AppSettingsStore(defaults: defaults, storageKey: "test.settings")
+        #expect(!store.canDeleteTheme(.pearcleanerAdaptive))
+        #expect(store.canDeleteTheme(.pearcleanerDarkGraphite))
+        #expect(store.canDeleteTheme(.solarizedDark))
+        #expect(store.canDeleteTheme(.oneDarkPro))
+
+        let custom = AppColorTheme(
+            id: "vscode.monokai-delete",
+            name: "Monokai Delete",
+            source: .vscode,
+            isDark: true,
+            windowBackground: RGBAColor(hex: "#272822")!,
+            cardBackground: RGBAColor(hex: "#1E1F1C")!,
+            elevatedBackground: RGBAColor(hex: "#3E3D32")!,
+            primaryText: RGBAColor(hex: "#F8F8F2")!,
+            secondaryText: RGBAColor(hex: "#A6A28C")!,
+            accentColor: RGBAColor(hex: "#A6E22E")!,
+            selectionBackground: RGBAColor(hex: "#49483E")!,
+            borderColor: RGBAColor(hex: "#49483E")!,
+            fileColors: AppColorTheme.oneDarkPro.fileColors,
+            syntax: AppColorTheme.oneDarkPro.syntax,
+            terminal: AppColorTheme.oneDarkPro.terminal
+        )
+        #expect(store.canDeleteTheme(custom))
+
+        store.removeTheme(id: AppColorTheme.pearcleanerAdaptive.id)
+        #expect(store.allThemes.contains(where: { $0.id == AppColorTheme.pearcleanerAdaptive.id }))
+
+        store.installTheme(custom, activate: true)
+        #expect(store.activeThemeID == custom.id)
+        store.removeTheme(id: custom.id)
+        #expect(!store.customThemes.contains(custom))
+        #expect(!store.allThemes.contains(custom))
+        #expect(store.activeThemeID == AppColorTheme.pearcleanerAdaptive.id)
+
+        store.activeThemeID = AppColorTheme.solarizedDark.id
+        store.removeTheme(id: AppColorTheme.solarizedDark.id)
+        #expect(store.activeThemeID == AppColorTheme.pearcleanerAdaptive.id)
+        #expect(!store.allThemes.contains(where: { $0.id == AppColorTheme.solarizedDark.id }))
+
+        let reloaded = AppSettingsStore(defaults: defaults, storageKey: "test.settings")
+        #expect(!reloaded.allThemes.contains(where: { $0.id == AppColorTheme.solarizedDark.id }))
+        #expect(reloaded.allThemes.contains(where: { $0.id == AppColorTheme.pearcleanerAdaptive.id }))
+        #expect(reloaded.activeThemeID == AppColorTheme.pearcleanerAdaptive.id)
+
+        reloaded.restoreDefaultThemes()
+        #expect(reloaded.allThemes.contains(where: { $0.id == AppColorTheme.solarizedDark.id }))
+        #expect(reloaded.hiddenBuiltinThemeIDs.isEmpty)
+    }
 }

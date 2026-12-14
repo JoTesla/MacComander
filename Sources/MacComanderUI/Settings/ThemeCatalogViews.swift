@@ -1,6 +1,50 @@
 import CoreModels
 import SwiftUI
 
+/// Строка установленной темы с выбором, удалением и контекстным меню.
+struct InstalledThemeRow: View {
+    let item: AppColorTheme
+    let activeTheme: AppColorTheme
+    let isSelected: Bool
+    let canDelete: Bool
+    let onSelect: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ThemeSwatchView(theme: item, borderColor: activeTheme.borderColor.swiftUIColor)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.name).lineLimit(1)
+                Text(item.source.rawValue)
+                    .font(.caption2)
+                    .foregroundStyle(activeTheme.resolvedSecondaryText)
+            }
+            Spacer()
+            if isSelected {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(activeTheme.resolvedAccentColor)
+            }
+            if canDelete {
+                Button(action: onDelete) {
+                    Image(systemName: "trash")
+                        .foregroundStyle(activeTheme.resolvedSecondaryText)
+                }
+                .buttonStyle(.borderless)
+                .help("Удалить тему")
+            }
+        }
+        .listRowBackground(isSelected ? activeTheme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onSelect)
+        .contextMenu {
+            Button("Применить", action: onSelect)
+            if canDelete {
+                Button("Удалить тему", role: .destructive, action: onDelete)
+            }
+        }
+    }
+}
+
 /// Строка темы в списке онлайн-каталога с превью, установкой и контекстным меню.
 struct ThemeCatalogItemRow: View {
     let item: ThemeCatalogItem

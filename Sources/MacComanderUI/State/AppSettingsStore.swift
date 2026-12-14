@@ -90,6 +90,7 @@ public final class AppSettingsStore: ObservableObject {
         var shortcuts: [String: KeyShortcutSpec]
         var activeThemeID: String
         var customThemes: [AppColorTheme]
+        var hiddenBuiltinThemeIDs: [String]? = nil
 
         init(
             showTabCloseButtons: Bool,
@@ -102,7 +103,8 @@ public final class AppSettingsStore: ObservableObject {
             briefColumnWidth: Int,
             shortcuts: [String: KeyShortcutSpec],
             activeThemeID: String,
-            customThemes: [AppColorTheme]
+            customThemes: [AppColorTheme],
+            hiddenBuiltinThemeIDs: [String]? = nil
         ) {
             self.showTabCloseButtons = showTabCloseButtons
             self.closeTabOnMiddleClick = closeTabOnMiddleClick
@@ -115,6 +117,7 @@ public final class AppSettingsStore: ObservableObject {
             self.shortcuts = shortcuts
             self.activeThemeID = activeThemeID
             self.customThemes = customThemes
+            self.hiddenBuiltinThemeIDs = hiddenBuiltinThemeIDs
         }
 
         init(from decoder: Decoder) throws {
@@ -132,6 +135,7 @@ public final class AppSettingsStore: ObservableObject {
             shortcuts = try c.decodeIfPresent([String: KeyShortcutSpec].self, forKey: .shortcuts) ?? [:]
             activeThemeID = try c.decodeIfPresent(String.self, forKey: .activeThemeID) ?? AppColorTheme.pearcleanerAdaptive.id
             customThemes = try c.decodeIfPresent([AppColorTheme].self, forKey: .customThemes) ?? []
+            hiddenBuiltinThemeIDs = try c.decodeIfPresent([String].self, forKey: .hiddenBuiltinThemeIDs)
         }
     }
 
@@ -158,17 +162,12 @@ public final class AppSettingsStore: ObservableObject {
     @Published public var shortcuts: [ShortcutAction: KeyShortcutSpec] { didSet { save() } }
     @Published public var activeThemeID: String { didSet { if previewTheme != nil { previewTheme = nil }; save() } }
     @Published public var customThemes: [AppColorTheme] { didSet { save() } }
-    @Published public private(set) var previewTheme: AppColorTheme?
+    @Published public var hiddenBuiltinThemeIDs: Set<String> { didSet { save() } }
+    @Published public internal(set) var previewTheme: AppColorTheme?
 
     private let defaults: UserDefaults
     private let storageKey: String
     private var isBootstrapping = true
-
-    public var allThemes: [AppColorTheme] { AppColorTheme.builtinThemes + customThemes }
-
-    public var activeTheme: AppColorTheme {
-        previewTheme ?? allThemes.first(where: { $0.id == activeThemeID }) ?? .pearcleanerAdaptive
-    }
 
     public var newTabShortcut: KeyShortcutSpec { shortcut(for: .newTab) }
     public var saveTabsSessionShortcut: KeyShortcutSpec { shortcut(for: .saveTabsSession) }
@@ -189,6 +188,7 @@ public final class AppSettingsStore: ObservableObject {
         self.shortcuts = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, $0.defaultShortcut) })
         self.activeThemeID = AppColorTheme.pearcleanerAdaptive.id
         self.customThemes = []
+        self.hiddenBuiltinThemeIDs = []
         load()
         isBootstrapping = false
     }
@@ -218,34 +218,6 @@ public final class AppSettingsStore: ObservableObject {
         return conflicts
     }
 
-    /// Включает временный предпросмотр темы без сохранения в `UserDefaults`.
-    public func startThemePreview(_ theme: AppColorTheme) { previewTheme = theme }
-
-    /// Сбрасывает временный предпросмотр и возвращает сохранённую тему.
-    public func cancelThemePreview() { previewTheme = nil }
-
-    /// Фиксирует предпросматриваемую тему как установленную и активную.
-    public func commitThemePreview() {
-        guard let theme = previewTheme else { return }
-        previewTheme = nil
-        installTheme(theme, activate: true)
-    }
-
-    /// Добавляет или обновляет пользовательскую тему и опционально делает её активной.
-    public func installTheme(_ theme: AppColorTheme, activate: Bool = true) {
-        if let idx = customThemes.firstIndex(where: { $0.id == theme.id }) {
-            customThemes[idx] = theme
-        } else if !AppColorTheme.builtinThemes.contains(where: { $0.id == theme.id }) {
-            customThemes.append(theme)
-        }
-        if activate { previewTheme = nil; activeThemeID = theme.id }
-    }
-
-    public func removeCustomTheme(id: String) {
-        customThemes.removeAll { $0.id == id }
-        if activeThemeID == id { activeThemeID = AppColorTheme.pearcleanerAdaptive.id }
-    }
-
     private func load() {
         let legacyData: Data? = if storageKey == Self.defaultStorageKey {
             defaults.data(forKey: Self.legacyStorageKey)
@@ -269,6 +241,7 @@ public final class AppSettingsStore: ObservableObject {
             if let action = ShortcutAction(rawValue: raw) { shortcuts[action] = spec }
         }
         customThemes = payload.customThemes
+        hiddenBuiltinThemeIDs = Set(payload.hiddenBuiltinThemeIDs ?? [])
         activeThemeID = payload.activeThemeID
     }
 
@@ -286,7 +259,8 @@ public final class AppSettingsStore: ObservableObject {
             briefColumnWidth: briefColumnWidth,
             shortcuts: rawShortcuts,
             activeThemeID: activeThemeID,
-            customThemes: customThemes
+            customThemes: customThemes,
+            hiddenBuiltinThemeIDs: hiddenBuiltinThemeIDs.isEmpty ? nil : Array(hiddenBuiltinThemeIDs).sorted()
         )
         if let data = try? JSONEncoder().encode(payload) {
             defaults.set(data, forKey: storageKey)

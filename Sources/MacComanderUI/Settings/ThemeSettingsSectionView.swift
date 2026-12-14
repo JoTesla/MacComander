@@ -40,33 +40,21 @@ struct ThemeSettingsSectionView: View {
             List {
                 ForEach(settings.allThemes) { item in
                     let isSelected = settings.previewTheme == nil && settings.activeThemeID == item.id
-                    HStack(spacing: 8) {
-                        ThemeSwatchView(theme: item, borderColor: theme.borderColor.swiftUIColor)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(item.name).lineLimit(1)
-                            Text(item.source.rawValue)
-                                .font(.caption2)
-                                .foregroundStyle(theme.resolvedSecondaryText)
+                    InstalledThemeRow(
+                        item: item,
+                        activeTheme: theme,
+                        isSelected: isSelected,
+                        canDelete: settings.canDeleteTheme(item),
+                        onSelect: {
+                            vm.activePreviewCatalogID = nil
+                            settings.activeThemeID = item.id
+                        },
+                        onDelete: {
+                            settings.removeTheme(id: item.id)
+                            vm.isError = false
+                            vm.statusMessage = "Удалена тема «\(item.name)»"
                         }
-                        Spacer()
-                        if isSelected {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(theme.resolvedAccentColor)
-                        } else if item.source != .builtin {
-                            Button {
-                                settings.removeCustomTheme(id: item.id)
-                            } label: {
-                                Image(systemName: "trash").foregroundStyle(theme.resolvedSecondaryText)
-                            }
-                            .buttonStyle(.borderless)
-                        }
-                    }
-                    .listRowBackground(isSelected ? theme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        vm.activePreviewCatalogID = nil
-                        settings.activeThemeID = item.id
-                    }
+                    )
                 }
             }
             .listStyle(.inset)
@@ -75,6 +63,16 @@ struct ThemeSettingsSectionView: View {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
             )
+
+            if !settings.hiddenBuiltinThemeIDs.isEmpty {
+                Button("Восстановить базовые темы") {
+                    settings.restoreDefaultThemes()
+                    vm.isError = false
+                    vm.statusMessage = "Базовые темы восстановлены"
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
 
             if !vm.statusMessage.isEmpty {
                 Text(vm.statusMessage)
