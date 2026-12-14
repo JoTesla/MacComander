@@ -6,15 +6,23 @@ public protocol ThemeNetworkFetching: Sendable {
     func fetchData(from url: URL) async throws -> Data
 }
 
-/// Дефолтная реализация сетевого загрузчика на `URLSession.shared` с лимитом 50 МБ.
+/// Дефолтная реализация сетевого загрузчика с ограниченными таймаутами и лимитом 50 МБ.
 public struct URLSessionThemeFetcher: ThemeNetworkFetching {
     public static let maxResponseBytes = 50 * 1024 * 1024
-    public init() {}
+    private let session: URLSession
+
+    public init() {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 10
+        config.timeoutIntervalForResource = 15
+        config.waitsForConnectivity = false
+        self.session = URLSession(configuration: config)
+    }
 
     public func fetchData(from url: URL) async throws -> Data {
-        var request = URLRequest(url: url, timeoutInterval: 20)
+        var request = URLRequest(url: url, timeoutInterval: 10)
         request.setValue("MacComander/1.0", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw ThemeCatalogError.httpError((response as? HTTPURLResponse)?.statusCode ?? -1)
         }
@@ -48,13 +56,14 @@ public struct ThemeCatalogItem: Sendable, Identifiable, Equatable {
     }
 }
 
-public enum ThemeCatalogError: LocalizedError, Sendable {
+public enum ThemeCatalogError: LocalizedError, Sendable, Equatable {
     case httpError(Int)
     case responseTooLarge(maxBytes: Int)
     case invalidCatalogResponse
     case archiveExtractionFailed(String)
     case themeNotFoundInVSIX
     case unsafeArchivePath(String)
+    case timedOut(seconds: Int)
 
     public var errorDescription: String? {
         switch self {
@@ -64,6 +73,7 @@ public enum ThemeCatalogError: LocalizedError, Sendable {
         case .archiveExtractionFailed(let msg): return "Ошибка распаковки VSIX: \(msg)"
         case .themeNotFoundInVSIX: return "В пакете VSIX не найден файл темы"
         case .unsafeArchivePath(let path): return "Небезопасный путь или ссылка в архиве: \(path)"
+        case .timedOut(let seconds): return "Превышено время ожидания загрузки темы (\(seconds) с)"
         }
     }
 }
@@ -74,6 +84,29 @@ public struct ThemeCatalogService: Sendable {
 
     public init(fetcher: any ThemeNetworkFetching = URLSessionThemeFetcher()) {
         self.fetcher = fetcher
+    }
+
+    /// Выполняет асинхронную операцию с жёстким таймаутом и отменой при превышении времени.
+    public static func withTimeout<T: Sendable>(
+        seconds: Double,
+        operation: @escaping @Sendable () async throws -> T
+    ) async throws -> T {
+        let clamped = max(0.05, seconds)
+        let displaySeconds = max(1, Int(clamped.rounded()))
+        return try await withThrowingTaskGroup(of: T.self) { group in
+            group.addTask {
+                try await operation()
+            }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(clamped * 1_000_000_000))
+                throw ThemeCatalogError.timedOut(seconds: displaySeconds)
+            }
+            guard let first = try await group.next() else {
+                throw CancellationError()
+            }
+            group.cancelAll()
+            return first
+        }
     }
 
     public func fetchITerm2Catalog() async throws -> [ThemeCatalogItem] {
@@ -120,11 +153,16 @@ public struct ThemeCatalogService: Sendable {
         }
     }
 
-    public func install(item: ThemeCatalogItem) async throws -> AppColorTheme {
-        let data = try await fetcher.fetchData(from: item.downloadURL)
-        try Task.checkCancellation()
-        if item.isVSIX { return try await importVSIX(data: data, fallbackName: item.name) }
-        return try ExternalThemeImporter.importTheme(from: data, fallbackName: item.name, fileExtension: "json")
+    public func install(item: ThemeCatalogItem, timeoutSeconds: Double = 15) async throws -> AppColorTheme {
+        let fetcher = self.fetcher
+        return try await Self.withTimeout(seconds: timeoutSeconds) {
+            let data = try await fetcher.fetchData(from: item.downloadURL)
+            try Task.checkCancellation()
+            if item.isVSIX {
+                return try await VSIXThemeExtractor.importVSIX(data: data, fallbackName: item.name)
+            }
+            return try ExternalThemeImporter.importTheme(from: data, fallbackName: item.name, fileExtension: "json")
+        }
     }
 
     public func importLocalFile(url: URL) async throws -> AppColorTheme {
@@ -136,150 +174,15 @@ public struct ThemeCatalogService: Sendable {
         } onCancel: {
             work.cancel()
         }
-        if ext == "vsix" { return try await importVSIX(data: data, fallbackName: fallback) }
+        if ext == "vsix" { return try await VSIXThemeExtractor.importVSIX(data: data, fallbackName: fallback) }
         return try ExternalThemeImporter.importTheme(from: data, fallbackName: fallback, fileExtension: ext)
     }
 
-    private func importVSIX(data: Data, fallbackName: String) async throws -> AppColorTheme {
-        let processBox = ProcessCancellationBox()
-        let work = Task.detached(priority: .userInitiated) { () throws -> AppColorTheme in
-            let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("mc-vsix-\(UUID().uuidString)")
-            defer { try? FileManager.default.removeItem(at: tempDir) }
-            try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-            let vsixURL = tempDir.appendingPathComponent("theme.vsix")
-            try data.write(to: vsixURL)
-            try Task.checkCancellation()
-            let listing = try Self.runBsdtar(arguments: ["-tvf", vsixURL.path], box: processBox)
-            try Self.validateArchiveListing(listing)
-            try Task.checkCancellation()
-            let extractDir = tempDir.appendingPathComponent("extracted")
-            try FileManager.default.createDirectory(at: extractDir, withIntermediateDirectories: true)
-            _ = try Self.runBsdtar(
-                arguments: ["--no-same-owner", "--no-same-permissions", "-xf", vsixURL.path, "-C", extractDir.path],
-                box: processBox
-            )
-            let resolvedRoot = extractDir.resolvingSymlinksInPath().path
-            let pkgURL = extractDir.appendingPathComponent("extension/package.json").resolvingSymlinksInPath()
-            guard pkgURL.path.hasPrefix(resolvedRoot + "/") else {
-                throw ThemeCatalogError.unsafeArchivePath("extension/package.json")
-            }
-            guard let pkgData = try? Data(contentsOf: pkgURL),
-                  let pkg = try? JSONSerialization.jsonObject(with: pkgData) as? [String: Any],
-                  let contributes = pkg["contributes"] as? [String: Any],
-                  let themes = contributes["themes"] as? [[String: Any]],
-                  let first = themes.first,
-                  let relPath = first["path"] as? String else {
-                throw ThemeCatalogError.themeNotFoundInVSIX
-            }
-            let themeURL = extractDir.appendingPathComponent("extension").appendingPathComponent(relPath).resolvingSymlinksInPath()
-            guard themeURL.path.hasPrefix(resolvedRoot + "/") else {
-                throw ThemeCatalogError.unsafeArchivePath(relPath)
-            }
-            let themeData = try Data(contentsOf: themeURL)
-            let name = (first["label"] as? String) ?? fallbackName
-            return try ExternalThemeImporter.importTheme(from: themeData, fallbackName: name, fileExtension: "json")
-        }
-        return try await withTaskCancellationHandler {
-            try await work.value
-        } onCancel: {
-            processBox.terminate()
-            work.cancel()
-        }
-    }
-
     static func validateArchiveListing(_ listing: String) throws {
-        for rawLine in listing.split(separator: "\n") {
-            let line = rawLine.trimmingCharacters(in: .whitespaces)
-            guard !line.isEmpty else { continue }
-            let typeChar = line.first
-            if typeChar == "l" || typeChar == "h" {
-                throw ThemeCatalogError.unsafeArchivePath(line)
-            }
-            let parts = line.split(separator: " ", omittingEmptySubsequences: true)
-            guard parts.count >= 9 else { continue }
-            let path = parts[8...].joined(separator: " ")
-            if path.hasPrefix("/") || path.split(separator: "/").contains("..") {
-                throw ThemeCatalogError.unsafeArchivePath(path)
-            }
-        }
+        try VSIXThemeExtractor.validateArchiveListing(listing)
     }
 
     static func runBsdtar(arguments: [String], box: ProcessCancellationBox = ProcessCancellationBox()) throws -> String {
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
-        proc.arguments = arguments
-        let outPipe = Pipe(), errPipe = Pipe()
-        proc.standardOutput = outPipe; proc.standardError = errPipe
-        box.set(proc)
-        defer { box.clear() }
-        if box.isCancelledState || Task.isCancelled { throw CancellationError() }
-        try proc.run()
-        if box.terminateIfCancelled() || Task.isCancelled {
-            if proc.isRunning { proc.terminate() }
-            throw CancellationError()
-        }
-        // Читаем stdout и stderr до EOF до waitUntilExit(), чтобы избежать deadlock при >64 КБ вывода.
-        let dataBox = PipeDataBox()
-        let group = DispatchGroup()
-        group.enter()
-        DispatchQueue.global(qos: .userInitiated).async {
-            dataBox.stdout = outPipe.fileHandleForReading.readDataToEndOfFile()
-            group.leave()
-        }
-        group.enter()
-        DispatchQueue.global(qos: .userInitiated).async {
-            dataBox.stderr = errPipe.fileHandleForReading.readDataToEndOfFile()
-            group.leave()
-        }
-        group.wait()
-        proc.waitUntilExit()
-        if Task.isCancelled { throw CancellationError() }
-        let out = String(decoding: dataBox.stdout, as: UTF8.self)
-        if proc.terminationStatus != 0 {
-            let err = String(decoding: dataBox.stderr, as: UTF8.self)
-            throw ThemeCatalogError.archiveExtractionFailed(err.isEmpty ? "exit \(proc.terminationStatus)" : err)
-        }
-        return out
+        try VSIXThemeExtractor.runBsdtar(arguments: arguments, box: box)
     }
-}
-
-final class ProcessCancellationBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var process: Process?
-    private var isCancelled = false
-
-    var isCancelledState: Bool {
-        lock.lock(); defer { lock.unlock() }
-        return isCancelled
-    }
-
-    func set(_ proc: Process) {
-        lock.lock(); process = proc; lock.unlock()
-    }
-
-    func clear() {
-        lock.lock(); process = nil; isCancelled = false; lock.unlock()
-    }
-
-    func terminateIfCancelled() -> Bool {
-        lock.lock()
-        let cancelled = isCancelled
-        let proc = process
-        lock.unlock()
-        if cancelled, let proc, proc.isRunning { proc.terminate() }
-        return cancelled
-    }
-
-    func terminate() {
-        lock.lock()
-        isCancelled = true
-        let proc = process
-        lock.unlock()
-        if let proc, proc.isRunning { proc.terminate() }
-    }
-}
-
-private final class PipeDataBox: @unchecked Sendable {
-    var stdout = Data()
-    var stderr = Data()
 }

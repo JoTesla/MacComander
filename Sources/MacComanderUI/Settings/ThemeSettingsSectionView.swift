@@ -22,6 +22,8 @@ struct ThemeSettingsSectionView: View {
         .foregroundStyle(theme.resolvedPrimaryText)
         .onDisappear {
             vm.cancelAllTasks()
+            vm.previewingID = nil
+            vm.installingID = nil
             vm.activePreviewCatalogID = nil
             settings.cancelThemePreview()
         }
@@ -163,17 +165,19 @@ struct ThemeSettingsSectionView: View {
                 guard !Task.isCancelled else { return }
                 vm.catalogItems = items
                 vm.statusMessage = "Найдено тем: \(items.count)"
-            } catch is CancellationError {
-                return
+                vm.isLoadingCatalog = false
             } catch {
+                if isCancellation(error) { return }
                 vm.isError = true
                 vm.statusMessage = error.localizedDescription
+                vm.isLoadingCatalog = false
             }
-            vm.isLoadingCatalog = false
         }
     }
 
     private func previewCatalogItem(_ item: ThemeCatalogItem) {
+        vm.previewTask?.cancel()
+        vm.previewingID = nil
         if let cached = vm.previewCache[item.id] {
             settings.startThemePreview(cached)
             vm.activePreviewCatalogID = item.id
@@ -181,7 +185,6 @@ struct ThemeSettingsSectionView: View {
             vm.statusMessage = "Предпросмотр: «\(cached.name)»"
             return
         }
-        vm.previewTask?.cancel()
         vm.previewingID = item.id
         vm.statusMessage = "Загрузка превью «\(item.name)»..."
         vm.isError = false
@@ -189,7 +192,7 @@ struct ThemeSettingsSectionView: View {
         let targetID = item.id
         vm.previewTask = Task {
             do {
-                let theme = try await service.install(item: item)
+                let theme = try await service.install(item: item, timeoutSeconds: 15)
                 guard !Task.isCancelled else {
                     if vm.previewingID == targetID { vm.previewingID = nil }
                     return
@@ -198,14 +201,18 @@ struct ThemeSettingsSectionView: View {
                 vm.activePreviewCatalogID = targetID
                 settings.startThemePreview(theme)
                 vm.statusMessage = "Предпросмотр: «\(theme.name)»"
-            } catch is CancellationError {
                 if vm.previewingID == targetID { vm.previewingID = nil }
-                return
             } catch {
-                vm.isError = true
-                vm.statusMessage = error.localizedDescription
+                if isCancellation(error) {
+                    if vm.previewingID == targetID { vm.previewingID = nil }
+                    return
+                }
+                if vm.previewingID == targetID {
+                    vm.isError = true
+                    vm.statusMessage = error.localizedDescription
+                    vm.previewingID = nil
+                }
             }
-            if vm.previewingID == targetID { vm.previewingID = nil }
         }
     }
 
@@ -219,6 +226,8 @@ struct ThemeSettingsSectionView: View {
     }
 
     private func installCatalogItem(_ item: ThemeCatalogItem) {
+        vm.installTask?.cancel()
+        vm.installingID = nil
         if let cached = vm.previewCache[item.id] {
             vm.activePreviewCatalogID = nil
             settings.installTheme(cached, activate: true)
@@ -226,7 +235,6 @@ struct ThemeSettingsSectionView: View {
             vm.statusMessage = "Установлена тема «\(cached.name)»"
             return
         }
-        vm.installTask?.cancel()
         vm.installingID = item.id
         vm.statusMessage = "Установка «\(item.name)»..."
         vm.isError = false
@@ -234,7 +242,7 @@ struct ThemeSettingsSectionView: View {
         let targetID = item.id
         vm.installTask = Task {
             do {
-                let theme = try await service.install(item: item)
+                let theme = try await service.install(item: item, timeoutSeconds: 15)
                 guard !Task.isCancelled else {
                     if vm.installingID == targetID { vm.installingID = nil }
                     return
@@ -243,15 +251,23 @@ struct ThemeSettingsSectionView: View {
                 vm.activePreviewCatalogID = nil
                 settings.installTheme(theme, activate: true)
                 vm.statusMessage = "Установлена тема «\(theme.name)»"
-            } catch is CancellationError {
                 if vm.installingID == targetID { vm.installingID = nil }
-                return
             } catch {
-                vm.isError = true
-                vm.statusMessage = error.localizedDescription
+                if isCancellation(error) {
+                    if vm.installingID == targetID { vm.installingID = nil }
+                    return
+                }
+                if vm.installingID == targetID {
+                    vm.isError = true
+                    vm.statusMessage = error.localizedDescription
+                    vm.installingID = nil
+                }
             }
-            if vm.installingID == targetID { vm.installingID = nil }
         }
+    }
+
+    private func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
     }
 
     private func openLocalThemePicker() {

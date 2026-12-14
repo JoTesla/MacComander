@@ -2,8 +2,23 @@ import AppKit
 import CoreModels
 import Foundation
 @testable import MacComanderUI
+import os
 import SwiftUI
 import Testing
+
+private final class SlowMockThemeFetcher: ThemeNetworkFetching, Sendable {
+    let wasCancelled = OSAllocatedUnfairLock<Bool>(initialState: false)
+
+    func fetchData(from url: URL) async throws -> Data {
+        do {
+            try await Task.sleep(for: .seconds(5))
+            return Data()
+        } catch {
+            wasCancelled.withLock { $0 = true }
+            throw error
+        }
+    }
+}
 
 @Suite("Theme Preview and Styling Tests")
 struct ThemePreviewAndStylingTests {
@@ -240,5 +255,40 @@ struct ThemePreviewAndStylingTests {
             terminal: base.terminal
         )
         #expect(SystemAppearanceObserver.resolvedColorScheme(for: lightTheme, isSystemDark: true) == .light)
+    }
+
+    @Test("ThemeCatalogService.withTimeout: завершается по таймауту с отменой зависшей задачи")
+    func themeInstallTimesOutAndCancelsFetcher() async throws {
+        let slowFetcher = SlowMockThemeFetcher()
+        let service = ThemeCatalogService(fetcher: slowFetcher)
+        let item = ThemeCatalogItem(
+            id: "ovsx.slow",
+            name: "Slow Theme",
+            subtitle: "slow",
+            source: .openVSX,
+            downloadURL: URL(string: "https://example.com/slow.vsix")!,
+            isVSIX: true
+        )
+
+        let started = Date()
+        do {
+            _ = try await service.install(item: item, timeoutSeconds: 0.2)
+            Issue.record("Ожидалась ошибка таймаута")
+        } catch let error as ThemeCatalogError {
+            #expect(error == .timedOut(seconds: 1))
+        }
+        let elapsed = Date().timeIntervalSince(started)
+        #expect(elapsed < 1.5)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(slowFetcher.wasCancelled.withLock { $0 })
+    }
+
+    @Test("ThemeCatalogService.withTimeout: успешная быстрая операция возвращает результат")
+    func withTimeoutReturnsFastResult() async throws {
+        let value = try await ThemeCatalogService.withTimeout(seconds: 1.0) {
+            try await Task.sleep(for: .milliseconds(20))
+            return "ok"
+        }
+        #expect(value == "ok")
     }
 }
