@@ -21,6 +21,26 @@ public enum InterfaceScale: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// Короткое буквенное обозначение для компактного переключателя масштаба.
+    public var shortSymbol: String {
+        switch self {
+        case .compact: return "S"
+        case .standard: return "M"
+        case .large: return "L"
+        case .extraLarge: return "XL"
+        }
+    }
+
+    /// Короткая подпись пресета для высокой панели инструментов.
+    public var compactLabel: String {
+        switch self {
+        case .compact: return "Компакт"
+        case .standard: return "Стандарт"
+        case .large: return "Крупный"
+        case .extraLarge: return "Экстра"
+        }
+    }
+
     /// Высота строки таблицы файлов.
     public var rowHeight: Double {
         switch self {

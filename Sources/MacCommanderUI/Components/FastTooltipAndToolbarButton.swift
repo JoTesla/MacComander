@@ -257,34 +257,37 @@ public struct ToolbarActionButton: View {
         let accent = appTheme.isAdaptiveSystemDefault ? Color.accentColor : appTheme.accentColor.swiftUIColor
         let primaryFG = appTheme.isAdaptiveSystemDefault ? Color.primary : appTheme.primaryText.swiftUIColor
         let secondaryFG = appTheme.isAdaptiveSystemDefault ? Color.secondary : appTheme.secondaryText.swiftUIColor
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
         Button {
             FastTooltipPresenter.shared.hide()
             action()
         } label: {
-            VStack(spacing: showLabel ? 2 : 0) {
-                Image(systemName: systemImage)
-                    .font(.system(size: showLabel ? 13 : 13.5, weight: .medium))
-                    .foregroundStyle(isActive ? accent : primaryFG)
+            Group {
                 if showLabel {
-                    Text(title)
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(isActive ? accent : secondaryFG)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                    VStack(spacing: 2) {
+                        Image(systemName: systemImage)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(isActive ? accent : primaryFG)
+                            .frame(height: 15)
+                        Text(title)
+                            .font(.system(size: 9, weight: .medium))
+                            .foregroundStyle(isActive ? accent : secondaryFG)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .padding(.horizontal, 4)
+                    .frame(minWidth: ToolbarMetrics.labeledButtonMinWidth)
+                    .frame(height: ToolbarMetrics.labeledButtonHeight)
+                } else {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 13.5, weight: .medium))
+                        .foregroundStyle(isActive ? accent : primaryFG)
+                        .frame(width: ToolbarMetrics.compactButtonSize, height: ToolbarMetrics.compactButtonSize)
                 }
             }
-            .frame(minWidth: showLabel ? 42 : 28, minHeight: showLabel ? 32 : 26)
-            .padding(.horizontal, showLabel ? 5 : 2)
-            .padding(.vertical, showLabel ? 3 : 2)
-            .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(isActive ? accent.opacity(0.14) : (hoverState.isHovered ? primaryFG.opacity(0.08) : Color.clear))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(isActive ? accent.opacity(0.32) : Color.clear, lineWidth: 0.7)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(shape.fill(isActive ? accent.opacity(0.14) : (hoverState.isHovered ? primaryFG.opacity(0.08) : .clear)))
+            .overlay(shape.strokeBorder(isActive ? accent.opacity(0.32) : .clear, lineWidth: 0.7))
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .onHover { hoverState.isHovered = $0 }

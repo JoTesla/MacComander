@@ -1,3 +1,4 @@
+import AppKit
 import CoreFileSystem
 import CoreModels
 import Foundation
@@ -18,6 +19,7 @@ public final class WorkspaceViewModel: ObservableObject {
     private let volumeReader: VolumeInfoReader
     private let defaults: UserDefaults
     private let sessionKey: String
+    private nonisolated(unsafe) var mountObservers: [NSObjectProtocol] = []
 
     public var activePane: FilePaneViewModel {
         activePanel == .left ? leftPane : rightPane
@@ -77,11 +79,59 @@ public final class WorkspaceViewModel: ObservableObject {
             leftPane.reload()
             rightPane.reload()
             terminalSyncURL = activePane.currentURL
+            let center = NSWorkspace.shared.notificationCenter
+            mountObservers = [
+                center.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { [weak self] _ in
+                    Task { @MainActor [weak self] in self?.refreshVolumes() }
+                },
+                center.addObserver(forName: NSWorkspace.didUnmountNotification, object: nil, queue: .main) { [weak self] _ in
+                    Task { @MainActor [weak self] in self?.refreshVolumes() }
+                }
+            ]
+        }
+    }
+
+    deinit {
+        let center = NSWorkspace.shared.notificationCenter
+        for observer in mountObservers {
+            center.removeObserver(observer)
         }
     }
 
     public func refreshVolumes() {
         volumes = volumeReader.availableVolumes()
+    }
+
+    /// Отключает сетевой или внешний том и возвращает все открытые на нём вкладки (включая закреплённые) в домашнюю папку.
+    public func unmountVolume(_ volume: VolumeEntry) {
+        let homeURL = FileManager.default.homeDirectoryForCurrentUser
+        for pane in [leftPane, rightPane] {
+            pane.evacuateVolume(rootURL: volume.url, fallbackURL: homeURL)
+        }
+        let targetURL = volume.url
+        let name = volume.name
+        Task { [weak self] in
+            do {
+                try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        do {
+                            try NSWorkspace.shared.unmountAndEjectDevice(at: targetURL)
+                            cont.resume()
+                        } catch {
+                            cont.resume(throwing: error)
+                        }
+                    }
+                }
+                await MainActor.run {
+                    self?.refreshVolumes()
+                    self?.lastNotification = "Диск «\(name)» отключён"
+                }
+            } catch {
+                await MainActor.run {
+                    self?.lastNotification = "Не удалось отключить «\(name)»: \(error.localizedDescription)"
+                }
+            }
+        }
     }
 
     public func switchActivePanel() {

@@ -20,27 +20,27 @@ public struct CurlRemoteTransport: RemoteTransport, Sendable {
 
     public func listEntries(profile: RemoteConnectionProfile, password: String?, path: String) async throws -> [RemoteEntry] {
         let urlString = try buildURL(profile: profile, path: path, trailingSlash: true)
-        let config = try CurlConfigSanitizer.buildConfig(urlString: urlString, username: profile.username, password: password)
+        let config = try buildConfig(urlString: urlString, profile: profile, password: password)
         let data = try await runCurl(arguments: ["--silent", "--show-error", "--config", "-"], configData: config)
         return RemoteListingParser.parseUnixListing(String(decoding: data, as: UTF8.self))
     }
 
     public func download(profile: RemoteConnectionProfile, password: String?, remotePath: String, to localURL: URL) async throws {
         let urlString = try buildURL(profile: profile, path: remotePath, trailingSlash: false)
-        let config = try CurlConfigSanitizer.buildConfig(urlString: urlString, username: profile.username, password: password)
+        let config = try buildConfig(urlString: urlString, profile: profile, password: password)
         _ = try await runCurl(arguments: ["--silent", "--show-error", "-o", localURL.path, "--config", "-"], configData: config)
     }
 
     public func upload(profile: RemoteConnectionProfile, password: String?, from localURL: URL, to remotePath: String) async throws {
         let urlString = try buildURL(profile: profile, path: remotePath, trailingSlash: false)
-        let config = try CurlConfigSanitizer.buildConfig(urlString: urlString, username: profile.username, password: password)
+        let config = try buildConfig(urlString: urlString, profile: profile, password: password)
         _ = try await runCurl(arguments: ["--silent", "--show-error", "-T", localURL.path, "--config", "-"], configData: config)
     }
 
     public func makeDirectory(profile: RemoteConnectionProfile, password: String?, path: String) async throws {
         try CurlConfigSanitizer.validateField(path, fieldName: "path")
         let urlString = try buildURL(profile: profile, path: "/", trailingSlash: true)
-        let config = try CurlConfigSanitizer.buildConfig(urlString: urlString, username: profile.username, password: password)
+        let config = try buildConfig(urlString: urlString, profile: profile, password: password)
         _ = try await runCurl(arguments: ["--silent", "--show-error", "-Q", "MKD \(path)", "--config", "-"], configData: config)
     }
 
@@ -48,8 +48,14 @@ public struct CurlRemoteTransport: RemoteTransport, Sendable {
         try CurlConfigSanitizer.validateField(path, fieldName: "path")
         let urlString = try buildURL(profile: profile, path: "/", trailingSlash: true)
         let cmd = profile.protocolType == .sftp ? "rm \(path)" : "DELE \(path)"
-        let config = try CurlConfigSanitizer.buildConfig(urlString: urlString, username: profile.username, password: password)
+        let config = try buildConfig(urlString: urlString, profile: profile, password: password)
         _ = try await runCurl(arguments: ["--silent", "--show-error", "-Q", cmd, "--config", "-"], configData: config)
+    }
+
+    private func buildConfig(urlString: String, profile: RemoteConnectionProfile, password: String?) throws -> Data {
+        let user = profile.useAnonymous ? "" : profile.username
+        let pass = profile.useAnonymous ? nil : password
+        return try CurlConfigSanitizer.buildConfig(urlString: urlString, username: user, password: pass)
     }
 
     private func buildURL(profile: RemoteConnectionProfile, path: String, trailingSlash: Bool) throws -> String {
@@ -273,7 +279,9 @@ public struct NetworkVFSProvider: VFSProvider, Sendable {
         guard let profile = profiles.first(where: { $0.id == id }) else {
             throw VFSError.notFound("Профиль подключения \(id.uuidString)")
         }
-        let password = try credentialsStore.readPassword(forAccount: profile.username, service: "\(Self.keychainService).\(id.uuidString)")
+        let password = profile.useAnonymous
+            ? nil
+            : try credentialsStore.readPassword(forAccount: profile.username, service: "\(Self.keychainService).\(id.uuidString)")
         return (profile, password)
     }
 }

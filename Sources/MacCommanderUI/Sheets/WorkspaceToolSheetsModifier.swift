@@ -52,6 +52,7 @@ struct WorkspaceToolSheetsModifier: ViewModifier {
             .sheet(isPresented: $tools.isRemoteConnectionsPresented) {
                 RemoteConnectionsSheetView(
                     targetPane: workspace.activePane,
+                    onVolumesChanged: { workspace.refreshVolumes() },
                     onClose: { tools.closeRemoteConnections() }
                 )
             }

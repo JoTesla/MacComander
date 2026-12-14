@@ -139,7 +139,7 @@ struct MacCommanderApp: App {
 
                 Divider()
 
-                Button("Удалённые подключения") {
+                Button("Подключиться к серверу (SMB / FTP / SFTP)...") {
                     tools.openRemoteConnections()
                 }
                 .keyboardShortcut("k", modifiers: [.command])

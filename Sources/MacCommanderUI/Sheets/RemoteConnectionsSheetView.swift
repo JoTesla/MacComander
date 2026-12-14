@@ -1,21 +1,29 @@
 import CoreModels
+import CoreNetwork
 import SwiftUI
 
-/// Окно менеджера удалённых подключений SFTP/FTP/SMB (`Cmd+K`).
+/// Окно простого подключения к сетевым дискам и серверам SMB / FTP / SFTP (`Cmd+K`).
 public struct RemoteConnectionsSheetView: View {
     @StateObject private var viewModel = RemoteConnectionsViewModel()
+    @StateObject private var discovery = LocalNetworkDiscovery()
     private let targetPane: FilePaneViewModel
+    private let onVolumesChanged: () -> Void
     private let onClose: () -> Void
 
-    public init(targetPane: FilePaneViewModel, onClose: @escaping () -> Void) {
+    public init(
+        targetPane: FilePaneViewModel,
+        onVolumesChanged: @escaping () -> Void = {},
+        onClose: @escaping () -> Void
+    ) {
         self.targetPane = targetPane
+        self.onVolumesChanged = onVolumesChanged
         self.onClose = onClose
     }
 
     public var body: some View {
         VStack(spacing: 12) {
             HStack {
-                Label("Удалённые подключения", systemImage: "network")
+                Label("Подключение к серверу или роутеру", systemImage: "externaldrive.connected.to.line.below")
                     .font(.headline)
                 Spacer()
                 Button("Закрыть") {
@@ -25,98 +33,212 @@ public struct RemoteConnectionsSheetView: View {
             }
 
             HStack(spacing: 12) {
-                profileSidebar
+                sidebarColumn
                 Divider()
-                profileEditor
+                connectionEditorColumn
             }
-            .frame(minHeight: 280)
+            .frame(minHeight: 330)
 
-            if let error = viewModel.errorMessage {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(Color.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else if let status = viewModel.statusMessage {
-                Text(status)
-                    .font(.caption)
-                    .foregroundStyle(Color.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            HStack {
-                Spacer()
-                Button("Сохранить") {
-                    _ = viewModel.saveDraft()
-                }
-                Button("Подключиться") {
-                    if viewModel.connect(to: targetPane) {
-                        viewModel.draftPassword = ""
-                        onClose()
-                    }
-                }
-                .keyboardShortcut(.defaultAction)
-            }
+            footerBar
         }
         .padding(16)
-        .frame(width: 640)
+        .frame(width: 700)
+        .onAppear { discovery.start() }
+        .onDisappear { discovery.stop() }
     }
 
-    private var profileSidebar: some View {
-        VStack(spacing: 8) {
+    private var sidebarColumn: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Избранные")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button {
+                    viewModel.startNewProfile()
+                } label: {
+                    Label("Новое", systemImage: "plus")
+                        .font(.caption)
+                }
+                .buttonStyle(.borderless)
+            }
+
             List(viewModel.profiles, selection: $viewModel.selectedProfileID) { profile in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(profile.name)
-                        .font(.system(size: 13, weight: .medium))
-                    Text("\(profile.protocolType.displayName) · \(profile.host)")
-                        .font(.caption2)
-                        .foregroundStyle(Color.secondary)
+                HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(profile.name)
+                            .font(.system(size: 12.5, weight: .medium))
+                            .lineLimit(1)
+                        Text("\(profile.protocolType.displayName) · \(profile.host)")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    Button {
+                        connectProfile(profile)
+                    } label: {
+                        Image(systemName: "play.circle.fill")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .buttonStyle(.borderless)
+                    .fastTooltip("Подключиться")
                 }
                 .tag(profile.id)
                 .contentShape(Rectangle())
                 .onTapGesture { viewModel.selectProfile(profile) }
             }
-            .frame(width: 210)
             .listStyle(.bordered)
+            .frame(height: 155)
 
-            HStack(spacing: 6) {
-                Button {
-                    viewModel.startNewProfile()
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .help("Новый профиль")
-
-                Button {
-                    viewModel.deleteSelectedProfile()
-                } label: {
-                    Image(systemName: "minus")
-                }
-                .disabled(viewModel.selectedProfileID == nil)
-                .help("Удалить профиль")
-
+            HStack {
+                Text("В локальной сети (Bonjour)")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
                 Spacer()
+                if let _ = viewModel.selectedProfileID {
+                    Button("Удалить") {
+                        viewModel.deleteSelectedProfile()
+                    }
+                    .font(.caption)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(Color.red)
+                }
+            }
+
+            List {
+                if discovery.services.isEmpty {
+                    Text("Поиск устройств SMB/FTP в сети...")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(discovery.services) { service in
+                        HStack(spacing: 6) {
+                            Image(systemName: service.protocolType == .smb ? "externaldrive.connected.to.line.below" : "network")
+                                .foregroundStyle(Color.accentColor)
+                            Text(service.displayName)
+                                .font(.system(size: 12))
+                                .lineLimit(1)
+                            Spacer()
+                            Text(service.protocolType.displayName)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture { selectDiscovered(service) }
+                    }
+                }
+            }
+            .listStyle(.bordered)
+        }
+        .frame(width: 245)
+    }
+
+    private var connectionEditorColumn: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Быстрый адрес (вставьте ссылку или IP роутера)")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    TextField("smb://192.168.1.1/usb или 192.168.1.1", text: $viewModel.quickAddress)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit { triggerConnect() }
+                    Button("Разобрать") {
+                        _ = viewModel.applyQuickAddress()
+                    }
+                    .buttonStyle(.bordered)
+                }
+                Text("Примеры: smb://192.168.1.1/usb, \\\\192.168.1.1\\disk, ftp://192.168.1.1")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
+            Form {
+                Picker("Протокол", selection: Binding(
+                    get: { viewModel.draftProtocol },
+                    set: { viewModel.setProtocol($0) }
+                )) {
+                    Text("SMB (Роутер / Mac / NAS)").tag(RemoteProtocol.smb)
+                    Text("FTP").tag(RemoteProtocol.ftp)
+                    Text("SFTP").tag(RemoteProtocol.sftp)
+                }
+
+                Toggle("Гость / Без пароля (анонимный вход)", isOn: $viewModel.draftUseAnonymous)
+
+                TextField("Сервер (IP или имя)", text: $viewModel.draftHost)
+                TextField("Папка / шара", text: $viewModel.draftInitialPath)
+                if !viewModel.draftUseAnonymous {
+                    TextField("Логин", text: $viewModel.draftUsername)
+                    SecureField("Пароль (Keychain)", text: $viewModel.draftPassword)
+                }
+                TextField("Порт", text: $viewModel.draftPort)
+                TextField("Название в избранном (необязательно)", text: $viewModel.draftName)
+            }
+            .formStyle(.grouped)
+
+            if viewModel.draftProtocol == .smb {
+                Text("Если оставить папку «/», macOS покажет список всех общих дисков на роутере.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var footerBar: some View {
+        HStack(spacing: 10) {
+            if viewModel.isConnecting {
+                ProgressView().controlSize(.small)
+            }
+            if let error = viewModel.errorMessage {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(Color.red)
+                    .lineLimit(2)
+            } else if let status = viewModel.statusMessage {
+                Text(status)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer()
+            Button("В избранное") {
+                _ = viewModel.saveDraft()
+            }
+            .disabled(viewModel.isConnecting)
+
+            Button(viewModel.isConnecting ? "Подключение..." : "Подключиться") {
+                triggerConnect()
+            }
+            .keyboardShortcut(.defaultAction)
+            .buttonStyle(.borderedProminent)
+            .disabled(viewModel.isConnecting)
+        }
+    }
+
+    private func selectDiscovered(_ service: DiscoveredNetworkService) {
+        Task {
+            let resolved = await discovery.resolveHost(for: service)
+            viewModel.applyDiscoveredService(service, host: resolved.host, port: resolved.port)
+        }
+    }
+
+    private func connectProfile(_ profile: RemoteConnectionProfile) {
+        Task {
+            if await viewModel.connectSavedProfile(profile, to: targetPane, onVolumesChanged: onVolumesChanged) {
+                viewModel.draftPassword = ""
+                onClose()
             }
         }
     }
 
-    private var profileEditor: some View {
-        Form {
-            TextField("Имя профиля", text: $viewModel.draftName)
-            Picker("Протокол", selection: $viewModel.draftProtocol) {
-                ForEach(RemoteProtocol.allCases, id: \.self) { proto in
-                    Text(proto.displayName).tag(proto)
-                }
+    private func triggerConnect() {
+        Task {
+            if await viewModel.connectAsync(to: targetPane, onVolumesChanged: onVolumesChanged) {
+                viewModel.draftPassword = ""
+                onClose()
             }
-            .onChange(of: viewModel.draftProtocol) { _, newValue in
-                viewModel.draftPort = String(newValue.defaultPort)
-            }
-            TextField("Сервер (host)", text: $viewModel.draftHost)
-            TextField("Порт", text: $viewModel.draftPort)
-            TextField("Пользователь", text: $viewModel.draftUsername)
-            SecureField("Пароль (Keychain)", text: $viewModel.draftPassword)
-            TextField("Начальный путь", text: $viewModel.draftInitialPath)
         }
-        .formStyle(.grouped)
-        .frame(maxWidth: .infinity)
     }
 }

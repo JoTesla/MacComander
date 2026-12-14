@@ -99,4 +99,39 @@ extension FilePaneViewModel {
         }
         sortDescriptor = descriptor
     }
+
+    /// Выводит все вкладки (включая неактивные и закреплённые) с отключаемого тома и закрывает его watcher.
+    @discardableResult
+    public func evacuateVolume(rootURL: URL, fallbackURL: URL) -> Bool {
+        let targetPath = rootURL.standardizedFileURL.path
+        let safeFallback = fallbackURL.standardizedFileURL
+        let prefix = targetPath == "/" ? "/" : targetPath + "/"
+        var touchedAny = false
+        var touchedActive = false
+        for i in tabs.indices {
+            let tabPath = tabs[i].currentURL.standardizedFileURL.path
+            let isOnVolume = tabPath == targetPath || tabPath.hasPrefix(prefix)
+            let lockOnVolume = tabs[i].rootLockURL.map {
+                let lp = $0.standardizedFileURL.path
+                return lp == targetPath || lp.hasPrefix(prefix)
+            } ?? false
+            guard isOnVolume || lockOnVolume else { continue }
+            touchedAny = true
+            if i == activeTabIndex { touchedActive = true }
+            tabs[i].rootLockURL = nil
+            tabs[i].virtualLocation = nil
+            tabs[i].searchResultsID = nil
+            tabs[i].currentURL = safeFallback
+            tabs[i].title = PaneTabState.displayTitle(for: safeFallback)
+            tabs[i].history.append(safeFallback)
+            tabs[i].historyIndex = tabs[i].history.count - 1
+        }
+        if touchedActive {
+            stopWatcher()
+            reload()
+            onDirectoryChanged?(safeFallback)
+        }
+        if touchedAny { onSessionChanged?() }
+        return touchedAny
+    }
 }

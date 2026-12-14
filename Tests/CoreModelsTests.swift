@@ -37,6 +37,16 @@ struct CoreModelsTests {
         #expect(InterfaceScale.extraLarge.iconSize == 24)
         #expect(InterfaceScale.extraLarge.tabHeight == 40)
         #expect(InterfaceScale.extraLarge.padding == 14)
+
+        #expect(InterfaceScale.compact.shortSymbol == "S")
+        #expect(InterfaceScale.standard.shortSymbol == "M")
+        #expect(InterfaceScale.large.shortSymbol == "L")
+        #expect(InterfaceScale.extraLarge.shortSymbol == "XL")
+
+        #expect(InterfaceScale.compact.compactLabel == "Компакт")
+        #expect(InterfaceScale.standard.compactLabel == "Стандарт")
+        #expect(InterfaceScale.large.compactLabel == "Крупный")
+        #expect(InterfaceScale.extraLarge.compactLabel == "Экстра")
     }
 
     @Test("Переходы масштаба zoomIn, zoomOut и reset")

@@ -7,6 +7,7 @@ public enum VolumeKind: String, Codable, Hashable, Sendable {
     case root
     case home
     case external
+    case network
     case icloud
     case volume
 }
@@ -19,13 +20,15 @@ public struct VolumeEntry: Identifiable, Hashable, Sendable {
     public let kind: VolumeKind
     public let availableBytes: Int64
     public let totalBytes: Int64
+    public let isEjectable: Bool
 
     public init(
         url: URL,
         name: String,
         kind: VolumeKind,
         availableBytes: Int64,
-        totalBytes: Int64
+        totalBytes: Int64,
+        isEjectable: Bool = false
     ) {
         self.id = url
         self.name = name
@@ -33,6 +36,7 @@ public struct VolumeEntry: Identifiable, Hashable, Sendable {
         self.kind = kind
         self.availableBytes = availableBytes
         self.totalBytes = totalBytes
+        self.isEjectable = isEjectable
     }
 }
 
@@ -63,7 +67,7 @@ public struct VolumeInfoReader: Sendable {
         var entries: [VolumeEntry] = []
         var seenPaths = Set<String>()
 
-        func appendVolume(url: URL, name: String, kind: VolumeKind) {
+        func appendVolume(url: URL, name: String, kind: VolumeKind, isEjectable: Bool = false) {
             let standardized = url.standardizedFileURL
             guard fm.fileExists(atPath: standardized.path), seenPaths.insert(standardized.path).inserted else {
                 return
@@ -75,7 +79,8 @@ public struct VolumeInfoReader: Sendable {
                     name: name,
                     kind: kind,
                     availableBytes: space.availableBytes,
-                    totalBytes: space.totalBytes
+                    totalBytes: space.totalBytes,
+                    isEjectable: isEjectable
                 )
             )
         }
@@ -95,16 +100,26 @@ public struct VolumeInfoReader: Sendable {
             appendVolume(url: icloudURL, name: "iCloud Drive", kind: .icloud)
         }
 
+        let resourceKeys: Set<URLResourceKey> = [
+            .volumeNameKey,
+            .volumeIsRemovableKey,
+            .volumeIsInternalKey,
+            .volumeIsLocalKey,
+            .volumeIsEjectableKey
+        ]
         let mounted = fm.mountedVolumeURLs(
-            includingResourceValuesForKeys: [.volumeNameKey, .volumeIsRemovableKey, .volumeIsInternalKey],
+            includingResourceValuesForKeys: Array(resourceKeys),
             options: [.skipHiddenVolumes]
         ) ?? []
 
         for url in mounted {
-            let values = try? url.resourceValues(forKeys: [.volumeNameKey, .volumeIsRemovableKey, .volumeIsInternalKey])
+            let values = try? url.resourceValues(forKeys: resourceKeys)
             let name = values?.volumeName ?? url.lastPathComponent
+            let isNetwork = values?.volumeIsLocal == false
             let isExternal = (values?.volumeIsRemovable == true) || (values?.volumeIsInternal == false)
-            appendVolume(url: url, name: name, kind: isExternal ? .external : .volume)
+            let kind: VolumeKind = isNetwork ? .network : (isExternal ? .external : .volume)
+            let ejectable = isNetwork || (values?.volumeIsEjectable == true) || (values?.volumeIsRemovable == true)
+            appendVolume(url: url, name: name, kind: kind, isEjectable: ejectable)
         }
 
         return entries

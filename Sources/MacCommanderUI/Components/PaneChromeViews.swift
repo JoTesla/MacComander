@@ -143,7 +143,11 @@ public struct BreadcrumbsBarView: View {
     public var body: some View {
         HStack(spacing: 6) {
             Button {
-                pane.navigate(to: URL(fileURLWithPath: "/"))
+                if case .remote(let profileID, _) = pane.currentLocation {
+                    pane.openVFSLocation(.remote(profileID: profileID, path: "/"))
+                } else {
+                    pane.navigate(to: URL(fileURLWithPath: "/"))
+                }
             } label: {
                 Text("/")
                     .font(.system(size: max(11, scale.fontSize - 1), weight: .semibold))
@@ -172,6 +176,26 @@ public struct BreadcrumbsBarView: View {
                     .onExitCommand {
                         editState.isEditing = false
                     }
+            } else if case .remote(let profileID, let remotePath) = pane.currentLocation {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 4) {
+                        Button {
+                            pane.openVFSLocation(.remote(profileID: profileID, path: "/"))
+                        } label: {
+                            Label("Сервер", systemImage: "network")
+                                .font(.system(size: max(11, scale.fontSize - 1), weight: .semibold))
+                        }
+                        .buttonStyle(.borderless)
+                        ForEach(remoteSegments(for: remotePath), id: \.path) { seg in
+                            Text("›").foregroundStyle(Color.secondary)
+                            Button(seg.name) {
+                                pane.openVFSLocation(.remote(profileID: profileID, path: seg.path))
+                            }
+                            .buttonStyle(.borderless)
+                            .font(.system(size: max(11, scale.fontSize - 1)))
+                        }
+                    }
+                }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 2) {
@@ -194,6 +218,17 @@ public struct BreadcrumbsBarView: View {
             }
 
             Spacer(minLength: 4)
+
+            if case .remote = pane.currentLocation {
+                Button {
+                    pane.openVFSLocation(.local(pane.currentURL))
+                } label: {
+                    Image(systemName: "eject.fill")
+                        .foregroundStyle(Color.orange)
+                }
+                .buttonStyle(.borderless)
+                .fastTooltip("Отключиться от сервера")
+            }
 
             Menu {
                 ForEach(Array(pane.activeTab.history.reversed().enumerated()), id: \.offset) { _, url in
@@ -219,6 +254,15 @@ public struct BreadcrumbsBarView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
+    }
+
+    private func remoteSegments(for remotePath: String) -> [(name: String, path: String)] {
+        let parts = remotePath.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        var current = ""
+        return parts.map { part in
+            current += "/\(part)"
+            return (name: part, path: current)
+        }
     }
 
     private var pathSegments: [(name: String, url: URL)] {
