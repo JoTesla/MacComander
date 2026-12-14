@@ -79,12 +79,10 @@ struct ThemeCatalogItemRow: View {
             Spacer()
             if isLoadingPreview {
                 ProgressView().controlSize(.small)
-            } else {
-                Button(isPreviewing ? "Сбросить" : "Превью") {
-                    if isPreviewing { onCancelPreview() } else { onPreview() }
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+            } else if isPreviewing {
+                Button("Сбросить", action: onCancelPreview)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
             }
             if isInstalling {
                 ProgressView().controlSize(.small)
