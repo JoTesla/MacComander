@@ -12,6 +12,7 @@ private final class MaskDialogState: ObservableObject {
 
 /// Корневое представление рабочего пространства MacComander в стиле Pearcleaner.
 public struct WorkspaceRootView: View {
+    @Environment(\.openSettings) private var openSettings
     @Binding private var interfaceScale: InterfaceScale
     @ObservedObject private var workspace: WorkspaceViewModel
     @ObservedObject private var tools: ToolsCoordinator
@@ -50,11 +51,13 @@ public struct WorkspaceRootView: View {
                         tools.openMultiRename(items: selectedOrCursorItems(in: workspace.activePane))
                     },
                     onCompare: {
-                        tools.openCompare(
+                        if let message = tools.openCompare(
                             activePane: workspace.activePane,
                             leftPane: workspace.leftPane,
                             rightPane: workspace.rightPane
-                        )
+                        ) {
+                            workspace.postNotification(message)
+                        }
                     },
                     onSyncDirs: {
                         tools.openSyncDirs(
@@ -72,7 +75,7 @@ public struct WorkspaceRootView: View {
                         tools.openRemoteConnections()
                     },
                     onOpenSettings: {
-                        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                        openSettings()
                     }
                 )
                 .zIndex(20)
@@ -98,9 +101,32 @@ public struct WorkspaceRootView: View {
                     )
                 }
 
-                functionKeyBar
+                WorkspaceFunctionKeyBar(
+                    scale: interfaceScale,
+                    onLister: { tools.openLister(for: currentCursorItem(in: workspace.activePane)) },
+                    onEdit: triggerExternalEditor,
+                    onCopy: { operations.requestCopy() },
+                    onMove: { operations.requestMove() },
+                    onCreateDirectory: { operations.requestCreateDirectory() },
+                    onDelete: { operations.requestDelete(permanent: false) },
+                    onToggleTerminal: { workspace.toggleTerminal() }
+                )
             }
             .padding(interfaceScale.padding + 2)
+        }
+        .background(
+            WorkspaceFunctionKeyMonitor(
+                onEditFile: triggerExternalEditor,
+                onToggleTerminal: { workspace.toggleTerminal() },
+                onCompareDirectories: triggerCompareDirectories
+            )
+        )
+        .overlay(alignment: .bottom) {
+            WorkspaceNotificationBanner(
+                message: workspace.lastNotification,
+                token: workspace.notificationToken
+            )
+            .padding(.bottom, 54)
         }
         .environment(\.interfaceScale, interfaceScale)
         .environment(\.appTheme, settings.activeTheme)
@@ -227,42 +253,16 @@ public struct WorkspaceRootView: View {
         selectedOrCursorItems(in: pane).compactMap { if case .local(let url) = $0.location, !$0.isParentEntry { return url }; return nil }
     }
 
-    private var functionKeyBar: some View {
-        let keys: [(String, String, () -> Void)] = [
-            ("F3", "Просмотр", { tools.openLister(for: currentCursorItem(in: workspace.activePane)) }),
-            ("F4", "Правка", {
-                let item = currentCursorItem(in: workspace.activePane)
-                if !tools.openInExternalEditor(item: item) {
-                    workspace.lastNotification = "Выберите локальный файл для правки (F4)"
-                }
-            }),
-            ("F5", "Копия", { operations.requestCopy() }),
-            ("F6", "Перенос", { operations.requestMove() }),
-            ("F7", "Папка", { operations.requestCreateDirectory() }),
-            ("F8", "Удалить", { operations.requestDelete(permanent: false) }),
-            ("F9", "Терминал", { workspace.toggleTerminal() })
-        ]
-
-        return HStack(spacing: 6) {
-            ForEach(keys, id: \.0) { shortcut, title, action in
-                Button(action: action) {
-                    HStack(spacing: 4) {
-                        Text(shortcut)
-                            .font(.system(size: max(10, interfaceScale.fontSize - 1), weight: .bold))
-                            .foregroundStyle(Color.accentColor)
-                        Text(title)
-                            .font(.system(size: max(10, interfaceScale.fontSize - 1)))
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 5)
-                }
-                .buttonStyle(.bordered)
-            }
+    private func triggerExternalEditor() {
+        let item = currentCursorItem(in: workspace.activePane)
+        if !tools.openInExternalEditor(item: item) {
+            workspace.postNotification("Выберите локальный файл для правки (F4)")
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .pearCard(isActive: false)
+    }
+
+    private func triggerCompareDirectories() {
+        let summary = tools.compareDirectories(leftPane: workspace.leftPane, rightPane: workspace.rightPane)
+        workspace.postNotification(summary.statusMessage)
     }
 
     private var maskSelectionSheet: some View {

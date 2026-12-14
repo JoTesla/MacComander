@@ -3,6 +3,23 @@ import CoreModels
 import CoreOperations
 import Foundation
 
+/// Итог сравнения двух каталогов в стиле Norton Commander.
+public struct DirectoryCompareSummary: Equatable, Sendable {
+    public let leftSelectedCount: Int
+    public let rightSelectedCount: Int
+
+    public var hasDifferences: Bool {
+        leftSelectedCount > 0 || rightSelectedCount > 0
+    }
+
+    public var statusMessage: String {
+        if !hasDifferences {
+            return "Каталоги совпадают: различий не найдено"
+        }
+        return "Сравнение каталогов: выделено слева \(leftSelectedCount), справа \(rightSelectedCount)"
+    }
+}
+
 /// Координатор инструментов просмотра (`F3`, `Cmd+Q`, `Cmd+Y`) и переименования (`Cmd+M`).
 @MainActor
 public final class ToolsCoordinator: ObservableObject {
@@ -81,26 +98,80 @@ public final class ToolsCoordinator: ObservableObject {
         isMultiRenamePresented = true
     }
 
-    /// Открывает сравнение файлов (2 выбранных в активной панели или по 1 файлу под курсором в обеих).
-    public func openCompare(activePane: FilePaneViewModel, leftPane: FilePaneViewModel, rightPane: FilePaneViewModel) {
+    /// Открывает сравнение файлов по содержимому, либо сравнивает каталоги с выделением отличий.
+    @discardableResult
+    public func openCompare(activePane: FilePaneViewModel, leftPane: FilePaneViewModel, rightPane: FilePaneViewModel) -> String? {
+        if let pair = resolveCompareFilePair(activePane: activePane, leftPane: leftPane, rightPane: rightPane) {
+            comparePair = pair
+            isComparePresented = true
+            return nil
+        }
+        return compareDirectories(leftPane: leftPane, rightPane: rightPane).statusMessage
+    }
+
+    /// Открывает только побайтовое/текстовое сравнение двух локальных файлов.
+    @discardableResult
+    public func openCompareFilesOnly(activePane: FilePaneViewModel, leftPane: FilePaneViewModel, rightPane: FilePaneViewModel) -> String? {
+        guard let pair = resolveCompareFilePair(activePane: activePane, leftPane: leftPane, rightPane: rightPane) else {
+            return "Выберите 2 локальных файла или наведите курсор на файлы в обеих панелях"
+        }
+        comparePair = pair
+        isComparePresented = true
+        return nil
+    }
+
+    /// Сравнивает видимые элементы левой и правой панелей и выделяет различающиеся и отсутствующие записи.
+    @discardableResult
+    public func compareDirectories(leftPane: FilePaneViewModel, rightPane: FilePaneViewModel) -> DirectoryCompareSummary {
+        let leftEntries = leftPane.visibleItems.filter { !$0.isParentEntry }
+        let rightEntries = rightPane.visibleItems.filter { !$0.isParentEntry }
+        let leftByKey = Dictionary(leftEntries.map { (Self.compareKey(for: $0), $0) }, uniquingKeysWith: { first, _ in first })
+        let rightByKey = Dictionary(rightEntries.map { (Self.compareKey(for: $0), $0) }, uniquingKeysWith: { first, _ in first })
+
+        let leftDiffIDs = Set(leftEntries.compactMap { item in
+            Self.isItem(item, differentFrom: rightByKey[Self.compareKey(for: item)]) ? item.id : nil
+        })
+        let rightDiffIDs = Set(rightEntries.compactMap { item in
+            Self.isItem(item, differentFrom: leftByKey[Self.compareKey(for: item)]) ? item.id : nil
+        })
+
+        leftPane.selectedIDs = leftDiffIDs
+        rightPane.selectedIDs = rightDiffIDs
+        return DirectoryCompareSummary(leftSelectedCount: leftDiffIDs.count, rightSelectedCount: rightDiffIDs.count)
+    }
+
+    private func resolveCompareFilePair(
+        activePane: FilePaneViewModel,
+        leftPane: FilePaneViewModel,
+        rightPane: FilePaneViewModel
+    ) -> (left: URL, right: URL)? {
         let selectedInActive = activePane.visibleItems.filter {
             activePane.selectedIDs.contains($0.id) && !$0.isParentEntry && !$0.isDirectory
         }
         if selectedInActive.count == 2,
            case .local(let first) = selectedInActive[0].location,
            case .local(let second) = selectedInActive[1].location {
-            comparePair = (first, second)
-            isComparePresented = true
-            return
+            return (first, second)
         }
         guard let leftItem = leftPane.cursorID.flatMap({ id in leftPane.visibleItems.first(where: { $0.id == id && !$0.isDirectory && !$0.isParentEntry }) }),
               let rightItem = rightPane.cursorID.flatMap({ id in rightPane.visibleItems.first(where: { $0.id == id && !$0.isDirectory && !$0.isParentEntry }) }),
               case .local(let lURL) = leftItem.location,
               case .local(let rURL) = rightItem.location else {
-            return
+            return nil
         }
-        comparePair = (lURL, rURL)
-        isComparePresented = true
+        return (lURL, rURL)
+    }
+
+    private static func compareKey(for item: FileItem) -> String {
+        item.name.precomposedStringWithCanonicalMapping.lowercased()
+    }
+
+    private static func isItem(_ item: FileItem, differentFrom other: FileItem?) -> Bool {
+        guard let other else { return true }
+        if item.isDirectory != other.isDirectory { return true }
+        guard !item.isDirectory else { return false }
+        if item.size != other.size { return true }
+        return item.modificationDate.timeIntervalSince(other.modificationDate) > 2.0
     }
 
     public func openSyncDirs(leftURL: URL, rightURL: URL) {
@@ -126,12 +197,20 @@ public final class ToolsCoordinator: ObservableObject {
         isRemoteConnectionsPresented = false
     }
 
-    /// Открывает локальный файл во внешнем редакторе (`F4 Правка`).
+    /// Открывает локальный файл во внешнем редакторе (`F4 Правка`), с fallback на TextEdit.
     @discardableResult
     public func openInExternalEditor(item: FileItem?) -> Bool {
         guard let item, !item.isParentEntry, !item.isDirectory, case .local(let url) = item.location else {
             return false
         }
-        return NSWorkspace.shared.open(url)
+        if NSWorkspace.shared.urlForApplication(toOpen: url) != nil,
+           NSWorkspace.shared.open(url) {
+            return true
+        }
+        if let textEditURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.TextEdit") {
+            NSWorkspace.shared.open([url], withApplicationAt: textEditURL, configuration: NSWorkspace.OpenConfiguration())
+            return true
+        }
+        return false
     }
 }

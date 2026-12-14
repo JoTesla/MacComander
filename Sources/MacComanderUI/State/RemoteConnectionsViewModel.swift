@@ -8,6 +8,7 @@ import Foundation
 public final class RemoteConnectionsViewModel: ObservableObject {
     @Published public private(set) var profiles: [RemoteConnectionProfile] = []
     @Published public var selectedProfileID: UUID?
+    @Published public var selectedDiscoveredServiceID: String?
     @Published public var quickAddress: String = ""
     @Published public var draftName: String = ""
     @Published public var draftProtocol: RemoteProtocol = .smb
@@ -54,6 +55,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
 
     public func startNewProfile() {
         selectedProfileID = nil
+        selectedDiscoveredServiceID = nil
         quickAddress = ""
         lastSyncedQuickAddress = ""
         draftName = ""
@@ -75,6 +77,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
 
     public func selectProfile(_ profile: RemoteConnectionProfile) {
         selectedProfileID = profile.id
+        selectedDiscoveredServiceID = nil
         draftName = profile.name
         draftProtocol = profile.protocolType
         draftHost = profile.host
@@ -122,9 +125,18 @@ public final class RemoteConnectionsViewModel: ObservableObject {
         }
     }
 
+    /// Мгновенно выделяет обнаруженное Bonjour-устройство до завершения резолва адреса.
+    public func markDiscoveredServiceSelected(_ service: DiscoveredNetworkService) {
+        selectedProfileID = nil
+        selectedDiscoveredServiceID = service.id
+        errorMessage = nil
+        statusMessage = "Определение адреса: \(service.displayName)..."
+    }
+
     /// Подставляет устройство, найденное по Bonjour в локальной сети.
     public func applyDiscoveredService(_ service: DiscoveredNetworkService, host: String, port: Int?) {
         selectedProfileID = nil
+        selectedDiscoveredServiceID = service.id
         draftProtocol = service.protocolType
         draftHost = host
         draftPort = String(port ?? service.protocolType.defaultPort)
@@ -279,10 +291,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
         statusMessage = "Подключено: \(profile.name)"
     }
 
-    public static func keychainService(for profileID: UUID) -> String {
-        "com.maccomander.remote.\(profileID.uuidString)"
-    }
-
+    public static func keychainService(for profileID: UUID) -> String { "com.maccomander.remote.\(profileID.uuidString)" }
     private func readPasswordWithLegacyFallback(for profile: RemoteConnectionProfile) throws -> String? {
         try credentialsStore.readPassword(forAccount: profile.username, service: Self.keychainService(for: profile.id))
             ?? credentialsStore.readPassword(forAccount: profile.username, service: "com.maccommander.remote.\(profile.id.uuidString)")

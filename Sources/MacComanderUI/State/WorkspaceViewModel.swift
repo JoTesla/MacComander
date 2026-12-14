@@ -14,6 +14,7 @@ public final class WorkspaceViewModel: ObservableObject {
     @Published public var isSearchPresented: Bool = false
     @Published public private(set) var volumes: [VolumeEntry] = []
     @Published public var lastNotification: String = "Готово к работе"
+    @Published public private(set) var notificationToken: UInt64 = 0
     @Published public var terminalSyncURL: URL?
 
     private let volumeReader: VolumeInfoReader
@@ -215,10 +216,16 @@ public final class WorkspaceViewModel: ObservableObject {
         _ = activePane.navigate(to: url)
     }
 
+    /// Публикует уведомление в интерфейс и обновляет токен для показа баннера.
+    public func postNotification(_ message: String) {
+        lastNotification = message
+        notificationToken &+= 1
+    }
+
     /// Принудительно сохраняет состояние всех открытых вкладок обеих панелей.
     public func saveAllTabsSession() {
         persistSession()
-        lastNotification = "Сессия вкладок сохранена"
+        postNotification("Сессия вкладок сохранена")
     }
 
     public func persistSession() {

@@ -184,6 +184,14 @@ struct MacComanderApp: App {
                     tools.openLister(for: item)
                 }
 
+                Button("Правка во внешнем редакторе (F4)") {
+                    let pane = workspace.activePane
+                    let item = pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }
+                    if !tools.openInExternalEditor(item: item) {
+                        workspace.postNotification("Выберите локальный файл для правки (F4)")
+                    }
+                }
+
                 Button("Быстрый просмотр (Quick View)") {
                     let pane = workspace.activePane
                     let item = pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }
@@ -212,12 +220,19 @@ struct MacComanderApp: App {
                 }
                 .keyboardShortcut("m", modifiers: [.command])
 
-                Button("Сравнить файлы") {
-                    tools.openCompare(
+                Button("Сравнить каталоги (Shift+F2)") {
+                    let summary = tools.compareDirectories(leftPane: workspace.leftPane, rightPane: workspace.rightPane)
+                    workspace.postNotification(summary.statusMessage)
+                }
+
+                Button("Сравнить файлы по содержимому") {
+                    if let message = tools.openCompareFilesOnly(
                         activePane: workspace.activePane,
                         leftPane: workspace.leftPane,
                         rightPane: workspace.rightPane
-                    )
+                    ) {
+                        workspace.postNotification(message)
+                    }
                 }
 
                 Button("Синхронизация каталогов") {

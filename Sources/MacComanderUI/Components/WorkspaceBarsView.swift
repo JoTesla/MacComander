@@ -171,7 +171,7 @@ public struct TopToolbarView: View {
             ToolbarActionButton(
                 title: "Сравнить",
                 systemImage: "rectangle.split.2x1",
-                tooltip: "Сравнить файлы",
+                tooltip: "Сравнить каталоги (Shift+F2) или 2 файла по содержимому",
                 showLabel: showToolbarButtonLabels,
                 action: onCompare
             )

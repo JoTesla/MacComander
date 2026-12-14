@@ -2,10 +2,17 @@ import CoreModels
 import CoreNetwork
 import SwiftUI
 
+@MainActor
+private final class DiscoveredResolveState: ObservableObject {
+    var resolveTask: Task<Void, Never>?
+    var lastRequestedDiscoveredID: String?
+}
+
 /// Окно простого подключения к сетевым дискам и серверам SMB / FTP / SFTP (`Cmd+K`).
 public struct RemoteConnectionsSheetView: View {
     @StateObject private var viewModel = RemoteConnectionsViewModel()
     @StateObject private var discovery = LocalNetworkDiscovery()
+    @StateObject private var resolveState = DiscoveredResolveState()
     private let targetPane: FilePaneViewModel
     private let onVolumesChanged: () -> Void
     private let onClose: () -> Void
@@ -44,7 +51,10 @@ public struct RemoteConnectionsSheetView: View {
         .padding(16)
         .frame(width: 700)
         .onAppear { discovery.start() }
-        .onDisappear { discovery.stop() }
+        .onDisappear {
+            resolveState.resolveTask?.cancel()
+            discovery.stop()
+        }
     }
 
     private var sidebarColumn: some View {
@@ -106,7 +116,7 @@ public struct RemoteConnectionsSheetView: View {
                 }
             }
 
-            List {
+            List(selection: $viewModel.selectedDiscoveredServiceID) {
                 if discovery.services.isEmpty {
                     Text("Поиск устройств SMB/FTP в сети...")
                         .font(.caption)
@@ -115,21 +125,31 @@ public struct RemoteConnectionsSheetView: View {
                     ForEach(discovery.services) { service in
                         HStack(spacing: 6) {
                             Image(systemName: service.protocolType == .smb ? "externaldrive.connected.to.line.below" : "network")
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(viewModel.selectedDiscoveredServiceID == service.id ? Color.white : Color.accentColor)
                             Text(service.displayName)
                                 .font(.system(size: 12))
                                 .lineLimit(1)
                             Spacer()
                             Text(service.protocolType.displayName)
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(viewModel.selectedDiscoveredServiceID == service.id ? Color.white.opacity(0.85) : .secondary)
                         }
+                        .tag(service.id)
                         .contentShape(Rectangle())
                         .onTapGesture { selectDiscovered(service) }
                     }
                 }
             }
             .listStyle(.bordered)
+            .onChange(of: viewModel.selectedDiscoveredServiceID) { _, newID in
+                guard let newID else {
+                    resolveState.lastRequestedDiscoveredID = nil
+                    return
+                }
+                guard resolveState.lastRequestedDiscoveredID != newID,
+                      let service = discovery.services.first(where: { $0.id == newID }) else { return }
+                selectDiscovered(service)
+            }
         }
         .frame(width: 245)
     }
@@ -218,8 +238,12 @@ public struct RemoteConnectionsSheetView: View {
     }
 
     private func selectDiscovered(_ service: DiscoveredNetworkService) {
-        Task {
+        resolveState.lastRequestedDiscoveredID = service.id
+        viewModel.markDiscoveredServiceSelected(service)
+        resolveState.resolveTask?.cancel()
+        resolveState.resolveTask = Task {
             let resolved = await discovery.resolveHost(for: service)
+            guard !Task.isCancelled, viewModel.selectedDiscoveredServiceID == service.id else { return }
             viewModel.applyDiscoveredService(service, host: resolved.host, port: resolved.port)
         }
     }
