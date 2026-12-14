@@ -53,6 +53,7 @@ struct ThemeCatalogItemRow: View {
     let isPreviewing: Bool
     let isLoadingPreview: Bool
     let isInstalling: Bool
+    let isInstalled: Bool
     let hasAnyPreview: Bool
     let onPreview: () -> Void
     let onCancelPreview: () -> Void
@@ -86,6 +87,14 @@ struct ThemeCatalogItemRow: View {
             }
             if isInstalling {
                 ProgressView().controlSize(.small)
+            } else if isInstalled {
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(theme.resolvedAccentColor)
+                    Text("Установлена")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(theme.resolvedSecondaryText)
+                }
             } else {
                 Button("Установить") { onInstall() }
                     .buttonStyle(.borderedProminent)
@@ -97,7 +106,7 @@ struct ThemeCatalogItemRow: View {
         .onTapGesture(perform: onPreview)
         .contextMenu {
             Button("Предпросмотр темы", action: onPreview)
-            Button("Установить и применить", action: onInstall)
+            Button(isInstalled ? "Переустановить и применить" : "Установить и применить", action: onInstall)
             if hasAnyPreview {
                 Divider()
                 Button("Сбросить предпросмотр", action: onCancelPreview)

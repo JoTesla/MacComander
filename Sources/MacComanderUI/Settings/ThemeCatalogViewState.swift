@@ -124,4 +124,64 @@ final class ThemeCatalogViewState: ObservableObject {
             try? await store.savePreview(theme, for: itemID)
         }
     }
+
+    /// Проверяет, установлена ли уже тема из каталога среди локальных тем.
+    func isInstalled(_ item: ThemeCatalogItem, in installedThemes: [AppColorTheme]) -> Bool {
+        Self.isItemInstalled(item, cachedPreview: previewCache[item.id], installedThemes: installedThemes)
+    }
+
+    static func isItemInstalled(
+        _ item: ThemeCatalogItem,
+        cachedPreview: AppColorTheme?,
+        installedThemes: [AppColorTheme]
+    ) -> Bool {
+        if let cached = cachedPreview {
+            let cachedNorm = normalizeThemeName(cached.name)
+            if installedThemes.contains(where: { $0.id == cached.id || normalizeThemeName($0.name) == cachedNorm }) {
+                return true
+            }
+        }
+
+        let itemNorm = normalizeThemeName(item.name)
+        guard !itemNorm.isEmpty else { return false }
+        if installedThemes.contains(where: { normalizeThemeName($0.name) == itemNorm }) {
+            return true
+        }
+
+        guard item.source == .openVSX, itemNorm.count >= 4 else { return false }
+        let variantSuffixes: Set<String> = [
+            "dark", "light", "dimmed", "soft", "hard", "medium",
+            "default", "high contrast", "mocha", "latte", "frappe",
+            "macchiato", "night", "day", "storm", "moon"
+        ]
+        for installed in installedThemes where installed.source == .vscode {
+            let installedNorm = normalizeThemeName(installed.name)
+            guard installedNorm.hasPrefix(itemNorm + " ") else { continue }
+            let suffix = String(installedNorm.dropFirst(itemNorm.count + 1))
+            if variantSuffixes.contains(suffix) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func normalizeThemeName(_ raw: String) -> String {
+        var value = raw.lowercased()
+            .replacingOccurrences(of: "_", with: " ")
+            .replacingOccurrences(of: "-", with: " ")
+        let removableSuffixes = [
+            " (built in)", " (built-in)", " color theme",
+            " theme", " for vscode", " for vs code", " official"
+        ]
+        var changed = true
+        while changed {
+            changed = false
+            value = value.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            for suffix in removableSuffixes where value.hasSuffix(suffix) {
+                value = String(value.dropLast(suffix.count))
+                changed = true
+            }
+        }
+        return value.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
 }

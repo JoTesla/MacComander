@@ -24,6 +24,18 @@ private final class MockITerm2CatalogFetcher: ThemeNetworkFetching, Sendable {
     }
 }
 
+private final class MockRawPayloadFetcher: ThemeNetworkFetching, Sendable {
+    private let payload: Data
+
+    init(_ jsonString: String) {
+        self.payload = Data(jsonString.utf8)
+    }
+
+    func fetchData(from url: URL) async throws -> Data {
+        payload
+    }
+}
+
 @Suite("Theme Catalog Cache Tests")
 struct ThemeCatalogCacheTests {
     private func makeTempDir() throws -> URL {
@@ -156,5 +168,109 @@ struct ThemeCatalogCacheTests {
 
         #expect(reopenedVM.catalogItems.map(\.name) == ["Dracula", "Nord", "Gruvbox"])
         #expect(reopenedVM.previewCache["gh.Dracula.json"] == AppColorTheme.oneDarkPro)
+    }
+
+    @Test("ThemeCatalogService: отфильтровывает icon-пакеты Open VSX, оставляя цветовые темы")
+    func openVSXFiltersIconOnlyPackages() async throws {
+        let json = """
+        {
+          "extensions": [
+            { "name": "vscode-theme-seti", "displayName": "Seti File Icon Theme (built-in)", "namespace": "vscode", "files": { "download": "https://example.com/1.vsix" } },
+            { "name": "material-icon-theme", "displayName": "Material Icon Theme", "namespace": "PKief", "files": { "download": "https://example.com/2.vsix" } },
+            { "name": "vscode-icons", "displayName": "vscode-icons", "namespace": "vscode-icons-team", "files": { "download": "https://example.com/3.vsix" } },
+            { "name": "theme-monokai-pro-vscode", "displayName": "Monokai Pro", "namespace": "monokai", "files": { "download": "https://example.com/4.vsix" } },
+            { "name": "gitpod-theme", "displayName": "Gitpod Theme", "namespace": "gitpod", "files": { "download": "https://example.com/5.vsix" } }
+          ]
+        }
+        """
+        let service = ThemeCatalogService(fetcher: MockRawPayloadFetcher(json))
+        let items = try await service.fetchOpenVSXCatalog()
+        #expect(items.map(\.name) == ["Monokai Pro", "Gitpod Theme"])
+    }
+
+    @Test("VSIXThemeExtractor: явная ошибка для icon-пакета, поддержка UTF-8 BOM и выбор второй валидной темы")
+    func vsixIconPackReturnsClearErrorAndBOMWorks() async throws {
+        let iconZip = try buildVSIXArchive(files: [
+            "extension/package.json": Data("""
+            {"contributes":{"iconThemes":[{"id":"city","path":"./icons.json"}]}}
+            """.utf8)
+        ])
+        do {
+            _ = try await VSIXThemeExtractor.importVSIX(data: iconZip, fallbackName: "City Icon")
+            Issue.record("Ожидалась ошибка iconPackNotColorTheme")
+        } catch let error as ThemeCatalogError {
+            #expect(error == .iconPackNotColorTheme)
+        }
+
+        let bom = Data([0xEF, 0xBB, 0xBF])
+        let pkgWithBOM = bom + Data("""
+        {"contributes":{"themes":[{"label":"Broken","path":"./themes/missing.json"},{"label":"Valid Dark","path":"./themes/ok.json"}]}}
+        """.utf8)
+        let themeJSON = Data("""
+        {"name":"Valid Dark","type":"dark","colors":{"editor.background":"#1E1E1E","editor.foreground":"#D4D4D4"}}
+        """.utf8)
+        let multiZip = try buildVSIXArchive(files: [
+            "extension/package.json": pkgWithBOM,
+            "extension/themes/ok.json": themeJSON
+        ])
+        let imported = try await VSIXThemeExtractor.importVSIX(data: multiZip, fallbackName: "Fallback")
+        #expect(imported.name == "Valid Dark")
+        #expect(imported.isDark)
+    }
+
+    @Test("ThemeCatalogViewState.isItemInstalled: точно сверяет Gitpod Dark, встроенные темы, превью без ложных совпадений")
+    @MainActor
+    func catalogMatcherDetectsInstalledThemesAccurately() {
+        let base = AppColorTheme.oneDarkPro
+        let gitpodDark = AppColorTheme(
+            id: "vscode.gitpod-dark", name: "Gitpod Dark", source: .vscode, isDark: true,
+            windowBackground: base.windowBackground, cardBackground: base.cardBackground,
+            elevatedBackground: base.elevatedBackground, primaryText: base.primaryText,
+            secondaryText: base.secondaryText, accentColor: base.accentColor,
+            selectionBackground: base.selectionBackground, borderColor: base.borderColor,
+            fileColors: base.fileColors, syntax: base.syntax, terminal: base.terminal
+        )
+        let monokaiPro = AppColorTheme(
+            id: "vscode.monokai-pro", name: "Monokai Pro", source: .vscode, isDark: true,
+            windowBackground: base.windowBackground, cardBackground: base.cardBackground,
+            elevatedBackground: base.elevatedBackground, primaryText: base.primaryText,
+            secondaryText: base.secondaryText, accentColor: base.accentColor,
+            selectionBackground: base.selectionBackground, borderColor: base.borderColor,
+            fileColors: base.fileColors, syntax: base.syntax, terminal: base.terminal
+        )
+        let installed: [AppColorTheme] = [
+            .macComanderAdaptive, .solarizedDark, .oneDarkPro, gitpodDark, monokaiPro
+        ]
+
+        let gitpodItem = sampleItem(id: "ovsx.gitpod.Gitpod Theme", name: "Gitpod Theme", source: .openVSX)
+        let oneDarkItem = sampleItem(id: "ovsx.zhuangtongfa.One Dark Pro", name: "One Dark Pro", source: .openVSX)
+        let solarizedBuiltIn = sampleItem(id: "ovsx.vscode.Solarized Dark Theme (built-in)", name: "Solarized Dark Theme (built-in)", source: .openVSX)
+        let monokaiBuiltIn = sampleItem(id: "ovsx.vscode.Monokai Theme (built-in)", name: "Monokai Theme (built-in)", source: .openVSX)
+        let unknownItem = sampleItem(id: "ovsx.other.Custom", name: "Completely Different Name", source: .openVSX)
+
+        #expect(ThemeCatalogViewState.isItemInstalled(gitpodItem, cachedPreview: nil, installedThemes: installed))
+        #expect(ThemeCatalogViewState.isItemInstalled(oneDarkItem, cachedPreview: nil, installedThemes: installed))
+        #expect(ThemeCatalogViewState.isItemInstalled(solarizedBuiltIn, cachedPreview: nil, installedThemes: installed))
+        #expect(!ThemeCatalogViewState.isItemInstalled(monokaiBuiltIn, cachedPreview: nil, installedThemes: installed))
+        #expect(ThemeCatalogViewState.isItemInstalled(unknownItem, cachedPreview: monokaiPro, installedThemes: installed))
+    }
+
+    private func buildVSIXArchive(files: [String: Data]) throws -> Data {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for (relPath, content) in files {
+            let fileURL = dir.appendingPathComponent(relPath)
+            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try content.write(to: fileURL)
+        }
+        let zipURL = dir.appendingPathComponent("test.vsix")
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
+        proc.currentDirectoryURL = dir
+        proc.arguments = ["--format", "zip", "-cf", zipURL.path, "extension"]
+        try proc.run()
+        proc.waitUntilExit()
+        #expect(proc.terminationStatus == 0)
+        return try Data(contentsOf: zipURL)
     }
 }

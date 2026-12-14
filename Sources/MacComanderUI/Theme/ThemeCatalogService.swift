@@ -70,6 +70,7 @@ public enum ThemeCatalogError: LocalizedError, Sendable, Equatable {
     case invalidCatalogResponse
     case archiveExtractionFailed(String)
     case themeNotFoundInVSIX
+    case iconPackNotColorTheme
     case unsafeArchivePath(String)
     case timedOut(seconds: Int)
 
@@ -80,6 +81,7 @@ public enum ThemeCatalogError: LocalizedError, Sendable, Equatable {
         case .invalidCatalogResponse: return "Не удалось разобрать ответ каталога тем"
         case .archiveExtractionFailed(let msg): return "Ошибка распаковки VSIX: \(msg)"
         case .themeNotFoundInVSIX: return "В пакете VSIX не найден файл темы"
+        case .iconPackNotColorTheme: return "Пакет содержит только набор иконок, без цветовой темы"
         case .unsafeArchivePath(let path): return "Небезопасный путь или ссылка в архиве: \(path)"
         case .timedOut(let seconds): return "Превышено время ожидания загрузки темы (\(seconds) с)"
         }
@@ -155,10 +157,25 @@ public struct ThemeCatalogService: Sendable {
             guard let files = ext["files"] as? [String: Any],
                   let dlString = files["download"] as? String,
                   let dlURL = URL(string: dlString) else { return nil }
-            let name = (ext["displayName"] as? String) ?? (ext["name"] as? String) ?? "Theme"
+            let rawName = (ext["name"] as? String) ?? ""
+            let name = (ext["displayName"] as? String) ?? (rawName.isEmpty ? "Theme" : rawName)
+            let desc = (ext["description"] as? String) ?? ""
+            guard !Self.isIconOnlyExtension(displayName: name, name: rawName, description: desc) else { return nil }
             let ns = (ext["namespace"] as? String) ?? "Open VSX"
             return ThemeCatalogItem(id: "ovsx.\(ns).\(name)", name: name, subtitle: ns, source: .openVSX, downloadURL: dlURL, isVSIX: true)
         }
+    }
+
+    static func isIconOnlyExtension(displayName: String, name: String, description: String) -> Bool {
+        let lowerName = name.lowercased()
+        let combinedTitle = "\(displayName.lowercased()) \(lowerName)"
+        if combinedTitle.contains("color theme") { return false }
+        let markers = [
+            "icon theme", "file icon", "product icon", "vscode-icons",
+            "material-icon", "material icon", "seti", "file-icons", "icons theme"
+        ]
+        if markers.contains(where: { combinedTitle.contains($0) }) { return true }
+        return lowerName.hasSuffix("-icons") || lowerName.hasSuffix(".icons")
     }
 
     public func install(item: ThemeCatalogItem, timeoutSeconds: Double = 15) async throws -> AppColorTheme {

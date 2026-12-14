@@ -16,9 +16,11 @@ enum VSIXThemeExtractor {
 
             let listing = try runBsdtar(arguments: ["-tvf", vsixURL.path], box: processBox)
             try validateArchiveListing(listing)
+            let rawPaths = try runBsdtar(arguments: ["-tf", vsixURL.path], box: processBox)
+            let entries = rawPaths.split(whereSeparator: \.isNewline).map(String.init)
+            try validateRawPaths(entries)
             try Task.checkCancellation()
 
-            let entries = archiveEntries(from: listing)
             let extractDir = tempDir.appendingPathComponent("extracted")
             try FileManager.default.createDirectory(at: extractDir, withIntermediateDirectories: true)
 
@@ -33,33 +35,26 @@ enum VSIXThemeExtractor {
             guard pkgURL.path.hasPrefix(resolvedRoot + "/") else {
                 throw ThemeCatalogError.unsafeArchivePath("extension/package.json")
             }
-            guard let pkgData = try? Data(contentsOf: pkgURL),
-                  let pkg = try? JSONSerialization.jsonObject(with: pkgData) as? [String: Any],
-                  let contributes = pkg["contributes"] as? [String: Any],
-                  let themes = contributes["themes"] as? [[String: Any]],
-                  let first = themes.first,
-                  let relPath = first["path"] as? String else {
+            guard let pkgRaw = try? Data(contentsOf: pkgURL),
+                  let pkg = try? JSONSerialization.jsonObject(with: stripUTF8BOM(pkgRaw)) as? [String: Any],
+                  let contributes = pkg["contributes"] as? [String: Any] else {
+                throw ThemeCatalogError.themeNotFoundInVSIX
+            }
+            guard let themes = contributes["themes"] as? [[String: Any]], !themes.isEmpty else {
+                if contributes["iconThemes"] != nil || contributes["productIconThemes"] != nil {
+                    throw ThemeCatalogError.iconPackNotColorTheme
+                }
                 throw ThemeCatalogError.themeNotFoundInVSIX
             }
 
-            let normalizedThemeRel = normalizeExtensionRelativePath(relPath)
-            if let themeEntry = matchingEntry(forRelativePath: normalizedThemeRel, in: entries) {
-                try extractEntry(themeEntry, from: vsixURL, to: extractDir, box: processBox)
-            } else if !FileManager.default.fileExists(atPath: extractDir.appendingPathComponent(normalizedThemeRel).path) {
-                try extractAll(from: vsixURL, to: extractDir, box: processBox)
-            }
-
-            let themeURL = extractDir.appendingPathComponent("extension").appendingPathComponent(relPath).resolvingSymlinksInPath()
-            guard themeURL.path.hasPrefix(resolvedRoot + "/") else {
-                throw ThemeCatalogError.unsafeArchivePath(relPath)
-            }
-            let themeData = try Data(contentsOf: themeURL)
-            let name = (first["label"] as? String) ?? fallbackName
-            let ext = URL(fileURLWithPath: relPath).pathExtension
-            return try ExternalThemeImporter.importTheme(
-                from: themeData,
-                fallbackName: name,
-                fileExtension: ext.isEmpty ? "json" : ext
+            return try extractFirstValidTheme(
+                from: themes,
+                vsixURL: vsixURL,
+                entries: entries,
+                extractDir: extractDir,
+                resolvedRoot: resolvedRoot,
+                fallbackName: fallbackName,
+                box: processBox
             )
         }
         return try await withTaskCancellationHandler {
@@ -91,6 +86,7 @@ enum VSIXThemeExtractor {
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
         proc.arguments = arguments
+        proc.environment = ["LC_ALL": "C", "PATH": "/usr/bin:/bin"]
         let outPipe = Pipe(), errPipe = Pipe()
         proc.standardOutput = outPipe; proc.standardError = errPipe
         box.set(proc)
@@ -124,17 +120,66 @@ enum VSIXThemeExtractor {
         return out
     }
 
-    private static func archiveEntries(from listing: String) -> [String] {
-        listing.split(separator: "\n").compactMap { rawLine in
-            let parts = rawLine.trimmingCharacters(in: .whitespaces).split(separator: " ", omittingEmptySubsequences: true)
-            guard parts.count >= 9 else { return nil }
-            return parts[8...].joined(separator: " ")
+    private static func extractFirstValidTheme(
+        from themes: [[String: Any]],
+        vsixURL: URL,
+        entries: [String],
+        extractDir: URL,
+        resolvedRoot: String,
+        fallbackName: String,
+        box: ProcessCancellationBox
+    ) throws -> AppColorTheme {
+        var didExtractAll = false
+        var lastError: Error?
+        for themeInfo in themes {
+            try Task.checkCancellation()
+            guard let relPath = themeInfo["path"] as? String, !relPath.isEmpty else { continue }
+            let normalizedThemeRel = normalizeExtensionRelativePath(relPath)
+            if let themeEntry = matchingEntry(forRelativePath: normalizedThemeRel, in: entries) {
+                try extractEntry(themeEntry, from: vsixURL, to: extractDir, box: box)
+            } else if !didExtractAll && !FileManager.default.fileExists(atPath: extractDir.appendingPathComponent(normalizedThemeRel).path) {
+                try extractAll(from: vsixURL, to: extractDir, box: box)
+                didExtractAll = true
+            }
+            let themeURL = extractDir.appendingPathComponent("extension").appendingPathComponent(relPath).resolvingSymlinksInPath()
+            guard themeURL.path.hasPrefix(resolvedRoot + "/") else {
+                throw ThemeCatalogError.unsafeArchivePath(relPath)
+            }
+            do {
+                let themeData = try Data(contentsOf: themeURL)
+                let name = (themeInfo["label"] as? String) ?? fallbackName
+                let ext = URL(fileURLWithPath: relPath).pathExtension
+                return try ExternalThemeImporter.importTheme(
+                    from: stripUTF8BOM(themeData),
+                    fallbackName: name,
+                    fileExtension: ext.isEmpty ? "json" : ext
+                )
+            } catch {
+                lastError = error
+            }
         }
+        throw lastError ?? ThemeCatalogError.themeNotFoundInVSIX
+    }
+
+    private static func validateRawPaths(_ entries: [String]) throws {
+        for path in entries where path.hasPrefix("/") || path.split(separator: "/").contains("..") {
+            throw ThemeCatalogError.unsafeArchivePath(path)
+        }
+    }
+
+    private static func stripUTF8BOM(_ data: Data) -> Data {
+        if data.starts(with: [0xEF, 0xBB, 0xBF]) {
+            return Data(data.dropFirst(3))
+        }
+        return data
     }
 
     private static func matchingEntry(forRelativePath relativePath: String, in entries: [String]) -> String? {
         let target = normalizePathSeparators(relativePath)
-        return entries.first { normalizePathSeparators($0) == target }
+        if let exact = entries.first(where: { normalizePathSeparators($0) == target }) {
+            return exact
+        }
+        return entries.first { normalizePathSeparators($0).caseInsensitiveCompare(target) == .orderedSame }
     }
 
     private static func normalizePathSeparators(_ path: String) -> String {

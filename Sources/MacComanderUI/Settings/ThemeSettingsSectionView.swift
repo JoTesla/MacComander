@@ -141,6 +141,7 @@ struct ThemeSettingsSectionView: View {
                         isPreviewing: vm.activePreviewCatalogID == item.id,
                         isLoadingPreview: vm.previewingID == item.id,
                         isInstalling: vm.installingID == item.id,
+                        isInstalled: vm.isInstalled(item, in: settings.allThemes),
                         hasAnyPreview: settings.previewTheme != nil,
                         onPreview: { previewCatalogItem(item) },
                         onCancelPreview: cancelPreview,
