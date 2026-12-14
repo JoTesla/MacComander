@@ -9,7 +9,7 @@ public final class PTYTerminalSession: ObservableObject {
     private enum TerminalEvent: Sendable {
         case data(Data)
         case reset
-        case display(CGFloat, Bool)
+        case display(CGFloat, Bool, RGBAColor?)
     }
 
     @Published public private(set) var output: String = ""
@@ -25,6 +25,7 @@ public final class PTYTerminalSession: ObservableObject {
     private var consumerTask: Task<Void, Never>?
     private var displayFontSize: CGFloat = 12
     private var isDarkMode: Bool = true
+    private var defaultForeground: RGBAColor?
     private var lastWindowCols: UInt16 = 120
     private var lastWindowRows: UInt16 = 32
 
@@ -95,11 +96,10 @@ public final class PTYTerminalSession: ObservableObject {
     }
 
     /// Обновляет параметры рендеринга ANSI-буфера.
-    public func configureDisplay(fontSize: CGFloat, isDarkMode: Bool) {
-        guard displayFontSize != fontSize || self.isDarkMode != isDarkMode else { return }
-        displayFontSize = fontSize
-        self.isDarkMode = isDarkMode
-        streamContinuation?.yield(.display(fontSize, isDarkMode))
+    public func configureDisplay(fontSize: CGFloat, isDarkMode: Bool, defaultForeground: RGBAColor? = nil) {
+        guard displayFontSize != fontSize || self.isDarkMode != isDarkMode || self.defaultForeground != defaultForeground else { return }
+        displayFontSize = fontSize; self.isDarkMode = isDarkMode; self.defaultForeground = defaultForeground
+        streamContinuation?.yield(.display(fontSize, isDarkMode, defaultForeground))
     }
 
     /// Обновляет размер окна PTY через `TIOCSWINSZ`.
@@ -174,20 +174,22 @@ public final class PTYTerminalSession: ObservableObject {
         let (stream, continuation) = AsyncStream<TerminalEvent>.makeStream()
         let initialFont = displayFontSize
         let initialDark = isDarkMode
+        let initialFG = defaultForeground
         streamContinuation = continuation
         consumerTask = Task.detached(priority: .userInitiated) { [weak self] in
             var parser = TerminalANSIParser(maxLines: 1500)
             var fontSize = initialFont
             var dark = initialDark
+            var fg = initialFG
             for await event in stream {
                 if Task.isCancelled { break }
                 switch event {
                 case .data(let chunk): parser.feed(chunk)
                 case .reset: parser.reset()
-                case .display(let size, let isDark): fontSize = size; dark = isDark
+                case .display(let size, let isDark, let customFG): fontSize = size; dark = isDark; fg = customFG
                 }
                 let plain = parser.plainText
-                let attr = parser.attributedString(fontSize: fontSize, isDarkMode: dark)
+                let attr = parser.attributedString(fontSize: fontSize, isDarkMode: dark, defaultForeground: fg?.swiftUIColor)
                 await MainActor.run { [weak self] in
                     self?.output = plain
                     self?.attributedOutput = attr
@@ -234,8 +236,9 @@ public struct EmbeddedTerminalView: View {
             HStack {
                 Label("Терминал (/bin/zsh)", systemImage: "terminal")
                     .font(.system(size: terminalFontSize, weight: .semibold))
+                    .foregroundStyle(appTheme.resolvedPrimaryText)
                 Spacer()
-                Button("Закрыть", action: onClose).buttonStyle(.borderless).font(.system(size: terminalFontSize))
+                Button("Закрыть", action: onClose).buttonStyle(.borderless).font(.system(size: terminalFontSize)).foregroundStyle(appTheme.resolvedSecondaryText)
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
             Divider()
@@ -243,7 +246,7 @@ public struct EmbeddedTerminalView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         Group {
-                            if session.output.isEmpty { Text("Терминал готов...").foregroundStyle(.secondary) }
+                            if session.output.isEmpty { Text("Терминал готов...").foregroundStyle(appTheme.resolvedSecondaryText) }
                             else { Text(session.attributedOutput) }
                         }
                         .font(.system(size: terminalFontSize, design: .monospaced))
@@ -260,9 +263,10 @@ public struct EmbeddedTerminalView: View {
             Divider()
             HStack(spacing: 6) {
                 Text("$").font(.system(size: terminalFontSize, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(appTheme.resolvedAccentColor)
                 TextField("Введите команду...", text: $session.commandInput)
                     .textFieldStyle(.plain)
+                    .foregroundStyle(appTheme.resolvedPrimaryText)
                     .font(.system(size: terminalFontSize, design: .monospaced))
                     .onSubmit { session.sendCommand(session.commandInput) }
             }
@@ -270,16 +274,17 @@ public struct EmbeddedTerminalView: View {
         }
         .frame(height: 190)
         .pearCard(isActive: true)
-        .onAppear {
-            let dark = appTheme.isAdaptiveSystemDefault ? (colorScheme == .dark) : appTheme.isDark
-            session.configureDisplay(fontSize: terminalFontSize, isDarkMode: dark)
-            session.start(initialDirectory: syncURL ?? FileManager.default.homeDirectoryForCurrentUser)
-        }
-        .onChange(of: colorScheme) { _, s in session.configureDisplay(fontSize: terminalFontSize, isDarkMode: appTheme.isAdaptiveSystemDefault ? (s == .dark) : appTheme.isDark) }
-        .onChange(of: appTheme.id) { _, _ in session.configureDisplay(fontSize: terminalFontSize, isDarkMode: appTheme.isAdaptiveSystemDefault ? (colorScheme == .dark) : appTheme.isDark) }
-        .onChange(of: terminalFontSize) { _, f in session.configureDisplay(fontSize: f, isDarkMode: appTheme.isAdaptiveSystemDefault ? (colorScheme == .dark) : appTheme.isDark) }
+        .onAppear { applyDisplayTheme(); session.start(initialDirectory: syncURL ?? FileManager.default.homeDirectoryForCurrentUser) }
+        .onChange(of: colorScheme) { _, _ in applyDisplayTheme() }
+        .onChange(of: appTheme.id) { _, _ in applyDisplayTheme() }
+        .onChange(of: terminalFontSize) { _, _ in applyDisplayTheme() }
         .onChange(of: syncURL) { _, url in if let url { session.syncDirectory(to: url) } }
         .onDisappear { session.stop() }
+    }
+
+    private func applyDisplayTheme() {
+        let dark = appTheme.isAdaptiveSystemDefault ? (colorScheme == .dark) : appTheme.isDark
+        session.configureDisplay(fontSize: terminalFontSize, isDarkMode: dark, defaultForeground: appTheme.isAdaptiveSystemDefault ? nil : appTheme.terminal.foreground)
     }
 
     private func updateTerminalSize(_ size: CGSize) {

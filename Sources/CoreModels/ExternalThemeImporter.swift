@@ -104,10 +104,17 @@ public enum ExternalThemeImporter {
         func c(_ key: String, _ fallback: RGBAColor) -> RGBAColor {
             (colors[key] as? String).flatMap { RGBAColor(hex: $0) } ?? fallback
         }
+        func firstColor(_ keys: [String], _ fallback: RGBAColor) -> RGBAColor {
+            keys.lazy.compactMap { (colors[$0] as? String).flatMap { RGBAColor(hex: $0) } }.first ?? fallback
+        }
         let editorBG = c("editor.background", base.cardBackground)
-        let sidebarBG = c("sideBar.background", base.windowBackground)
+        let sidebarBG = firstColor(["sideBar.background", "activityBar.background", "titleBar.activeBackground", "editor.background"], base.windowBackground)
         let editorFG = c("editor.foreground", base.primaryText)
-        let accent = c("focusBorder", base.accentColor)
+        let accent = firstColor(["focusBorder", "button.background", "activityBarBadge.background", "textLink.foreground"], base.accentColor)
+        let elevatedBG = firstColor(["editorWidget.background", "tab.activeBackground", "statusBar.background", "button.background"], sidebarBG)
+        let secondaryFG = firstColor(["descriptionForeground", "sideBar.foreground", "tab.inactiveForeground"], base.secondaryText)
+        let selectionBG = firstColor(["list.activeSelectionBackground", "editor.selectionBackground", "list.focusBackground"], base.selectionBackground)
+        let border = firstColor(["panel.border", "sideBar.border", "editorGroup.border", "contrastBorder"], base.borderColor)
         var syntax = base.syntax
         syntax.plain = editorFG
         if let tokens = root["tokenColors"] as? [[String: Any]] {
@@ -115,10 +122,10 @@ public enum ExternalThemeImporter {
         }
         return AppColorTheme(
             id: "vscode.\(slug(name))", name: name, source: .vscode, isDark: isDark,
-            windowBackground: sidebarBG, cardBackground: editorBG, elevatedBackground: c("editorWidget.background", sidebarBG),
-            primaryText: editorFG, secondaryText: c("descriptionForeground", base.secondaryText),
-            accentColor: accent, selectionBackground: c("list.activeSelectionBackground", base.selectionBackground),
-            borderColor: c("panel.border", base.borderColor),
+            windowBackground: sidebarBG, cardBackground: editorBG, elevatedBackground: elevatedBG,
+            primaryText: editorFG, secondaryText: secondaryFG,
+            accentColor: accent, selectionBackground: selectionBG,
+            borderColor: border,
             fileColors: fileColors(from: colors, fg: editorFG, base: base.fileColors),
             syntax: syntax,
             terminal: ThemeTerminalColors(background: c("terminal.background", editorBG), foreground: c("terminal.foreground", editorFG))

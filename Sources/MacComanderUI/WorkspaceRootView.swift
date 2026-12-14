@@ -129,7 +129,7 @@ public struct WorkspaceRootView: View {
             .padding(.bottom, 54)
         }
         .environment(\.interfaceScale, interfaceScale)
-        .environment(\.appTheme, settings.activeTheme)
+        .applyMacComanderTheme(settings.activeTheme, applyWindowBackground: false)
         .environment(\.fastTooltipDelayMs, settings.fastTooltipDelayMs)
         .onAppear {
             operations.attach(workspace: workspace)

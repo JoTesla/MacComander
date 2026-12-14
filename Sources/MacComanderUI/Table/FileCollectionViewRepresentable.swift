@@ -57,6 +57,8 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         cv.viewMode = viewMode
         nsView.hasVerticalScroller = viewMode == .icons
         nsView.hasHorizontalScroller = viewMode == .brief
+        let appearance = theme.preferredNSAppearance
+        if nsView.appearance !== appearance { nsView.appearance = appearance }
         bindHandlers(cv, coordinator: context.coordinator)
 
         if let flow = cv.collectionViewLayout as? NSCollectionViewFlowLayout {
@@ -67,7 +69,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
             scale: scale,
             iconsSize: iconsSize,
             briefColumnWidth: briefColumnWidth,
-            themeID: theme.id,
+            theme: theme,
             isActivePanel: isActivePanel,
             quickFilter: pane.quickFilterText,
             itemIDs: pane.visibleItems.map(\.id),
@@ -133,7 +135,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         let scale: InterfaceScale
         let iconsSize: Int
         let briefColumnWidth: Int
-        let themeID: String
+        let theme: AppColorTheme
         let isActivePanel: Bool
         let quickFilter: String
         let itemIDs: [FileItem.ID]

@@ -78,9 +78,9 @@ public struct TerminalANSIParser: Sendable {
     public mutating func feed(_ data: Data) { for byte in data { processByte(byte) } }
 
     /// Формирует `AttributedString` для отображения в SwiftUI `Text`.
-    public func attributedString(fontSize: CGFloat = 12, isDarkMode: Bool = true) -> AttributedString {
+    public func attributedString(fontSize: CGFloat = 12, isDarkMode: Bool = true, defaultForeground: Color? = nil) -> AttributedString {
         var result = AttributedString()
-        let baseFG = isDarkMode ? Color.white.opacity(0.92) : Color.black.opacity(0.90)
+        let baseFG = defaultForeground ?? (isDarkMode ? Color.white.opacity(0.92) : Color.black.opacity(0.90))
         let inverseFG = isDarkMode ? Color.black : Color.white
         let inverseBG = isDarkMode ? Color.white.opacity(0.88) : Color.black.opacity(0.85)
 

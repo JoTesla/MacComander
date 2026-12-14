@@ -181,6 +181,7 @@ private struct VolumePillView: View {
     let onUnmountVolume: (VolumeEntry) -> Void
 
     @StateObject private var hoverState = PillHoverState()
+    @Environment(\.appTheme) private var appTheme
 
     var body: some View {
         HStack(spacing: 0) {
@@ -211,11 +212,12 @@ private struct VolumePillView: View {
                 }
             }
             .buttonStyle(.plain)
+            .foregroundStyle(appTheme.resolvedPrimaryText)
             .fastTooltip(item.tooltip)
 
             if isExpanded, item.hasInlineEject, let ejectVolume = item.ejectableVolume {
                 Rectangle()
-                    .fill(Color.secondary.opacity(0.28))
+                    .fill(appTheme.resolvedSecondaryText.opacity(0.32))
                     .frame(width: 0.7, height: 14)
 
                 Button {
@@ -224,6 +226,7 @@ private struct VolumePillView: View {
                 } label: {
                     Image(systemName: "eject.fill")
                         .font(.system(size: 10))
+                        .foregroundStyle(appTheme.resolvedSecondaryText)
                         .frame(width: 22, height: ToolbarVolumesLayoutPlanner.pillHeight)
                 }
                 .buttonStyle(.plain)
@@ -251,6 +254,7 @@ private struct VolumesOverflowButton: View {
 
     @StateObject private var hoverState = PillHoverState()
     @StateObject private var anchorRef = VolumesMenuAnchorRef()
+    @Environment(\.appTheme) private var appTheme
 
     var body: some View {
         let width = showsHouseIcon
@@ -270,10 +274,11 @@ private struct VolumesOverflowButton: View {
                 if showsHouseIcon {
                     Image(systemName: "house")
                         .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(appTheme.resolvedPrimaryText)
                 }
                 Image(systemName: "chevron.down")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
             }
             .frame(width: width, height: ToolbarVolumesLayoutPlanner.pillHeight)
             .modifier(VolumePillChromeModifier(isHovered: hoverState.isHovered))

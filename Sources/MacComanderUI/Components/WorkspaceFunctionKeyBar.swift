@@ -12,6 +12,8 @@ public struct WorkspaceFunctionKeyBar: View {
     public let onDelete: () -> Void
     public let onToggleTerminal: () -> Void
 
+    @Environment(\.appTheme) private var appTheme
+
     public init(
         scale: InterfaceScale,
         onLister: @escaping () -> Void,
@@ -43,21 +45,28 @@ public struct WorkspaceFunctionKeyBar: View {
             ("F9", "Терминал", onToggleTerminal)
         ]
 
+        let pillFill = appTheme.isAdaptiveSystemDefault ? Color.primary.opacity(0.07) : appTheme.elevatedBackground.swiftUIColor
+        let pillBorder = appTheme.isAdaptiveSystemDefault ? Color.primary.opacity(0.14) : appTheme.borderColor.swiftUIColor
+
         HStack(spacing: 6) {
             ForEach(keys, id: \.0) { shortcut, title, action in
                 Button(action: action) {
                     HStack(spacing: 4) {
                         Text(shortcut)
                             .font(.system(size: max(10, scale.fontSize - 1), weight: .bold))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(appTheme.resolvedAccentColor)
                         Text(title)
                             .font(.system(size: max(10, scale.fontSize - 1)))
+                            .foregroundStyle(appTheme.resolvedPrimaryText)
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 5)
+                    .padding(.vertical, 6)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(pillFill))
+                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(pillBorder, lineWidth: 0.8))
+                    .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 10)

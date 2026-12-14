@@ -189,8 +189,8 @@ public struct AppColorTheme: Codable, Sendable, Identifiable, Equatable {
         id: "builtin.solarized-dark", name: "Solarized Dark", source: .builtin, isDark: true,
         windowBackground: RGBAColor(hex: "#002B36")!, cardBackground: RGBAColor(hex: "#073642")!,
         elevatedBackground: RGBAColor(hex: "#0A404E")!, primaryText: RGBAColor(hex: "#93A1A1")!,
-        secondaryText: RGBAColor(hex: "#657B83")!, accentColor: RGBAColor(hex: "#268BD2")!,
-        selectionBackground: RGBAColor(hex: "#268BD240")!, borderColor: RGBAColor(hex: "#1D4F5C")!,
+        secondaryText: RGBAColor(hex: "#839496")!, accentColor: RGBAColor(hex: "#268BD2")!,
+        selectionBackground: RGBAColor(hex: "#124E5E")!, borderColor: RGBAColor(hex: "#1D4F5C")!,
         fileColors: ThemeFileColors(
             directory: RGBAColor(hex: "#268BD2")!, symlink: RGBAColor(hex: "#2AA198")!,
             archive: RGBAColor(hex: "#6C71C4")!, media: RGBAColor(hex: "#CB4B16")!,

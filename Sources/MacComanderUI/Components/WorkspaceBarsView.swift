@@ -238,6 +238,7 @@ private final class DeckExpandZIndexState: ObservableObject {
 public struct PaneStatusBarView: View {
     @ObservedObject var pane: FilePaneViewModel
     let scale: InterfaceScale
+    @Environment(\.appTheme) private var appTheme
 
     public var body: some View {
         HStack {
@@ -257,7 +258,7 @@ public struct PaneStatusBarView: View {
                 .lineLimit(1)
         }
         .font(.system(size: max(10, scale.fontSize - 2)).monospacedDigit())
-        .foregroundStyle(Color.secondary)
+        .foregroundStyle(appTheme.resolvedSecondaryText)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
     }

@@ -44,6 +44,7 @@ public struct TabBarView: View {
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: max(10, scale.fontSize - 1), weight: .semibold))
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
             }
             .buttonStyle(.borderless)
             .frame(width: 24, height: 24)
@@ -75,6 +76,7 @@ public struct TabBarView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(appTheme.resolvedSecondaryText)
                 }
                 .buttonStyle(.borderless)
                 .fastTooltip("Закрыть вкладку")
@@ -142,6 +144,7 @@ public struct BreadcrumbsBarView: View {
     @ObservedObject var pane: FilePaneViewModel
     let scale: InterfaceScale
     @StateObject private var editState = BreadcrumbEditState()
+    @Environment(\.appTheme) private var appTheme
 
     public var body: some View {
         HStack(spacing: 6) {
@@ -190,7 +193,7 @@ public struct BreadcrumbsBarView: View {
                         }
                         .buttonStyle(.borderless)
                         ForEach(remoteSegments(for: remotePath), id: \.path) { seg in
-                            Text("›").foregroundStyle(Color.secondary)
+                            Text("›").foregroundStyle(appTheme.resolvedSecondaryText)
                             Button(seg.name) {
                                 pane.openVFSLocation(.remote(profileID: profileID, path: seg.path))
                             }
@@ -209,7 +212,7 @@ public struct BreadcrumbsBarView: View {
                             .buttonStyle(.borderless)
                             .font(.system(size: max(11, scale.fontSize - 1)))
                             Text("›")
-                                .foregroundStyle(Color.secondary)
+                                .foregroundStyle(appTheme.resolvedSecondaryText)
                         }
                     }
                 }
@@ -241,6 +244,7 @@ public struct BreadcrumbsBarView: View {
                 }
             } label: {
                 Image(systemName: "clock.arrow.circlepath")
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
             }
             .menuStyle(.borderlessButton)
             .frame(width: 22)
@@ -251,10 +255,12 @@ public struct BreadcrumbsBarView: View {
                 editState.isEditing.toggle()
             } label: {
                 Image(systemName: "pencil")
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
             }
             .buttonStyle(.borderless)
             .fastTooltip("Редактировать путь (Cmd+L)")
         }
+        .foregroundStyle(appTheme.resolvedPrimaryText)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
     }

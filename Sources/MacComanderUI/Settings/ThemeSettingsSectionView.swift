@@ -3,26 +3,7 @@ import CoreModels
 import SwiftUI
 import UniformTypeIdentifiers
 
-@MainActor
-final class ThemeCatalogViewState: ObservableObject {
-    @Published var selectedCatalog: ThemeCatalogSource = .iterm2GitHub
-    @Published var searchQuery = ""
-    @Published var catalogItems: [ThemeCatalogItem] = []
-    @Published var isLoadingCatalog = false
-    @Published var installingID: String?
-    @Published var statusMessage = ""
-    @Published var isError = false
-    var catalogTask: Task<Void, Never>?
-    var installTask: Task<Void, Never>?
-
-    var filteredItems: [ThemeCatalogItem] {
-        let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !q.isEmpty else { return catalogItems }
-        return catalogItems.filter { $0.name.lowercased().contains(q) || $0.subtitle.lowercased().contains(q) }
-    }
-}
-
-/// Секция настроек цветовых схем: установленные темы, локальный импорт и онлайн-каталоги.
+/// Секция настроек цветовых схем: установленные темы, предпросмотр каталогов и локальный импорт.
 struct ThemeSettingsSectionView: View {
     @ObservedObject var settings: AppSettingsStore
     @StateObject private var vm = ThemeCatalogViewState()
@@ -30,20 +11,23 @@ struct ThemeSettingsSectionView: View {
     private let catalogService = ThemeCatalogService()
 
     var body: some View {
+        let theme = settings.activeTheme
         HStack(spacing: 14) {
-            installedColumn
-                .frame(minWidth: 230, maxWidth: 250)
+            installedColumn(theme: theme)
+                .frame(minWidth: 230, maxWidth: 255)
             Divider()
-            onlineCatalogColumn
+            onlineCatalogColumn(theme: theme)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .foregroundStyle(theme.resolvedPrimaryText)
         .onDisappear {
-            vm.catalogTask?.cancel()
-            vm.installTask?.cancel()
+            vm.cancelAllTasks()
+            vm.activePreviewCatalogID = nil
+            settings.cancelThemePreview()
         }
     }
 
-    private var installedColumn: some View {
+    private func installedColumn(theme: AppColorTheme) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Установленные темы").font(.headline)
@@ -54,41 +38,54 @@ struct ThemeSettingsSectionView: View {
             }
 
             List {
-                ForEach(settings.allThemes) { theme in
+                ForEach(settings.allThemes) { item in
+                    let isSelected = settings.previewTheme == nil && settings.activeThemeID == item.id
                     HStack(spacing: 8) {
-                        themeSwatch(theme)
+                        ThemeSwatchView(theme: item, borderColor: theme.borderColor.swiftUIColor)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(theme.name).lineLimit(1)
-                            Text(theme.source.rawValue).font(.caption2).foregroundStyle(.secondary)
+                            Text(item.name).lineLimit(1)
+                            Text(item.source.rawValue)
+                                .font(.caption2)
+                                .foregroundStyle(theme.resolvedSecondaryText)
                         }
                         Spacer()
-                        if settings.activeThemeID == theme.id {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
-                        } else if theme.source != .builtin {
+                        if isSelected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(theme.resolvedAccentColor)
+                        } else if item.source != .builtin {
                             Button {
-                                settings.removeCustomTheme(id: theme.id)
+                                settings.removeCustomTheme(id: item.id)
                             } label: {
-                                Image(systemName: "trash").foregroundStyle(.secondary)
+                                Image(systemName: "trash").foregroundStyle(theme.resolvedSecondaryText)
                             }
                             .buttonStyle(.borderless)
                         }
                     }
+                    .listRowBackground(isSelected ? theme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
                     .contentShape(Rectangle())
-                    .onTapGesture { settings.activeThemeID = theme.id }
+                    .onTapGesture {
+                        vm.activePreviewCatalogID = nil
+                        settings.activeThemeID = item.id
+                    }
                 }
             }
             .listStyle(.inset)
+            .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
+            )
 
             if !vm.statusMessage.isEmpty {
                 Text(vm.statusMessage)
                     .font(.caption)
-                    .foregroundStyle(vm.isError ? Color.red : Color.secondary)
+                    .foregroundStyle(vm.isError ? Color.red : theme.resolvedSecondaryText)
                     .lineLimit(2)
             }
         }
     }
 
-    private var onlineCatalogColumn: some View {
+    private func onlineCatalogColumn(theme: AppColorTheme) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Picker("Каталог", selection: $vm.selectedCatalog) {
@@ -103,49 +100,51 @@ struct ThemeSettingsSectionView: View {
                     .disabled(vm.isLoadingCatalog)
             }
 
-            TextField("Поиск темы...", text: $vm.searchQuery)
+            TextField("Поиск темы... (клик или ПКМ по строке для предпросмотра)", text: $vm.searchQuery)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit {
                     if vm.selectedCatalog == .openVSX { loadCatalog() }
                 }
+
+            if let preview = settings.previewTheme {
+                ThemePreviewBannerView(
+                    preview: preview,
+                    activeTheme: theme,
+                    onSave: {
+                        vm.activePreviewCatalogID = nil
+                        settings.commitThemePreview()
+                        vm.statusMessage = "Установлена тема «\(preview.name)»"
+                    },
+                    onReset: cancelPreview
+                )
+            }
 
             if vm.isLoadingCatalog {
                 ProgressView("Загрузка каталога...")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List(vm.filteredItems) { item in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(item.name).lineLimit(1)
-                            Text(item.subtitle).font(.caption2).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if vm.installingID == item.id {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Button("Установить и применить") {
-                                installCatalogItem(item)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                        }
-                    }
+                    ThemeCatalogItemRow(
+                        item: item,
+                        theme: theme,
+                        cachedPreview: vm.previewCache[item.id],
+                        isPreviewing: vm.activePreviewCatalogID == item.id,
+                        isLoadingPreview: vm.previewingID == item.id,
+                        isInstalling: vm.installingID == item.id,
+                        hasAnyPreview: settings.previewTheme != nil,
+                        onPreview: { previewCatalogItem(item) },
+                        onCancelPreview: cancelPreview,
+                        onInstall: { installCatalogItem(item) }
+                    )
                 }
                 .listStyle(.inset)
+                .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
+                )
             }
         }
-    }
-
-    private func themeSwatch(_ theme: AppColorTheme) -> some View {
-        HStack(spacing: 1) {
-            theme.windowBackground.swiftUIColor
-            theme.accentColor.swiftUIColor
-            theme.syntax.keyword.swiftUIColor
-            theme.syntax.string.swiftUIColor
-        }
-        .frame(width: 28, height: 14)
-        .clipShape(RoundedRectangle(cornerRadius: 3))
-        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.secondary.opacity(0.35), lineWidth: 0.5))
     }
 
     private func loadCatalog() {
@@ -176,7 +175,59 @@ struct ThemeSettingsSectionView: View {
         }
     }
 
+    private func previewCatalogItem(_ item: ThemeCatalogItem) {
+        if let cached = vm.previewCache[item.id] {
+            settings.startThemePreview(cached)
+            vm.activePreviewCatalogID = item.id
+            vm.isError = false
+            vm.statusMessage = "Предпросмотр: «\(cached.name)»"
+            return
+        }
+        vm.previewTask?.cancel()
+        vm.previewingID = item.id
+        vm.statusMessage = "Загрузка превью «\(item.name)»..."
+        vm.isError = false
+        let service = catalogService
+        let targetID = item.id
+        vm.previewTask = Task {
+            do {
+                let theme = try await service.install(item: item)
+                guard !Task.isCancelled else {
+                    if vm.previewingID == targetID { vm.previewingID = nil }
+                    return
+                }
+                vm.previewCache[targetID] = theme
+                vm.activePreviewCatalogID = targetID
+                settings.startThemePreview(theme)
+                vm.statusMessage = "Предпросмотр: «\(theme.name)»"
+            } catch is CancellationError {
+                if vm.previewingID == targetID { vm.previewingID = nil }
+                return
+            } catch {
+                vm.isError = true
+                vm.statusMessage = error.localizedDescription
+            }
+            if vm.previewingID == targetID { vm.previewingID = nil }
+        }
+    }
+
+    private func cancelPreview() {
+        vm.previewTask?.cancel()
+        vm.previewingID = nil
+        vm.activePreviewCatalogID = nil
+        settings.cancelThemePreview()
+        vm.isError = false
+        vm.statusMessage = "Предпросмотр сброшен"
+    }
+
     private func installCatalogItem(_ item: ThemeCatalogItem) {
+        if let cached = vm.previewCache[item.id] {
+            vm.activePreviewCatalogID = nil
+            settings.installTheme(cached, activate: true)
+            vm.isError = false
+            vm.statusMessage = "Установлена тема «\(cached.name)»"
+            return
+        }
         vm.installTask?.cancel()
         vm.installingID = item.id
         vm.statusMessage = "Установка «\(item.name)»..."
@@ -186,7 +237,12 @@ struct ThemeSettingsSectionView: View {
         vm.installTask = Task {
             do {
                 let theme = try await service.install(item: item)
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled else {
+                    if vm.installingID == targetID { vm.installingID = nil }
+                    return
+                }
+                vm.previewCache[targetID] = theme
+                vm.activePreviewCatalogID = nil
                 settings.installTheme(theme, activate: true)
                 vm.statusMessage = "Установлена тема «\(theme.name)»"
             } catch is CancellationError {
@@ -214,6 +270,7 @@ struct ThemeSettingsSectionView: View {
         Task {
             do {
                 let theme = try await service.importLocalFile(url: url)
+                vm.activePreviewCatalogID = nil
                 settings.installTheme(theme, activate: true)
                 vm.isError = false
                 vm.statusMessage = "Импортирована тема «\(theme.name)»"

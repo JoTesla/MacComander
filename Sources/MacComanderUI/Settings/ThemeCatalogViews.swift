@@ -1,0 +1,117 @@
+import CoreModels
+import SwiftUI
+
+/// Строка темы в списке онлайн-каталога с превью, установкой и контекстным меню.
+struct ThemeCatalogItemRow: View {
+    let item: ThemeCatalogItem
+    let theme: AppColorTheme
+    let cachedPreview: AppColorTheme?
+    let isPreviewing: Bool
+    let isLoadingPreview: Bool
+    let isInstalling: Bool
+    let hasAnyPreview: Bool
+    let onPreview: () -> Void
+    let onCancelPreview: () -> Void
+    let onInstall: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let cachedPreview {
+                ThemeSwatchView(theme: cachedPreview, borderColor: theme.borderColor.swiftUIColor)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 4) {
+                    Text(item.name).lineLimit(1)
+                    if isPreviewing {
+                        Image(systemName: "eye.fill")
+                            .font(.caption2)
+                            .foregroundStyle(theme.resolvedAccentColor)
+                    }
+                }
+                Text(item.subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(theme.resolvedSecondaryText)
+            }
+            Spacer()
+            if isLoadingPreview {
+                ProgressView().controlSize(.small)
+            } else {
+                Button(isPreviewing ? "Сбросить" : "Превью") {
+                    if isPreviewing { onCancelPreview() } else { onPreview() }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            if isInstalling {
+                ProgressView().controlSize(.small)
+            } else {
+                Button("Установить") { onInstall() }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+            }
+        }
+        .listRowBackground(isPreviewing ? theme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onPreview)
+        .contextMenu {
+            Button("Предпросмотр темы", action: onPreview)
+            Button("Установить и применить", action: onInstall)
+            if hasAnyPreview {
+                Divider()
+                Button("Сбросить предпросмотр", action: onCancelPreview)
+            }
+        }
+    }
+}
+
+/// Баннер активного предпросмотра темы над списком каталога.
+struct ThemePreviewBannerView: View {
+    let preview: AppColorTheme
+    let activeTheme: AppColorTheme
+    let onSave: () -> Void
+    let onReset: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ThemeSwatchView(theme: preview, borderColor: activeTheme.borderColor.swiftUIColor)
+            Text("Предпросмотр: \(preview.name)")
+                .font(.caption.weight(.medium))
+                .lineLimit(1)
+            Spacer()
+            Button("Сохранить", action: onSave)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+            Button("Сбросить", action: onReset)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(activeTheme.isAdaptiveSystemDefault ? Color.accentColor.opacity(0.1) : activeTheme.elevatedBackground.swiftUIColor)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(activeTheme.resolvedAccentColor.opacity(0.55), lineWidth: 1)
+        )
+    }
+}
+
+/// Четырёхцветный мини-свотч цветовой схемы.
+struct ThemeSwatchView: View {
+    let theme: AppColorTheme
+    let borderColor: Color
+
+    var body: some View {
+        HStack(spacing: 1) {
+            theme.windowBackground.swiftUIColor
+            theme.accentColor.swiftUIColor
+            theme.syntax.keyword.swiftUIColor
+            theme.syntax.string.swiftUIColor
+        }
+        .frame(width: 28, height: 14)
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(borderColor.opacity(0.5), lineWidth: 0.5))
+    }
+}

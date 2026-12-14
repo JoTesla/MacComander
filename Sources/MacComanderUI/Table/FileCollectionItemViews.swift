@@ -108,7 +108,7 @@ final class FileGridCollectionItem: NSCollectionViewItem {
         iconView.image = FileIconCache.shared.icon(for: item, size: targetIconSize)
 
         let baseColor: NSColor
-        if isCursor && isActivePanel {
+        if isCursor && isActivePanel && theme.isAdaptiveSystemDefault {
             baseColor = .white
         } else {
             baseColor = FileTableCellFactory.textColor(for: item, isSelected: isSelectedItem, theme: theme)
@@ -152,12 +152,23 @@ final class FileGridCollectionItem: NSCollectionViewItem {
         titleField.toolTip = item.name
 
         if isCursor {
-            let accent = theme.isAdaptiveSystemDefault ? NSColor.controlAccentColor : theme.accentColor.nsColor
-            cardView.layer?.backgroundColor = (isActivePanel ? accent : NSColor.unemphasizedSelectedContentBackgroundColor).cgColor
+            if theme.isAdaptiveSystemDefault {
+                cardView.layer?.backgroundColor = (isActivePanel ? NSColor.controlAccentColor : NSColor.unemphasizedSelectedContentBackgroundColor).cgColor
+                cardView.layer?.borderWidth = 0
+            } else {
+                let rawSelection = theme.selectionBackground.nsColor
+                let activeSelection = rawSelection.alphaComponent < 0.45 ? rawSelection.withAlphaComponent(0.65) : rawSelection
+                cardView.layer?.backgroundColor = (isActivePanel ? activeSelection : rawSelection.withAlphaComponent(0.35)).cgColor
+                cardView.layer?.borderColor = (isActivePanel ? theme.accentColor.nsColor : NSColor.clear).cgColor
+                cardView.layer?.borderWidth = isActivePanel ? 1 : 0
+            }
         } else if isSelectedItem {
-            cardView.layer?.backgroundColor = NSColor.systemOrange.withAlphaComponent(0.16).cgColor
+            let markedColor = theme.isAdaptiveSystemDefault ? NSColor.systemOrange : theme.accentColor.nsColor
+            cardView.layer?.backgroundColor = markedColor.withAlphaComponent(0.16).cgColor
+            cardView.layer?.borderWidth = 0
         } else {
             cardView.layer?.backgroundColor = NSColor.clear.cgColor
+            cardView.layer?.borderWidth = 0
         }
     }
 }

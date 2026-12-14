@@ -156,8 +156,9 @@ public final class AppSettingsStore: ObservableObject {
         }
     }
     @Published public var shortcuts: [ShortcutAction: KeyShortcutSpec] { didSet { save() } }
-    @Published public var activeThemeID: String { didSet { save() } }
+    @Published public var activeThemeID: String { didSet { if previewTheme != nil { previewTheme = nil }; save() } }
     @Published public var customThemes: [AppColorTheme] { didSet { save() } }
+    @Published public private(set) var previewTheme: AppColorTheme?
 
     private let defaults: UserDefaults
     private let storageKey: String
@@ -166,7 +167,7 @@ public final class AppSettingsStore: ObservableObject {
     public var allThemes: [AppColorTheme] { AppColorTheme.builtinThemes + customThemes }
 
     public var activeTheme: AppColorTheme {
-        allThemes.first(where: { $0.id == activeThemeID }) ?? .pearcleanerAdaptive
+        previewTheme ?? allThemes.first(where: { $0.id == activeThemeID }) ?? .pearcleanerAdaptive
     }
 
     public var newTabShortcut: KeyShortcutSpec { shortcut(for: .newTab) }
@@ -217,6 +218,19 @@ public final class AppSettingsStore: ObservableObject {
         return conflicts
     }
 
+    /// Включает временный предпросмотр темы без сохранения в `UserDefaults`.
+    public func startThemePreview(_ theme: AppColorTheme) { previewTheme = theme }
+
+    /// Сбрасывает временный предпросмотр и возвращает сохранённую тему.
+    public func cancelThemePreview() { previewTheme = nil }
+
+    /// Фиксирует предпросматриваемую тему как установленную и активную.
+    public func commitThemePreview() {
+        guard let theme = previewTheme else { return }
+        previewTheme = nil
+        installTheme(theme, activate: true)
+    }
+
     /// Добавляет или обновляет пользовательскую тему и опционально делает её активной.
     public func installTheme(_ theme: AppColorTheme, activate: Bool = true) {
         if let idx = customThemes.firstIndex(where: { $0.id == theme.id }) {
@@ -224,7 +238,7 @@ public final class AppSettingsStore: ObservableObject {
         } else if !AppColorTheme.builtinThemes.contains(where: { $0.id == theme.id }) {
             customThemes.append(theme)
         }
-        if activate { activeThemeID = theme.id }
+        if activate { previewTheme = nil; activeThemeID = theme.id }
     }
 
     public func removeCustomTheme(id: String) {

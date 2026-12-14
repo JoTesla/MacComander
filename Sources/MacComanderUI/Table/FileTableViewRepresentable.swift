@@ -67,7 +67,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         tableView.usesAlternatingRowBackgroundColors = false
         tableView.allowsMultipleSelection = false
         tableView.rowHeight = scale.rowHeight
-        tableView.headerView = NSTableHeaderView()
+        tableView.headerView = ThemedTableHeaderView()
         tableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         tableView.allowsExpansionToolTips = true
         tableView.intercellSpacing = NSSize(width: 6, height: 0)
@@ -78,19 +78,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         tableView.registerForDraggedTypes([.fileURL])
         tableView.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
         tableView.setDraggingSourceOperationMask([.copy], forLocal: false)
-
-        let columns: [(String, String, CGFloat, CGFloat)] = [
-            ("name", "Имя", 260, 120), ("extension", "Расш.", 70, 50), ("size", "Размер", 90, 70),
-            ("modificationDate", "Дата изменения", 130, 100), ("permissions", "Права", 96, 80)
-        ]
-        for (id, title, width, minWidth) in columns {
-            let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
-            column.title = title
-            column.width = width
-            column.minWidth = minWidth
-            column.sortDescriptorPrototype = NSSortDescriptor(key: id, ascending: true)
-            tableView.addTableColumn(column)
-        }
+        ThemedTableViews.configureColumns(on: tableView)
 
         context.coordinator.bindTableActions(to: tableView)
         scrollView.documentView = tableView
@@ -110,7 +98,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
                 selectedIDs: pane.selectedIDs,
                 quickFilterText: pane.quickFilterText,
                 scale: scale,
-                themeID: theme.id
+                theme: theme
             )
             if context.coordinator.lastSignature != signature {
                 context.coordinator.lastSignature = signature
@@ -128,6 +116,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
                 }
             }
         }
+        ThemedTableViews.applyTheme(theme, isActivePanel: isActivePanel, to: scrollView, tableView: tableView, pane: pane)
         tableView.syncPanelFocus(isActive: isActivePanel, focusToken: focusToken, isEditingInline: context.coordinator.isEditingInline)
     }
 
@@ -138,7 +127,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             let selectedIDs: Set<String>
             let quickFilterText: String
             let scale: InterfaceScale
-            let themeID: String
+            let theme: AppColorTheme
         }
         var parent: FileTableViewRepresentable
         weak var tableView: CommanderTableView?
@@ -275,6 +264,16 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             guard !urls.isEmpty else { return false }
             parent.onDropURLs(urls, parent.pane.currentURL, NSEvent.modifierFlags.contains(.option))
             return true
+        }
+
+        public func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+            let rowView = ThemedTableRowView()
+            rowView.theme = parent.theme
+            rowView.isActivePanel = parent.isActivePanel
+            if parent.pane.visibleItems.indices.contains(row) {
+                rowView.isMarkedItem = parent.pane.selectedIDs.contains(parent.pane.visibleItems[row].id)
+            }
+            return rowView
         }
 
         public func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {

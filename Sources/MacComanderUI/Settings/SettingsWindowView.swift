@@ -17,21 +17,28 @@ public struct SettingsWindowView: View {
     }
 
     public var body: some View {
+        let theme = settings.activeTheme
         TabView {
-            tabsSection
+            tabsSection(theme: theme)
                 .tabItem { Label("Интерфейс", systemImage: "slider.horizontal.3") }
 
-            shortcutsSection
+            shortcutsSection(theme: theme)
                 .tabItem { Label("Горячие клавиши", systemImage: "keyboard") }
 
             ThemeSettingsSectionView(settings: settings)
                 .tabItem { Label("Цветовые схемы", systemImage: "paintpalette") }
         }
         .padding(16)
-        .frame(minWidth: 620, minHeight: 480)
+        .frame(minWidth: 660, minHeight: 500)
+        .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.windowBackground.swiftUIColor)
+        .foregroundStyle(theme.resolvedPrimaryText)
+        .applyMacComanderTheme(theme, applyWindowBackground: true)
+        .onDisappear {
+            settings.cancelThemePreview()
+        }
     }
 
-    private var tabsSection: some View {
+    private func tabsSection(theme: AppColorTheme) -> some View {
         Form {
             Section("Панель инструментов и подсказки") {
                 Toggle("Показывать маленькие подписи под кнопками тулбара", isOn: $settings.showToolbarButtonLabels)
@@ -78,13 +85,15 @@ public struct SettingsWindowView: View {
             Section("Примечание") {
                 Text("Закреплённые (Locked) и единственная вкладка панели не закрываются средней кнопкой мыши.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.resolvedSecondaryText)
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
+        .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
     }
 
-    private var shortcutsSection: some View {
+    private func shortcutsSection(theme: AppColorTheme) -> some View {
         let conflicts = settings.shortcutConflicts()
         return VStack(alignment: .leading, spacing: 12) {
             Form {
@@ -113,6 +122,8 @@ public struct SettingsWindowView: View {
                 }
             }
             .formStyle(.grouped)
+            .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
+            .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
 
             if !conflicts.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
@@ -131,7 +142,7 @@ public struct SettingsWindowView: View {
             HStack {
                 Text("Нажмите на сочетание, чтобы записать новое. Esc — отмена.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.resolvedSecondaryText)
                 Spacer()
                 Button("Сбросить") {
                     recorder.recordingAction = nil

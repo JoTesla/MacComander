@@ -1,0 +1,93 @@
+import AppKit
+import CoreModels
+import SwiftUI
+
+public extension AppColorTheme {
+    /// Цветовая схема SwiftUI для принудительного согласования системных контролов с выбранной темой.
+    var preferredSwiftUIColorScheme: ColorScheme? {
+        guard !isAdaptiveSystemDefault else { return nil }
+        return isDark ? .dark : .light
+    }
+
+    /// AppKit appearance для скроллбаров, диалогов и нативных контролов окна.
+    var preferredNSAppearance: NSAppearance? {
+        guard !isAdaptiveSystemDefault else { return nil }
+        return NSAppearance(named: isDark ? .darkAqua : .aqua)
+    }
+
+    var resolvedPrimaryText: Color {
+        isAdaptiveSystemDefault ? .primary : primaryText.swiftUIColor
+    }
+
+    var resolvedSecondaryText: Color {
+        isAdaptiveSystemDefault ? .secondary : secondaryText.swiftUIColor
+    }
+
+    var resolvedAccentColor: Color {
+        isAdaptiveSystemDefault ? .accentColor : accentColor.swiftUIColor
+    }
+}
+
+/// Синхронизирует `NSWindow.appearance` (и при необходимости фон непрозрачного окна) с `AppColorTheme`.
+public struct WindowAppearanceBridge: NSViewRepresentable {
+    public let theme: AppColorTheme
+    public let applyWindowBackground: Bool
+
+    public init(theme: AppColorTheme, applyWindowBackground: Bool = false) {
+        self.theme = theme
+        self.applyWindowBackground = applyWindowBackground
+    }
+
+    public func makeNSView(context: Context) -> BridgeView {
+        let view = BridgeView()
+        view.theme = theme
+        view.applyWindowBackground = applyWindowBackground
+        return view
+    }
+
+    public func updateNSView(_ nsView: BridgeView, context: Context) {
+        nsView.theme = theme
+        nsView.applyWindowBackground = applyWindowBackground
+        nsView.applyToWindow()
+    }
+
+    @MainActor
+    public final class BridgeView: NSView {
+        var theme: AppColorTheme = .pearcleanerAdaptive
+        var applyWindowBackground = false
+
+        public override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            applyToWindow()
+        }
+
+        func applyToWindow() {
+            guard let window else { return }
+            let targetAppearance = theme.preferredNSAppearance
+            if window.appearance !== targetAppearance {
+                window.appearance = targetAppearance
+            }
+            if applyWindowBackground {
+                let targetColor: NSColor = theme.isAdaptiveSystemDefault ? .windowBackgroundColor : theme.windowBackground.nsColor
+                if window.backgroundColor != targetColor {
+                    window.backgroundColor = targetColor
+                }
+            }
+        }
+
+        public override func hitTest(_ point: NSPoint) -> NSView? {
+            nil
+        }
+    }
+}
+
+public extension View {
+    /// Применяет тему MacComander на уровне окна: окружение, colorScheme, tint и NSAppearance.
+    func applyMacComanderTheme(_ theme: AppColorTheme, applyWindowBackground: Bool = false) -> some View {
+        self
+            .environment(\.appTheme, theme)
+            .preferredColorScheme(theme.preferredSwiftUIColorScheme)
+            .tint(theme.isAdaptiveSystemDefault ? nil : theme.accentColor.swiftUIColor)
+            .background(WindowAppearanceBridge(theme: theme, applyWindowBackground: applyWindowBackground))
+    }
+}
