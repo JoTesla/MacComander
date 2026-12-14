@@ -77,6 +77,7 @@ public final class AppSettingsStore: ObservableObject {
 
     private struct PersistedPayload: Codable {
         var showTabCloseButtons: Bool
+        var showPathInTabTitle: Bool
         var closeTabOnMiddleClick: Bool
         var restoreTabsOnLaunch: Bool
         var showToolbarButtonLabels: Bool
@@ -92,6 +93,7 @@ public final class AppSettingsStore: ObservableObject {
 
         init(
             showTabCloseButtons: Bool,
+            showPathInTabTitle: Bool = true,
             closeTabOnMiddleClick: Bool,
             restoreTabsOnLaunch: Bool,
             showToolbarButtonLabels: Bool,
@@ -106,6 +108,7 @@ public final class AppSettingsStore: ObservableObject {
             rightClickMode: RightClickMode? = nil
         ) {
             self.showTabCloseButtons = showTabCloseButtons
+            self.showPathInTabTitle = showPathInTabTitle
             self.closeTabOnMiddleClick = closeTabOnMiddleClick
             self.restoreTabsOnLaunch = restoreTabsOnLaunch
             self.showToolbarButtonLabels = showToolbarButtonLabels
@@ -123,6 +126,7 @@ public final class AppSettingsStore: ObservableObject {
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             showTabCloseButtons = try c.decodeIfPresent(Bool.self, forKey: .showTabCloseButtons) ?? true
+            showPathInTabTitle = try c.decodeIfPresent(Bool.self, forKey: .showPathInTabTitle) ?? true
             closeTabOnMiddleClick = try c.decodeIfPresent(Bool.self, forKey: .closeTabOnMiddleClick) ?? true
             restoreTabsOnLaunch = try c.decodeIfPresent(Bool.self, forKey: .restoreTabsOnLaunch) ?? true
             showToolbarButtonLabels = try c.decodeIfPresent(Bool.self, forKey: .showToolbarButtonLabels) ?? true
@@ -141,6 +145,7 @@ public final class AppSettingsStore: ObservableObject {
     }
 
     @Published public var showTabCloseButtons: Bool { didSet { save() } }
+    @Published public var showPathInTabTitle: Bool { didSet { save() } }
     @Published public var closeTabOnMiddleClick: Bool { didSet { save() } }
     @Published public var restoreTabsOnLaunch: Bool { didSet { save() } }
     @Published public var showToolbarButtonLabels: Bool { didSet { save() } }
@@ -179,6 +184,7 @@ public final class AppSettingsStore: ObservableObject {
         self.defaults = defaults
         self.storageKey = storageKey
         self.showTabCloseButtons = true
+        self.showPathInTabTitle = true
         self.closeTabOnMiddleClick = true
         self.restoreTabsOnLaunch = true
         self.showToolbarButtonLabels = true
@@ -232,6 +238,7 @@ public final class AppSettingsStore: ObservableObject {
         guard let data = defaults.data(forKey: storageKey) ?? legacyData,
               let payload = try? JSONDecoder().decode(PersistedPayload.self, from: data) else { return }
         showTabCloseButtons = payload.showTabCloseButtons
+        showPathInTabTitle = payload.showPathInTabTitle
         closeTabOnMiddleClick = payload.closeTabOnMiddleClick
         restoreTabsOnLaunch = payload.restoreTabsOnLaunch
         showToolbarButtonLabels = payload.showToolbarButtonLabels
@@ -266,6 +273,7 @@ public final class AppSettingsStore: ObservableObject {
         let rawShortcuts = Dictionary(uniqueKeysWithValues: shortcuts.map { ($0.key.rawValue, $0.value) })
         let payload = PersistedPayload(
             showTabCloseButtons: showTabCloseButtons,
+            showPathInTabTitle: showPathInTabTitle,
             closeTabOnMiddleClick: closeTabOnMiddleClick,
             restoreTabsOnLaunch: restoreTabsOnLaunch,
             showToolbarButtonLabels: showToolbarButtonLabels,

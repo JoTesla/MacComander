@@ -1,5 +1,6 @@
 import AppKit
 import CoreModels
+import CoreNetwork
 import CoreOperations
 import Foundation
 
@@ -36,11 +37,27 @@ public final class ToolsCoordinator: ObservableObject {
     @Published public var syncRoots: (left: URL, right: URL)?
     @Published public var isChecksumPresented: Bool = false
     @Published public var checksumPayload: (urls: [URL], baseDirectory: URL)?
-    @Published public var isRemoteConnectionsPresented: Bool = false
+    @Published public var isRemoteConnectionsPresented: Bool = false {
+        didSet { if !isRemoteConnectionsPresented { refreshRemoteProfileNames() } }
+    }
+    @Published public private(set) var remoteProfileNames: [UUID: String] = [:]
 
     private let quickLook = QuickLookController.shared
 
-    public init() {}
+    public init() {
+        refreshRemoteProfileNames()
+    }
+
+    /// Обновляет кэш имён удалённых профилей в фоне (для отображения в заголовках вкладок).
+    public func refreshRemoteProfileNames() {
+        Task { [weak self] in
+            let profiles = await Task.detached(priority: .utility) {
+                (try? ConnectionProfilesStore().loadProfiles()) ?? []
+            }.value
+            guard !Task.isCancelled else { return }
+            self?.remoteProfileNames = TabAndTerminalTitleFormatter.remoteProfileNames(from: profiles)
+        }
+    }
 
     /// Открывает окно Lister (`F3`) для обычного файла.
     public func openLister(for item: FileItem?) {

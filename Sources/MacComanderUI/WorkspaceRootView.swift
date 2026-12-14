@@ -97,6 +97,7 @@ public struct WorkspaceRootView: View {
                     EmbeddedTerminalView(
                         syncURL: workspace.terminalSyncURL,
                         scale: interfaceScale,
+                        isRemotePanelActive: workspace.activePane.isRemoteLocation,
                         onClose: { workspace.showTerminal = false }
                     )
                 }
@@ -160,12 +161,10 @@ public struct WorkspaceRootView: View {
         }
         return AnyView(VStack(spacing: 0) {
             TabBarView(
-                pane: pane,
-                scale: interfaceScale,
-                showCloseButtons: settings.showTabCloseButtons,
-                closeOnMiddleClick: settings.closeTabOnMiddleClick,
-                defaultNewTabViewMode: settings.defaultPaneViewMode,
-                onActivatePanel: { workspace.activatePanel(side) }
+                pane: pane, scale: interfaceScale,
+                showCloseButtons: settings.showTabCloseButtons, showPathInTabTitle: settings.showPathInTabTitle,
+                remoteProfileNames: tools.remoteProfileNames, closeOnMiddleClick: settings.closeTabOnMiddleClick,
+                defaultNewTabViewMode: settings.defaultPaneViewMode, onActivatePanel: { workspace.activatePanel(side) }
             )
             Divider()
             BreadcrumbsBarView(pane: pane, scale: interfaceScale)

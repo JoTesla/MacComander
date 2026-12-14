@@ -7,6 +7,8 @@ public struct TabBarView: View {
     @ObservedObject var pane: FilePaneViewModel
     let scale: InterfaceScale
     let showCloseButtons: Bool
+    let showPathInTabTitle: Bool
+    let remoteProfileNames: [UUID: String]
     let closeOnMiddleClick: Bool
     let defaultNewTabViewMode: PaneViewMode
     let onActivatePanel: () -> Void
@@ -14,18 +16,14 @@ public struct TabBarView: View {
     @Environment(\.appTheme) private var appTheme
 
     public init(
-        pane: FilePaneViewModel,
-        scale: InterfaceScale,
-        showCloseButtons: Bool = true,
-        closeOnMiddleClick: Bool = true,
-        defaultNewTabViewMode: PaneViewMode = .table,
-        onActivatePanel: @escaping () -> Void
+        pane: FilePaneViewModel, scale: InterfaceScale,
+        showCloseButtons: Bool = true, showPathInTabTitle: Bool = false,
+        remoteProfileNames: [UUID: String] = [:], closeOnMiddleClick: Bool = true,
+        defaultNewTabViewMode: PaneViewMode = .table, onActivatePanel: @escaping () -> Void
     ) {
-        self.pane = pane
-        self.scale = scale
-        self.showCloseButtons = showCloseButtons
-        self.closeOnMiddleClick = closeOnMiddleClick
-        self.defaultNewTabViewMode = defaultNewTabViewMode
+        self.pane = pane; self.scale = scale; self.showCloseButtons = showCloseButtons
+        self.showPathInTabTitle = showPathInTabTitle; self.remoteProfileNames = remoteProfileNames
+        self.closeOnMiddleClick = closeOnMiddleClick; self.defaultNewTabViewMode = defaultNewTabViewMode
         self.onActivatePanel = onActivatePanel
     }
 
@@ -66,10 +64,17 @@ public struct TabBarView: View {
                     .font(.system(size: max(9, scale.fontSize - 3)))
                     .foregroundStyle(Color.orange)
             }
-            Text(tab.title)
+            if case .remote = tab.currentLocation {
+                Image(systemName: "network")
+                    .font(.system(size: max(9, scale.fontSize - 3)))
+                    .foregroundStyle(appTheme.resolvedAccentColor)
+            }
+            Text(TabAndTerminalTitleFormatter.tabLabel(for: tab, showPath: showPathInTabTitle, remoteProfileNames: remoteProfileNames))
                 .font(.system(size: max(11, scale.fontSize - 1), weight: isActive ? .semibold : .regular))
                 .foregroundStyle(appTheme.isAdaptiveSystemDefault ? Color.primary : appTheme.primaryText.swiftUIColor)
                 .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: showPathInTabTitle ? 220 : 150, alignment: .leading)
             if showCloseButtons && canClose {
                 Button {
                     pane.closeTab(at: index)
@@ -130,12 +135,9 @@ public struct TabBarView: View {
             Button("Дублировать вкладку") {
                 pane.duplicateTab(at: index)
             }
-            if pane.tabs.count > 1 {
-                Button("Закрыть вкладку") {
-                    pane.closeTab(at: index)
-                }
-            }
+            if pane.tabs.count > 1 { Button("Закрыть вкладку") { pane.closeTab(at: index) } }
         }
+        .help(TabAndTerminalTitleFormatter.tabTooltip(for: tab, remoteProfileNames: remoteProfileNames))
     }
 }
 

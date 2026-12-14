@@ -10,6 +10,12 @@ extension FilePaneViewModel {
         activeTab.currentLocation
     }
 
+    /// Истина, если активная вкладка подключена к удалённому серверу по VFS.
+    public var isRemoteLocation: Bool {
+        if case .remote = currentLocation { return true }
+        return false
+    }
+
     /// Короткая подпись пути для заголовка вкладки или адресной строки.
     public var currentDisplayPath: String {
         switch currentLocation {

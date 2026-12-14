@@ -148,11 +148,13 @@ enum VSIXThemeExtractor {
             do {
                 let themeData = try Data(contentsOf: themeURL)
                 let name = (themeInfo["label"] as? String) ?? fallbackName
+                let uiTheme = themeInfo["uiTheme"] as? String
                 let ext = URL(fileURLWithPath: relPath).pathExtension
                 return try ExternalThemeImporter.importTheme(
                     from: stripUTF8BOM(themeData),
                     fallbackName: name,
-                    fileExtension: ext.isEmpty ? "json" : ext
+                    fileExtension: ext.isEmpty ? "json" : ext,
+                    uiThemeHint: uiTheme
                 )
             } catch {
                 lastError = error

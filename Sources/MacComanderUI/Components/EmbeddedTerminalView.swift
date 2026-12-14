@@ -203,7 +203,6 @@ public final class PTYTerminalSession: ObservableObject {
         var ws = winsize(ws_row: rows, ws_col: columns, ws_xpixel: 0, ws_ypixel: 0)
         _ = Darwin.ioctl(fd, TIOCSWINSZ, &ws)
     }
-
     private func appendSystemMessage(_ text: String) {
         output.append(text)
         var msg = AttributedString(text)
@@ -219,24 +218,26 @@ public struct EmbeddedTerminalView: View {
     @Environment(\.appTheme) private var appTheme
     let syncURL: URL?
     let scale: InterfaceScale
+    let isRemotePanelActive: Bool
     let onClose: () -> Void
 
-    public init(syncURL: URL?, scale: InterfaceScale, onClose: @escaping () -> Void) {
-        self.syncURL = syncURL
-        self.scale = scale
-        self.onClose = onClose
+    public init(syncURL: URL?, scale: InterfaceScale, isRemotePanelActive: Bool = false, onClose: @escaping () -> Void) {
+        self.syncURL = syncURL; self.scale = scale
+        self.isRemotePanelActive = isRemotePanelActive; self.onClose = onClose
     }
 
-    private var terminalFontSize: CGFloat {
-        max(11, scale.fontSize - 1)
-    }
+    private var terminalFontSize: CGFloat { max(11, scale.fontSize - 1) }
 
     public var body: some View {
         VStack(spacing: 0) {
-            HStack {
+            HStack(spacing: 8) {
                 Label("Терминал (/bin/zsh)", systemImage: "terminal")
                     .font(.system(size: terminalFontSize, weight: .semibold))
                     .foregroundStyle(appTheme.resolvedPrimaryText)
+                Text(TabAndTerminalTitleFormatter.terminalHeaderSubtitle(for: syncURL, isRemotePanelActive: isRemotePanelActive))
+                    .font(.system(size: max(10, terminalFontSize - 1), design: .monospaced))
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
+                    .lineLimit(1).truncationMode(.middle)
                 Spacer()
                 Button("Закрыть", action: onClose).buttonStyle(.borderless).font(.system(size: terminalFontSize)).foregroundStyle(appTheme.resolvedSecondaryText)
             }
@@ -281,7 +282,6 @@ public struct EmbeddedTerminalView: View {
         .onChange(of: syncURL) { _, url in if let url { session.syncDirectory(to: url) } }
         .onDisappear { session.stop() }
     }
-
     private func applyDisplayTheme() {
         let dark = appTheme.isAdaptiveSystemDefault ? (colorScheme == .dark) : appTheme.isDark
         session.configureDisplay(fontSize: terminalFontSize, isDarkMode: dark, defaultForeground: appTheme.isAdaptiveSystemDefault ? nil : appTheme.terminal.foreground)

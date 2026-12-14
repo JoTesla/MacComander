@@ -2,12 +2,28 @@ import AppKit
 import CoreModels
 import SwiftUI
 
+private enum SettingsTab: String, CaseIterable, Identifiable {
+    case interface = "Интерфейс"
+    case shortcuts = "Горячие клавиши"
+    case themes = "Цветовые схемы"
+
+    var id: String { rawValue }
+    var symbolName: String {
+        switch self {
+        case .interface: return "slider.horizontal.3"
+        case .shortcuts: return "keyboard"
+        case .themes: return "paintpalette"
+        }
+    }
+}
+
 @MainActor
 private final class ShortcutRecordingState: ObservableObject {
     @Published var recordingAction: ShortcutAction?
+    @Published var selectedTab: SettingsTab = .interface
 }
 
-/// Окно настроек MacComander (`Cmd+,`): Вкладки, Горячие клавиши и Цветовые схемы.
+/// Окно настроек MacComander (`Cmd+,`): Интерфейс, Горячие клавиши и Цветовые схемы.
 public struct SettingsWindowView: View {
     @ObservedObject private var settings: AppSettingsStore
     @StateObject private var recorder = ShortcutRecordingState()
@@ -18,17 +34,24 @@ public struct SettingsWindowView: View {
 
     public var body: some View {
         let theme = settings.activeTheme
-        TabView {
-            tabsSection(theme: theme)
-                .tabItem { Label("Интерфейс", systemImage: "slider.horizontal.3") }
+        VStack(spacing: 0) {
+            settingsTabBar(theme: theme)
+            Divider()
+                .overlay(theme.isAdaptiveSystemDefault ? Color.clear : theme.borderColor.swiftUIColor)
 
-            shortcutsSection(theme: theme)
-                .tabItem { Label("Горячие клавиши", systemImage: "keyboard") }
-
-            ThemeSettingsSectionView(settings: settings)
-                .tabItem { Label("Цветовые схемы", systemImage: "paintpalette") }
+            Group {
+                switch recorder.selectedTab {
+                case .interface:
+                    tabsSection(theme: theme)
+                case .shortcuts:
+                    shortcutsSection(theme: theme)
+                case .themes:
+                    ThemeSettingsSectionView(settings: settings)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(16)
         .frame(minWidth: 660, minHeight: 500)
         .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.windowBackground.swiftUIColor)
         .foregroundStyle(theme.resolvedPrimaryText)
@@ -36,6 +59,50 @@ public struct SettingsWindowView: View {
         .onDisappear {
             settings.cancelThemePreview()
         }
+    }
+
+    private func settingsTabBar(theme: AppColorTheme) -> some View {
+        HStack(spacing: 8) {
+            Spacer()
+            ForEach(SettingsTab.allCases) { tab in
+                let isSelected = recorder.selectedTab == tab
+                Button {
+                    recorder.selectedTab = tab
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: tab.symbolName)
+                            .font(.system(size: 16, weight: .medium))
+                        Text(tab.rawValue)
+                            .font(.caption.weight(isSelected ? .semibold : .regular))
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .foregroundStyle(isSelected ? theme.resolvedAccentColor : theme.resolvedSecondaryText)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(tabBackgroundColor(isSelected: isSelected, theme: theme))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(
+                                isSelected ? theme.resolvedAccentColor.opacity(0.45) : Color.clear,
+                                lineWidth: 1
+                            )
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.elevatedBackground.swiftUIColor.opacity(0.8))
+    }
+
+    private func tabBackgroundColor(isSelected: Bool, theme: AppColorTheme) -> Color {
+        guard isSelected else { return .clear }
+        if theme.isAdaptiveSystemDefault { return Color.accentColor.opacity(0.14) }
+        return theme.cardBackground.swiftUIColor
     }
 
     private func tabsSection(theme: AppColorTheme) -> some View {
@@ -78,6 +145,7 @@ public struct SettingsWindowView: View {
                 }
             }
             Section("Поведение вкладок") {
+                Toggle("Показывать путь и источник в заголовке вкладки", isOn: $settings.showPathInTabTitle)
                 Toggle("Показывать кнопку закрытия (×) на вкладках", isOn: $settings.showTabCloseButtons)
                 Toggle("Закрывать вкладку средней кнопкой мыши", isOn: $settings.closeTabOnMiddleClick)
                 Toggle("Восстанавливать открытые вкладки при запуске", isOn: $settings.restoreTabsOnLaunch)

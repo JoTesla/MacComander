@@ -113,6 +113,10 @@ public struct WindowAppearanceBridge: NSViewRepresentable {
                 window.appearance = targetAppearance
             }
             if applyWindowBackground {
+                let transparentTitlebar = !theme.isAdaptiveSystemDefault
+                if window.titlebarAppearsTransparent != transparentTitlebar {
+                    window.titlebarAppearsTransparent = transparentTitlebar
+                }
                 let targetColor: NSColor = theme.isAdaptiveSystemDefault ? .windowBackgroundColor : theme.windowBackground.nsColor
                 if window.backgroundColor != targetColor {
                     window.backgroundColor = targetColor

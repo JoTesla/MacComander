@@ -19,7 +19,7 @@ public enum ThemeImportError: LocalizedError, Sendable, Equatable {
 
 /// Импортёр тем из VS Code JSON/JSONC, iTerm2-Color-Schemes, JetBrains `.theme.json` и IntelliJ `.icls`/`.xml`.
 public enum ExternalThemeImporter {
-    public static func importTheme(from data: Data, fallbackName: String = "Imported Theme", fileExtension: String = "") throws -> AppColorTheme {
+    public static func importTheme(from data: Data, fallbackName: String = "Imported Theme", fileExtension: String = "", uiThemeHint: String? = nil) throws -> AppColorTheme {
         guard let text = String(data: data, encoding: .utf8) else { throw ThemeImportError.invalidEncoding }
         let ext = fileExtension.lowercased()
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -38,7 +38,7 @@ public enum ExternalThemeImporter {
             return importJetBrainsTheme(root, fallbackName: fallbackName)
         }
         if root["colors"] is [String: Any] || root["tokenColors"] is [[String: Any]] {
-            return importVSCodeTheme(root, fallbackName: fallbackName)
+            return importVSCodeTheme(root, fallbackName: fallbackName, uiThemeHint: uiThemeHint)
         }
         throw ThemeImportError.unsupportedFormat(fallbackName)
     }
@@ -96,10 +96,8 @@ public enum ExternalThemeImporter {
         return result
     }
 
-    private static func importVSCodeTheme(_ root: [String: Any], fallbackName: String) -> AppColorTheme {
+    private static func importVSCodeTheme(_ root: [String: Any], fallbackName: String, uiThemeHint: String?) -> AppColorTheme {
         let name = (root["name"] as? String) ?? fallbackName
-        let isDark = ((root["type"] as? String)?.lowercased() ?? "dark") != "light"
-        let base = isDark ? AppColorTheme.oneDarkPro : lightFallback(name: name)
         let colors = root["colors"] as? [String: Any] ?? [:]
         func c(_ key: String, _ fallback: RGBAColor) -> RGBAColor {
             (colors[key] as? String).flatMap { RGBAColor(hex: $0) } ?? fallback
@@ -107,11 +105,18 @@ public enum ExternalThemeImporter {
         func firstColor(_ keys: [String], _ fallback: RGBAColor) -> RGBAColor {
             keys.lazy.compactMap { (colors[$0] as? String).flatMap { RGBAColor(hex: $0) } }.first ?? fallback
         }
-        let editorBG = c("editor.background", base.cardBackground)
+        let rawEditorBG = (colors["editor.background"] as? String).flatMap { RGBAColor(hex: $0) }
+        let isDark: Bool = {
+            if let t = (root["type"] as? String)?.lowercased() { return t != "light" && t != "hc-light" }
+            if let h = uiThemeHint?.lowercased() { return h != "vs" && h != "hc-light" && h != "light" }
+            return rawEditorBG.map { luminance($0) < 0.5 } ?? true
+        }()
+        let base = isDark ? AppColorTheme.oneDarkPro : lightFallback(name: name)
+        let editorBG = rawEditorBG ?? base.cardBackground
         let sidebarBG = firstColor(["sideBar.background", "activityBar.background", "titleBar.activeBackground", "editor.background"], base.windowBackground)
         let editorFG = c("editor.foreground", base.primaryText)
         let accent = firstColor(["focusBorder", "button.background", "activityBarBadge.background", "textLink.foreground"], base.accentColor)
-        let elevatedBG = firstColor(["editorWidget.background", "tab.activeBackground", "statusBar.background", "button.background"], sidebarBG)
+        let elevatedBG = firstColor(["editorWidget.background", "sideBarSectionHeader.background", "tab.activeBackground", "titleBar.inactiveBackground"], sidebarBG)
         let secondaryFG = firstColor(["descriptionForeground", "sideBar.foreground", "tab.inactiveForeground"], base.secondaryText)
         let selectionBG = firstColor(["list.activeSelectionBackground", "editor.selectionBackground", "list.focusBackground"], base.selectionBackground)
         let border = firstColor(["panel.border", "sideBar.border", "editorGroup.border", "contrastBorder"], base.borderColor)
@@ -159,16 +164,18 @@ public enum ExternalThemeImporter {
 
     private static func importJetBrainsTheme(_ root: [String: Any], fallbackName: String) -> AppColorTheme {
         let name = (root["name"] as? String) ?? fallbackName
-        let isDark = (root["dark"] as? Bool) ?? true
-        let base = isDark ? AppColorTheme.macComanderDarkGraphite : lightFallback(name: name)
         let ui = root["ui"] as? [String: Any] ?? [:]
         let colors = root["colors"] as? [String: Any] ?? [:]
-        func c(_ key: String, _ fallback: RGBAColor) -> RGBAColor {
+        func rawColor(_ key: String) -> RGBAColor? {
             if let s = colors[key] as? String, let parsed = RGBAColor(hex: s) { return parsed }
             if let s = ui[key] as? String, let parsed = RGBAColor(hex: s) { return parsed }
-            return fallback
+            return nil
         }
-        let bg = (ui["*"] as? [String: Any])?["background"].flatMap { ($0 as? String).flatMap(RGBAColor.init(hex:)) } ?? c("window", base.cardBackground)
+        let rawBG = (ui["*"] as? [String: Any])?["background"].flatMap { ($0 as? String).flatMap(RGBAColor.init(hex:)) } ?? rawColor("window")
+        let isDark = (root["dark"] as? Bool) ?? (rawBG.map { luminance($0) < 0.5 } ?? true)
+        let base = isDark ? AppColorTheme.macComanderDarkGraphite : lightFallback(name: name)
+        func c(_ key: String, _ fallback: RGBAColor) -> RGBAColor { rawColor(key) ?? fallback }
+        let bg = rawBG ?? base.cardBackground
         let fg = (ui["*"] as? [String: Any])?["foreground"].flatMap { ($0 as? String).flatMap(RGBAColor.init(hex:)) } ?? c("foreground", base.primaryText)
         let sel = (ui["*"] as? [String: Any])?["selectionBackground"].flatMap { ($0 as? String).flatMap(RGBAColor.init(hex:)) } ?? base.selectionBackground
         return AppColorTheme(
