@@ -41,7 +41,7 @@
 - **Релизы (GitHub Releases + DMG):** никогда не создавать релизный тег молча. По завершении крупной задачи спрашивать пользователя («Выпускаем релиз `vX.Y.Z`?»), либо сразу выпускать релиз по прямой команде.
 - **Процедура выпуска релиза агентом:**
   1. Убедиться, что рабочее дерево чистое, `swift test`, `./scripts/build_app.sh` и `./scripts/package_dmg.sh` проходят без ошибок, а `develop` и `main` синхронизированы с `origin`.
-  2. Вычислить следующую версию по `git tag --list 'v*' --sort=-v:refname | head -n 1` (первый релиз — `v0.1.0`).
+  2. Вычислить следующую версию по `git tag --list 'v*' --sort=-v:refname | head -n 1` (первый релиз — `v1.0.0`).
   3. Создать аннотированный тег `git tag -a vX.Y.Z -m "Релиз MacCommander vX.Y.Z: <краткое описание на русском>"` (без эмодзи и без `Co-authored-by`) и отправить `git push origin vX.Y.Z` — это автоматически запустит `.github/workflows/ci.yml` для сборки и публикации `MacCommander.dmg` в GitHub Releases.
 - Сборка приложения: `./scripts/build_app.sh` -> валидация `codesign --verify --deep --strict dist/MacCommander.app`.
 - Сборка DMG: `./scripts/package_dmg.sh` -> `dist/MacCommander.dmg`.

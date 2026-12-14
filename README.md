@@ -49,8 +49,8 @@ swift test --enable-swift-testing --disable-xctest \
 Сборка и публикация `.dmg` в GitHub Releases настроены в `.github/workflows/ci.yml` только по релизному тегу (`v*`, `release-*`) или через ручной запуск `workflow_dispatch`:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
 ## Горячие клавиши / Hotkeys
