@@ -103,9 +103,14 @@ public struct ConnectionProfilesStore: Sendable {
             let appSupport = FileManager.default
                 .urls(for: .applicationSupportDirectory, in: .userDomainMask)
                 .first ?? FileManager.default.temporaryDirectory
-            self.fileURL = appSupport
-                .appendingPathComponent("MacCommander")
-                .appendingPathComponent("connections.json")
+            let targetURL = appSupport.appendingPathComponent("MacComander").appendingPathComponent("connections.json")
+            let legacyURL = appSupport.appendingPathComponent("MacCommander").appendingPathComponent("connections.json")
+            let fm = FileManager.default
+            if !fm.fileExists(atPath: targetURL.path), fm.fileExists(atPath: legacyURL.path) {
+                try? fm.createDirectory(at: targetURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try? fm.copyItem(at: legacyURL, to: targetURL)
+            }
+            self.fileURL = targetURL
         }
     }
 

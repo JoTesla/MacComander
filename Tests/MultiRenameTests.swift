@@ -7,7 +7,7 @@ import Testing
 struct MultiRenameTests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderMRT-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderMRT-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

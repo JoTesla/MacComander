@@ -1,6 +1,6 @@
 import Foundation
 
-/// Пресет масштабирования интерфейса MacCommander.
+/// Пресет масштабирования интерфейса MacComander.
 public enum InterfaceScale: String, CaseIterable, Codable, Sendable {
     case compact
     case standard

@@ -1,6 +1,6 @@
 @testable import CoreModels
 import Foundation
-@testable import MacCommanderUI
+@testable import MacComanderUI
 import Testing
 
 private struct MockThemeFetcher: ThemeNetworkFetching {
@@ -256,5 +256,31 @@ struct SettingsAndThemesTests {
             visibleScreen: screen
         )
         #expect(bottomFlipOrigin.y == 38)
+    }
+
+    @Test("AppSettingsStore мигрирует настройки со старого ключа com.maccommander.settings.v1")
+    @MainActor
+    func legacyMacCommanderKeyMigration() {
+        let suiteName = "MacComanderLegacyKey.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let legacyJSON = """
+        {
+          "showTabCloseButtons": false,
+          "restoreTabsOnLaunch": false,
+          "activeThemeID": "solarized-dark",
+          "showToolbarButtonLabels": false,
+          "fastTooltipDelayMs": 120
+        }
+        """
+        defaults.set(Data(legacyJSON.utf8), forKey: "com.maccommander.settings.v1")
+
+        let store = AppSettingsStore(defaults: defaults, storageKey: AppSettingsStore.defaultStorageKey)
+        #expect(!store.showTabCloseButtons)
+        #expect(!store.restoreTabsOnLaunch)
+        #expect(store.activeThemeID == "solarized-dark")
+        #expect(!store.showToolbarButtonLabels)
+        #expect(store.fastTooltipDelayMs == 120)
     }
 }

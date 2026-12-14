@@ -9,7 +9,7 @@ import Testing
 struct CoreOperationsTests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderOps-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderOps-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -38,7 +38,7 @@ struct CoreOperationsTests {
         try FileManager.default.setAttributes([.modificationDate: fixedDate], ofItemAtPath: scriptURL.path)
 
         let xattrManager = ExtendedAttributesManager()
-        try xattrManager.setAttribute(named: "com.maccommander.ops", value: Data("meta".utf8), at: scriptURL)
+        try xattrManager.setAttribute(named: "com.maccomander.ops", value: Data("meta".utf8), at: scriptURL)
 
         let linkURL = srcDir.appendingPathComponent("link.sh")
         try FileManager.default.createSymbolicLink(atPath: linkURL.path, withDestinationPath: scriptURL.path)
@@ -49,7 +49,7 @@ struct CoreOperationsTests {
 
         let copiedScript = dstDir.appendingPathComponent("src/run.sh")
         #expect(try Data(contentsOf: copiedScript) == content)
-        #expect(try xattrManager.getAttribute(named: "com.maccommander.ops", at: copiedScript) == Data("meta".utf8))
+        #expect(try xattrManager.getAttribute(named: "com.maccomander.ops", at: copiedScript) == Data("meta".utf8))
 
         var st = Darwin.stat()
         #expect(Darwin.lstat(copiedScript.path, &st) == 0)

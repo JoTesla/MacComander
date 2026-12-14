@@ -85,12 +85,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
         let formatted = QuickServerURLParser.formatAddress(for: profile)
         quickAddress = formatted
         lastSyncedQuickAddress = formatted
-        if profile.useAnonymous {
-            draftPassword = ""
-        } else {
-            let service = Self.keychainService(for: profile.id)
-            draftPassword = (try? credentialsStore.readPassword(forAccount: profile.username, service: service)) ?? ""
-        }
+        draftPassword = profile.useAnonymous ? "" : ((try? readPasswordWithLegacyFallback(for: profile)) ?? "")
         errorMessage = nil
         statusMessage = nil
     }
@@ -236,7 +231,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
         return true
     }
 
-    /// Асинхронное подключение к SMB (нативно через `NetFS` в панель MacCommander) и FTP/SFTP.
+    /// Асинхронное подключение к SMB (нативно через `NetFS` в панель MacComander) и FTP/SFTP.
     @discardableResult
     public func connectAsync(to pane: FilePaneViewModel, onVolumesChanged: (() -> Void)? = nil) async -> Bool {
         guard applyQuickAddressIfNeeded(), let profile = saveDraft() else { return false }
@@ -261,10 +256,9 @@ public final class RemoteConnectionsViewModel: ObservableObject {
         statusMessage = "Подключение к \(profile.host)..."
         defer { isConnecting = false }
 
-        let service = Self.keychainService(for: profile.id)
         let storedPass = profile.useAnonymous
             ? nil
-            : (passwordOverride ?? (try? credentialsStore.readPassword(forAccount: profile.username, service: service)))
+            : (passwordOverride ?? (try? readPasswordWithLegacyFallback(for: profile)))
         do {
             let result = try await smbMounter.mount(profile: profile, password: storedPass)
             onVolumesChanged?()
@@ -286,6 +280,11 @@ public final class RemoteConnectionsViewModel: ObservableObject {
     }
 
     public static func keychainService(for profileID: UUID) -> String {
-        "com.maccommander.remote.\(profileID.uuidString)"
+        "com.maccomander.remote.\(profileID.uuidString)"
+    }
+
+    private func readPasswordWithLegacyFallback(for profile: RemoteConnectionProfile) throws -> String? {
+        try credentialsStore.readPassword(forAccount: profile.username, service: Self.keychainService(for: profile.id))
+            ?? credentialsStore.readPassword(forAccount: profile.username, service: "com.maccommander.remote.\(profile.id.uuidString)")
     }
 }

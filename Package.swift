@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "MacCommander",
+    name: "MacComander",
     platforms: [
         .macOS(.v15)
     ],
@@ -13,8 +13,8 @@ let package = Package(
         .library(name: "CoreArchives", targets: ["CoreArchives"]),
         .library(name: "CoreNetwork", targets: ["CoreNetwork"]),
         .library(name: "ViewerEngine", targets: ["ViewerEngine"]),
-        .library(name: "MacCommanderUI", targets: ["MacCommanderUI"]),
-        .executable(name: "MacCommander", targets: ["MacCommanderApp"])
+        .library(name: "MacComanderUI", targets: ["MacComanderUI"]),
+        .executable(name: "MacComander", targets: ["MacComanderApp"])
     ],
     targets: [
         .target(
@@ -47,7 +47,7 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .target(
-            name: "MacCommanderUI",
+            name: "MacComanderUI",
             dependencies: [
                 "CoreModels",
                 "CoreFileSystem",
@@ -59,7 +59,7 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .executableTarget(
-            name: "MacCommanderApp",
+            name: "MacComanderApp",
             dependencies: [
                 "CoreModels",
                 "CoreFileSystem",
@@ -67,7 +67,7 @@ let package = Package(
                 "CoreArchives",
                 "CoreNetwork",
                 "ViewerEngine",
-                "MacCommanderUI"
+                "MacComanderUI"
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
@@ -80,7 +80,7 @@ let package = Package(
                 "CoreArchives",
                 "CoreNetwork",
                 "ViewerEngine",
-                "MacCommanderUI"
+                "MacComanderUI"
             ],
             path: "Tests",
             swiftSettings: [.swiftLanguageMode(.v6)]

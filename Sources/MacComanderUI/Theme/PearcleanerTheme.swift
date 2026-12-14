@@ -48,13 +48,13 @@ private struct AppThemeEnvironmentKey: EnvironmentKey {
 }
 
 public extension EnvironmentValues {
-    /// Текущий пресет масштабирования интерфейса MacCommander.
+    /// Текущий пресет масштабирования интерфейса MacComander.
     var interfaceScale: InterfaceScale {
         get { self[InterfaceScaleEnvironmentKey.self] }
         set { self[InterfaceScaleEnvironmentKey.self] = newValue }
     }
 
-    /// Активная цветовая тема интерфейса MacCommander.
+    /// Активная цветовая тема интерфейса MacComander.
     var appTheme: AppColorTheme {
         get { self[AppThemeEnvironmentKey.self] }
         set { self[AppThemeEnvironmentKey.self] = newValue }

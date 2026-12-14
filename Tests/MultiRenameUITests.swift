@@ -2,13 +2,13 @@ import CoreModels
 import CoreOperations
 import Foundation
 import Testing
-@testable import MacCommanderUI
+@testable import MacComanderUI
 
 @Suite("MultiRenameUI Tests")
 struct MultiRenameUITests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderMRTUI-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderMRTUI-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

@@ -8,7 +8,7 @@ import Testing
 struct FileSearchTests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderSearch-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderSearch-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

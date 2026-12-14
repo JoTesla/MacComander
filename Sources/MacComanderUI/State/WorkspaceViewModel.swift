@@ -3,7 +3,7 @@ import CoreFileSystem
 import CoreModels
 import Foundation
 
-/// Главная ViewModel рабочего пространства MacCommander.
+/// Главная ViewModel рабочего пространства MacComander.
 @MainActor
 public final class WorkspaceViewModel: ObservableObject {
     public let leftPane: FilePaneViewModel

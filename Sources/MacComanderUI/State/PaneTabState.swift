@@ -207,7 +207,9 @@ public struct WorkspaceSessionSnapshot: Codable, Sendable {
     public var activePanel: PanelSide
     public var showHiddenFiles: Bool
 
-    public static let defaultStorageKey = "com.maccommander.workspace-session.v1"
+    public static let defaultStorageKey = "com.maccomander.workspace-session.v1"
+    private static let legacyStorageKey = "com.maccommander.workspace-session.v1"
+    private static let legacyBundleSuite = "com.maccommander.app"
 
     public func save(to defaults: UserDefaults = .standard, key: String = defaultStorageKey) {
         if let data = try? JSONEncoder().encode(self) {
@@ -219,7 +221,15 @@ public struct WorkspaceSessionSnapshot: Codable, Sendable {
         from defaults: UserDefaults = .standard,
         key: String = defaultStorageKey
     ) -> WorkspaceSessionSnapshot? {
-        guard let data = defaults.data(forKey: key) else {
+        let legacyData: Data? = if key == defaultStorageKey {
+            defaults.data(forKey: legacyStorageKey)
+                ?? (defaults === UserDefaults.standard
+                    ? UserDefaults(suiteName: legacyBundleSuite)?.data(forKey: legacyStorageKey)
+                    : nil)
+        } else {
+            nil
+        }
+        guard let data = defaults.data(forKey: key) ?? legacyData else {
             return nil
         }
         return try? JSONDecoder().decode(WorkspaceSessionSnapshot.self, from: data)

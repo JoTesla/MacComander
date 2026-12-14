@@ -26,7 +26,7 @@ public final class DirectoryWatcher: Sendable {
         self.directoryURL = directoryURL.standardizedFileURL
         self.debounceDuration = .milliseconds(max(1, Int(debounceInterval * 1000)))
         self.onChange = onChange
-        self.queue = DispatchQueue(label: "com.maccommander.directory-watcher.\(UUID().uuidString)")
+        self.queue = DispatchQueue(label: "com.maccomander.directory-watcher.\(UUID().uuidString)")
     }
 
     deinit {

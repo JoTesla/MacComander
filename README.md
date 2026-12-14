@@ -1,9 +1,9 @@
-# MacCommander
+# MacComander
 
 Нативный двухпанельный файловый менеджер для macOS в стиле **Pearcleaner** с функциональностью **Total Commander**.  
 Native dual-pane file manager for macOS combining the translucent **Pearcleaner** aesthetic with **Total Commander** workflows.
 
-![MacCommander Main Window](docs/screenshots/maccommander-main.jpg)
+![MacComander Main Window](docs/screenshots/maccomander-main.jpg)
 
 ## Возможности / Features
 
@@ -37,10 +37,10 @@ swift test --enable-swift-testing --disable-xctest \
   -Xswiftc -load-resolved-plugin -Xswiftc "/Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib##TestingMacros" \
   -Xswiftc -plugin-path -Xswiftc "/Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing"
 
-# Сборка dist/MacCommander.app с иконкой и ad-hoc подписью
+# Сборка dist/MacComander.app с иконкой и ad-hoc подписью
 ./scripts/build_app.sh
 
-# Упаковка dist/MacCommander.dmg
+# Упаковка dist/MacComander.dmg
 ./scripts/package_dmg.sh
 ```
 

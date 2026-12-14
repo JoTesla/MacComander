@@ -9,7 +9,7 @@ import Testing
 struct CoreFileSystemTests {
     private func makeTempDirectory() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderFS-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderFS-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -139,7 +139,7 @@ struct CoreFileSystemTests {
         try Data("world".utf8).write(to: dst)
 
         let manager = ExtendedAttributesManager()
-        let key = "com.maccommander.test.tag"
+        let key = "com.maccomander.test.tag"
         let value = Data("important-value".utf8)
 
         try manager.setAttribute(named: key, value: value, at: src)

@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-APP_NAME="MacCommander"
+APP_NAME="MacComander"
 APP_VERSION="${APP_VERSION:-1.0.0}"
 APP_BUILD="${APP_BUILD:-1}"
 DIST_DIR="$ROOT_DIR/dist"
@@ -46,15 +46,15 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
     <key>CFBundleDevelopmentRegion</key>
     <string>ru</string>
     <key>CFBundleExecutable</key>
-    <string>MacCommander</string>
+    <string>MacComander</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>com.maccommander.app</string>
+    <string>com.maccomander.app</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>MacCommander</string>
+    <string>MacComander</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

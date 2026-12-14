@@ -201,7 +201,7 @@ struct CoreModelsTests {
                 .media
             ),
             (
-                FileItem(name: "MacCommander.app", isDirectory: true, location: .local(baseURL.appendingPathComponent("MacCommander.app"))),
+                FileItem(name: "MacComander.app", isDirectory: true, location: .local(baseURL.appendingPathComponent("MacComander.app"))),
                 .executable
             ),
             (

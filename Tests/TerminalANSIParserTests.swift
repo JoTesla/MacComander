@@ -1,5 +1,5 @@
 import Foundation
-@testable import MacCommanderUI
+@testable import MacComanderUI
 import SwiftUI
 import Testing
 
@@ -116,7 +116,7 @@ struct TerminalANSIParserTests {
     @Test("OSC 0 с завершением ST (ESC \\) полностью игнорируется")
     func oscWithStringTerminator() {
         var parser = TerminalANSIParser()
-        let raw = "\(esc)]0;MacCommander Terminal\(esc)\\Ready> "
+        let raw = "\(esc)]0;MacComander Terminal\(esc)\\Ready> "
         parser.feed(Data(raw.utf8))
         #expect(parser.plainText == "Ready> ")
     }

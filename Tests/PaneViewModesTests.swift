@@ -1,7 +1,7 @@
 import AppKit
 import CoreModels
 import Foundation
-@testable import MacCommanderUI
+@testable import MacComanderUI
 import SwiftUI
 import Testing
 

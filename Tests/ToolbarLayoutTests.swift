@@ -3,7 +3,7 @@ import CoreFileSystem
 import CoreModels
 import SwiftUI
 import Testing
-@testable import MacCommanderUI
+@testable import MacComanderUI
 
 @Suite("ToolbarLayout Tests")
 struct ToolbarLayoutTests {

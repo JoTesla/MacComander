@@ -2,7 +2,7 @@ import AppKit
 import CoreModels
 import SwiftUI
 import Testing
-@testable import MacCommanderUI
+@testable import MacComanderUI
 
 @Suite("ThemeAndScale Tests")
 struct ThemeAndScaleTests {

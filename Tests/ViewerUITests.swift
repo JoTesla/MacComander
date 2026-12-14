@@ -3,13 +3,13 @@ import Foundation
 import QuickLookUI
 import Testing
 import ViewerEngine
-@testable import MacCommanderUI
+@testable import MacComanderUI
 
 @Suite("ViewerUI Tests")
 struct ViewerUITests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderViewerUI-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderViewerUI-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

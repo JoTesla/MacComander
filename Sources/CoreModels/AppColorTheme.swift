@@ -104,7 +104,7 @@ public struct ThemeTerminalColors: Codable, Sendable, Equatable {
     }
 }
 
-/// Полная цветовая тема MacCommander (UI, файлы, подсветка синтаксиса, терминал).
+/// Полная цветовая тема MacComander (UI, файлы, подсветка синтаксиса, терминал).
 public struct AppColorTheme: Codable, Sendable, Identifiable, Equatable {
     public let id: String
     public var name: String

@@ -1,4 +1,4 @@
-# PROJECT BOARD — MacCommander
+# PROJECT BOARD — MacComander
 
 > **Стек:** Swift 6.4+ / SPM (`swift-tools-version: 6.0`) / macOS 15.0+ / Swift Testing (`import Testing`)
 > **Репозиторий:** `https://github.com/JoTesla/MacComander.git`
@@ -57,7 +57,7 @@ _(пусто)_
 - [x] `TASK-017` — Парсер VT100/ANSI escape-последовательностей, буфер UTF-8 и `TIOCSWINSZ` во встроенном терминале + `TerminalANSIParserTests`
 
 - [x] `EPIC-008` — Виртуальная файловая система (VFS) — Архивы и SFTP
-- [x] `TASK-016` — UI подключений (`Cmd+K`), интеграция VFS в панели (`Enter` в архив, `F5` распаковка/упаковка, `F4` правка) и финальная сборка `dist/MacCommander.app` + `dist/MacCommander.dmg`
+- [x] `TASK-016` — UI подключений (`Cmd+K`), интеграция VFS в панели (`Enter` в архив, `F5` распаковка/упаковка, `F4` правка) и финальная сборка `dist/MacComander.app` + `dist/MacComander.dmg`
 
 - [x] `TASK-015` — `ArchiveVFSProvider` (`.zip`, `.tar`, `.gz`, `.tgz`, `.7z`), `KeychainAndProfilesStore` (macOS Keychain), `NetworkVFSProvider` (SFTP/FTP/SMB) + `VFSArchivesNetworkTests`
 
@@ -102,4 +102,4 @@ _(пусто)_
 2. Покрытие бизнес-логики тестами на `Swift Testing` (`import Testing`) и прохождение `swift test` (`0` failures, `0` skipped).
 3. Static Pre-Gate (`tester`): отсутствие `TODO`, `FIXME`, заглушек, `import XCTest`, `>/dev/null`.
 4. Кросс-модельное ревью (`surgical-reviewer`): `VERDICT: PASS` (нет блокировок `@MainActor`, утечек FD/`mmap`, соблюдены дизайн-система Pearcleaner и лимит 300 строк).
-5. Финальная проверка проекта: `./scripts/build_app.sh`, `codesign --verify --deep --strict dist/MacCommander.app`, `./scripts/package_dmg.sh`.
+5. Финальная проверка проекта: `./scripts/build_app.sh`, `codesign --verify --deep --strict dist/MacComander.app`, `./scripts/package_dmg.sh`.

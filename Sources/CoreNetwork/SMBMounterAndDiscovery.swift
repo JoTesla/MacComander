@@ -125,7 +125,7 @@ public struct NetFSSMBMounter: SMBMounting, Sendable {
         let passCF: CFString? = (!profile.useAnonymous && !(password ?? "").isEmpty) ? (password! as CFString) : nil
 
         let box = NetFSMountCoordinatorBox()
-        let queue = DispatchQueue(label: "com.maccommander.netfs.mount", qos: .userInitiated)
+        let queue = DispatchQueue(label: "com.maccomander.netfs.mount", qos: .userInitiated)
 
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in

@@ -73,7 +73,7 @@ public enum VFSLocation: Hashable, Codable, Sendable {
     }
 }
 
-/// Элемент списка файлов в панели MacCommander.
+/// Элемент списка файлов в панели MacComander.
 public struct FileItem: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String

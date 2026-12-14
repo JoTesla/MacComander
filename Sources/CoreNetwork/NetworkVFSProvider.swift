@@ -155,7 +155,8 @@ public struct NetworkVFSProvider: VFSProvider, Sendable {
     private let profilesStore: ConnectionProfilesStore
     private let credentialsStore: any CredentialsStore
     private let transport: any RemoteTransport
-    private static let keychainService = "com.maccommander.remote"
+    private static let keychainService = "com.maccomander.remote"
+    private static let legacyKeychainService = "com.maccommander.remote"
 
     public init(
         profilesStore: ConnectionProfilesStore = ConnectionProfilesStore(),
@@ -279,9 +280,13 @@ public struct NetworkVFSProvider: VFSProvider, Sendable {
         guard let profile = profiles.first(where: { $0.id == id }) else {
             throw VFSError.notFound("Профиль подключения \(id.uuidString)")
         }
-        let password = profile.useAnonymous
-            ? nil
-            : try credentialsStore.readPassword(forAccount: profile.username, service: "\(Self.keychainService).\(id.uuidString)")
+        let password: String?
+        if profile.useAnonymous {
+            password = nil
+        } else {
+            password = try credentialsStore.readPassword(forAccount: profile.username, service: "\(Self.keychainService).\(id.uuidString)")
+                ?? (try credentialsStore.readPassword(forAccount: profile.username, service: "\(Self.legacyKeychainService).\(id.uuidString)"))
+        }
         return (profile, password)
     }
 }

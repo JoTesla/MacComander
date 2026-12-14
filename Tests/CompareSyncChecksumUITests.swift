@@ -2,13 +2,13 @@ import CoreModels
 import CoreOperations
 import Foundation
 import Testing
-@testable import MacCommanderUI
+@testable import MacComanderUI
 
 @Suite("CompareSyncChecksumUI Tests")
 struct CompareSyncChecksumUITests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderCSCUI-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderCSCUI-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

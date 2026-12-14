@@ -7,7 +7,7 @@ import Testing
 struct ViewerEngineTests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderViewer-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderViewer-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -145,7 +145,7 @@ struct ViewerEngineTests {
         let highlighter = SyntaxHighlighter()
         let samples: [(SyntaxLanguage, String)] = [
             (.json, #"{"key": 42, "ok": true}"#),
-            (.yaml, "name: maccommander # comment\nport: 22"),
+            (.yaml, "name: maccomander # comment\nport: 22"),
             (.swift, "struct Demo { let x = 1 // note\n}"),
             (.python, "def run(): return True # ok"),
             (.xml, "<root><!-- c --><item name=\"a\"/></root>"),

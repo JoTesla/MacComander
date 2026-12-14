@@ -10,7 +10,7 @@ private final class MaskDialogState: ObservableObject {
     @Published var pattern = "*"
 }
 
-/// Корневое представление рабочего пространства MacCommander в стиле Pearcleaner.
+/// Корневое представление рабочего пространства MacComander в стиле Pearcleaner.
 public struct WorkspaceRootView: View {
     @Binding private var interfaceScale: InterfaceScale
     @ObservedObject private var workspace: WorkspaceViewModel

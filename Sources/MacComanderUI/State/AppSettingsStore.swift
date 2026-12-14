@@ -71,10 +71,12 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
     }
 }
 
-/// Централизованное хранилище настроек MacCommander (вкладки, хоткеи, цветовые темы).
+/// Централизованное хранилище настроек MacComander (вкладки, хоткеи, цветовые темы).
 @MainActor
 public final class AppSettingsStore: ObservableObject {
-    public static let defaultStorageKey = "com.maccommander.settings.v1"
+    public static let defaultStorageKey = "com.maccomander.settings.v1"
+    private static let legacyStorageKey = "com.maccommander.settings.v1"
+    private static let legacyBundleSuite = "com.maccommander.app"
 
     private struct PersistedPayload: Codable {
         var showTabCloseButtons: Bool
@@ -231,7 +233,15 @@ public final class AppSettingsStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = defaults.data(forKey: storageKey),
+        let legacyData: Data? = if storageKey == Self.defaultStorageKey {
+            defaults.data(forKey: Self.legacyStorageKey)
+                ?? (defaults === UserDefaults.standard
+                    ? UserDefaults(suiteName: Self.legacyBundleSuite)?.data(forKey: Self.legacyStorageKey)
+                    : nil)
+        } else {
+            nil
+        }
+        guard let data = defaults.data(forKey: storageKey) ?? legacyData,
               let payload = try? JSONDecoder().decode(PersistedPayload.self, from: data) else { return }
         showTabCloseButtons = payload.showTabCloseButtons
         closeTabOnMiddleClick = payload.closeTabOnMiddleClick

@@ -7,7 +7,7 @@ private final class ShortcutRecordingState: ObservableObject {
     @Published var recordingAction: ShortcutAction?
 }
 
-/// Окно настроек MacCommander (`Cmd+,`): Вкладки, Горячие клавиши и Цветовые схемы.
+/// Окно настроек MacComander (`Cmd+,`): Вкладки, Горячие клавиши и Цветовые схемы.
 public struct SettingsWindowView: View {
     @ObservedObject private var settings: AppSettingsStore
     @StateObject private var recorder = ShortcutRecordingState()

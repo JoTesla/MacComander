@@ -2,7 +2,7 @@ import CoreModels
 import Foundation
 import os
 
-/// Поддерживаемые форматы архивов MacCommander.
+/// Поддерживаемые форматы архивов MacComander.
 public enum ArchiveFormat: String, CaseIterable, Codable, Sendable {
     case zip
     case tar

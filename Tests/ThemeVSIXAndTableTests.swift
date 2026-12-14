@@ -1,7 +1,7 @@
 import AppKit
 @testable import CoreModels
 import Foundation
-@testable import MacCommanderUI
+@testable import MacComanderUI
 import Testing
 
 @Suite("Theme VSIX Security and Table Truncation Tests")

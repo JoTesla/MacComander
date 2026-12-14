@@ -6,7 +6,7 @@ import Testing
 struct CompareSyncChecksumTests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderCSC-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderCSC-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

@@ -45,7 +45,7 @@ private final class MockRemoteTransport: RemoteTransport, Sendable {
 struct VFSArchivesNetworkTests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderVFS-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderVFS-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -234,7 +234,7 @@ struct VFSArchivesNetworkTests {
         let credsStore = InMemoryCredentialsStore()
         let profile = RemoteConnectionProfile(name: "Dev", protocolType: .sftp, host: "dev.local", username: "user")
         try profilesStore.upsert(profile)
-        try credsStore.savePassword("pass", forAccount: "user", service: "com.maccommander.remote.\(profile.id.uuidString)")
+        try credsStore.savePassword("pass", forAccount: "user", service: "com.maccomander.remote.\(profile.id.uuidString)")
 
         let provider = NetworkVFSProvider(
             profilesStore: profilesStore,

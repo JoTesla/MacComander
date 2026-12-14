@@ -1,6 +1,6 @@
 import AppKit
 import CoreModels
-import MacCommanderUI
+import MacComanderUI
 import SwiftUI
 
 /// Делегат приложения для настройки прозрачного главного окна и активации процесса.
@@ -19,7 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func configureMainWindow() {
         guard let window = NSApp.windows.first(where: {
-            $0.identifier == NSUserInterfaceItemIdentifier("MacCommanderMainWindow")
+            $0.identifier == NSUserInterfaceItemIdentifier("MacComanderMainWindow")
         }) else {
             return
         }
@@ -31,9 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Точка входа приложения MacCommander.
+/// Точка входа приложения MacComander.
 @main
-struct MacCommanderApp: App {
+struct MacComanderApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @AppStorage("interfaceScale") private var storedScale: String = InterfaceScale.standard.rawValue
     @StateObject private var settings: AppSettingsStore
@@ -41,9 +41,19 @@ struct MacCommanderApp: App {
     @StateObject private var tools = ToolsCoordinator()
 
     init() {
+        Self.migrateLegacyInterfaceScaleIfNeeded()
         let store = AppSettingsStore()
         _settings = StateObject(wrappedValue: store)
         _workspace = StateObject(wrappedValue: WorkspaceViewModel(restoreTabsOnLaunch: store.restoreTabsOnLaunch))
+    }
+
+    private static func migrateLegacyInterfaceScaleIfNeeded() {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: "interfaceScale") == nil,
+              let legacy = UserDefaults(suiteName: "com.maccommander.app")?.string(forKey: "interfaceScale") else {
+            return
+        }
+        defaults.set(legacy, forKey: "interfaceScale")
     }
 
     private var interfaceScaleBinding: Binding<InterfaceScale> {
@@ -54,7 +64,7 @@ struct MacCommanderApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("MacCommander") {
+        WindowGroup("MacComander") {
             WorkspaceRootView(
                 interfaceScale: interfaceScaleBinding,
                 workspace: workspace,
@@ -228,7 +238,7 @@ struct MacCommanderApp: App {
             }
 
             CommandGroup(replacing: .appTermination) {
-                Button("Выход из MacCommander") {
+                Button("Выход из MacComander") {
                     NSApp.terminate(nil)
                 }
                 .keyboardShortcut("q", modifiers: [.command, .option])
@@ -246,7 +256,7 @@ private struct MainWindowMarker: NSViewRepresentable {
         let view = NSView()
         DispatchQueue.main.async {
             guard let window = view.window else { return }
-            window.identifier = NSUserInterfaceItemIdentifier("MacCommanderMainWindow")
+            window.identifier = NSUserInterfaceItemIdentifier("MacComanderMainWindow")
             window.isOpaque = false
             window.backgroundColor = .clear
             window.titlebarAppearsTransparent = true

@@ -1,7 +1,7 @@
-# AGENTS.md — MacCommander
+# AGENTS.md — MacComander
 
 ## Общая информация
-- **Проект:** MacCommander — нативный двухпанельный файловый менеджер для macOS (стиль Pearcleaner + функционал Total Commander).
+- **Проект:** MacComander — нативный двухпанельный файловый менеджер для macOS (стиль Pearcleaner + функционал Total Commander).
 - **Контур Mem0 (`{company}`):** `maccomander` (`maccomander_codebase`, `maccomander_tests`, `maccomander_eval`, `maccomander_agent`).
 - **Целевая платформа и стек:**
   - `macOS 15.0+` (Apple Silicon / Intel), Swift `6.4+`, `swift-tools-version: 6.0`.
@@ -15,8 +15,8 @@
 4. `CoreArchives` — VFS для архивов `.zip`, `.tar`, `.gz`, `.tgz`, `.7z`.
 5. `CoreNetwork` — VFS для SFTP/FTP/SMB и хранение кредов в macOS Keychain.
 6. `ViewerEngine` — движок Lister: `mmap` чтение гигабайтных файлов, декодирование `UTF-8`/`CP1251`/`ASCII`, Hex-дамп, подсветка синтаксиса.
-7. `MacCommanderUI` — UI в стиле Pearcleaner (`NSVisualEffectView`, `HSplitView`, парящие карточки `cornerRadius: 12`), 4 пресета `InterfaceScale`, высокопроизводительный `NSTableView`, `QLPreviewPanel`, встроенный PTY-терминал, диалоги и листы операций.
-8. `MacCommanderApp` — точка входа `@main`, меню, глобальные хоткеи, управление прозрачным окном.
+7. `MacComanderUI` — UI в стиле Pearcleaner (`NSVisualEffectView`, `HSplitView`, парящие карточки `cornerRadius: 12`), 4 пресета `InterfaceScale`, высокопроизводительный `NSTableView`, `QLPreviewPanel`, встроенный PTY-терминал, диалоги и листы операций.
+8. `MacComanderApp` — точка входа `@main`, меню, глобальные хоткеи, управление прозрачным окном.
 9. `Tests` — юнит-тесты исключительно на `Swift Testing` (`import Testing`, `@Suite`, `@Test`, `#expect`, `#require`).
 
 ## Строгие инженерные инварианты
@@ -42,6 +42,6 @@
 - **Процедура выпуска релиза агентом:**
   1. Убедиться, что рабочее дерево чистое, `swift test`, `./scripts/build_app.sh` и `./scripts/package_dmg.sh` проходят без ошибок, а `develop` и `main` синхронизированы с `origin`.
   2. Вычислить следующую версию по `git tag --list 'v*' --sort=-v:refname | head -n 1` (первый релиз — `v1.0.0`).
-  3. Создать аннотированный тег `git tag -a vX.Y.Z -m "Релиз MacCommander vX.Y.Z: <краткое описание на русском>"` (без эмодзи и без `Co-authored-by`) и отправить `git push origin vX.Y.Z` — это автоматически запустит `.github/workflows/ci.yml` для сборки и публикации `MacCommander.dmg` в GitHub Releases.
-- Сборка приложения: `./scripts/build_app.sh` -> валидация `codesign --verify --deep --strict dist/MacCommander.app`.
-- Сборка DMG: `./scripts/package_dmg.sh` -> `dist/MacCommander.dmg`.
+  3. Создать аннотированный тег `git tag -a vX.Y.Z -m "Релиз MacComander vX.Y.Z: <краткое описание на русском>"` (без эмодзи и без `Co-authored-by`) и отправить `git push origin vX.Y.Z` — это автоматически запустит `.github/workflows/ci.yml` для сборки и публикации `MacComander.dmg` в GitHub Releases.
+- Сборка приложения: `./scripts/build_app.sh` -> валидация `codesign --verify --deep --strict dist/MacComander.app`.
+- Сборка DMG: `./scripts/package_dmg.sh` -> `dist/MacComander.dmg`.

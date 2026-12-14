@@ -60,7 +60,7 @@ public final class LocalNetworkDiscovery: ObservableObject {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 box.setContinuation(continuation)
-                let queue = DispatchQueue(label: "com.maccommander.bonjour.resolve", qos: .userInitiated)
+                let queue = DispatchQueue(label: "com.maccomander.bonjour.resolve", qos: .userInitiated)
                 conn.stateUpdateHandler = { state in
                     switch state {
                     case .ready:

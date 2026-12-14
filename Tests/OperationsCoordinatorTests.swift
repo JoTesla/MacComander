@@ -2,13 +2,13 @@ import CoreModels
 import CoreOperations
 import Foundation
 import Testing
-@testable import MacCommanderUI
+@testable import MacComanderUI
 
 @Suite("OperationsCoordinator Tests")
 struct OperationsCoordinatorTests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderCoord-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderCoord-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -50,7 +50,7 @@ struct OperationsCoordinatorTests {
         let root = try makeTempDir()
         defer { try? FileManager.default.removeItem(at: root) }
 
-        let suiteName = "MacCommanderCoordTest.\(UUID().uuidString)"
+        let suiteName = "MacComanderCoordTest.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
@@ -89,7 +89,7 @@ struct OperationsCoordinatorTests {
         let srcFile = srcDir.appendingPathComponent("report.txt")
         try Data("content".utf8).write(to: srcFile)
 
-        let suiteName = "MacCommanderCopyTest.\(UUID().uuidString)"
+        let suiteName = "MacComanderCopyTest.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
@@ -126,7 +126,7 @@ struct OperationsCoordinatorTests {
         try Data("1".utf8).write(to: f1)
         try Data("2".utf8).write(to: f2)
 
-        let suiteName = "MacCommanderDelTest.\(UUID().uuidString)"
+        let suiteName = "MacComanderDelTest.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 

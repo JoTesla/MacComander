@@ -2,7 +2,7 @@ import CoreFileSystem
 import CoreModels
 @testable import CoreNetwork
 import Foundation
-@testable import MacCommanderUI
+@testable import MacComanderUI
 import Network
 import os
 import Testing

@@ -1,13 +1,13 @@
 import CoreModels
 import Foundation
 import Testing
-@testable import MacCommanderUI
+@testable import MacComanderUI
 
 @Suite("SearchAndQuickFilter Tests")
 struct SearchAndQuickFilterTests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderSearchUI-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderSearchUI-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -54,7 +54,7 @@ struct SearchAndQuickFilterTests {
         try Data("b".utf8).write(to: deleteFile)
         try Data("c".utf8).write(to: otherFile)
 
-        let suiteName = "MacCommanderSearchPersist.\(UUID().uuidString)"
+        let suiteName = "MacComanderSearchPersist.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 

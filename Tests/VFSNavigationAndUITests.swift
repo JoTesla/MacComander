@@ -2,7 +2,7 @@ import CoreArchives
 import CoreModels
 import CoreNetwork
 import Foundation
-import MacCommanderUI
+import MacComanderUI
 import os
 import Testing
 
@@ -53,7 +53,7 @@ private final class UIMockRemoteTransport: RemoteTransport, Sendable {
 struct VFSNavigationAndUITests {
     private func makeTempDir() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("MacCommanderVFSUI-\(UUID().uuidString)")
+            .appendingPathComponent("MacComanderVFSUI-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -141,7 +141,7 @@ struct VFSNavigationAndUITests {
         try await archiver.copyIn(localSourceURL: srcDir.appendingPathComponent("top.txt"), to: .archive(archiveURL: zipURL, innerPath: ""))
         try await archiver.copyIn(localSourceURL: subDir, to: .archive(archiveURL: zipURL, innerPath: ""))
 
-        let suiteName = "MacCommanderVFSNav.\(UUID().uuidString)"
+        let suiteName = "MacComanderVFSNav.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 

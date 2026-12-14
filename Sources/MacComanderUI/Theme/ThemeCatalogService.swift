@@ -13,7 +13,7 @@ public struct URLSessionThemeFetcher: ThemeNetworkFetching {
 
     public func fetchData(from url: URL) async throws -> Data {
         var request = URLRequest(url: url, timeoutInterval: 20)
-        request.setValue("MacCommander/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("MacComander/1.0", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw ThemeCatalogError.httpError((response as? HTTPURLResponse)?.statusCode ?? -1)

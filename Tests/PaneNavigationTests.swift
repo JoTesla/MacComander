@@ -3,14 +3,14 @@ import CoreModels
 import Foundation
 import SwiftUI
 import Testing
-@testable import MacCommanderUI
+@testable import MacComanderUI
 
 @Suite("PaneNavigation Tests")
 struct PaneNavigationTests {
     @Test("PaneTabState поддерживает историю путей и блокировку Locked Tabs")
     func tabStateHistoryAndLock() {
         let root = URL(fileURLWithPath: "/Users/demo/Projects")
-        let sub = root.appendingPathComponent("MacCommander")
+        let sub = root.appendingPathComponent("MacComander")
         let deep = sub.appendingPathComponent("Sources")
         let outside = URL(fileURLWithPath: "/Users/demo")
 
@@ -33,7 +33,7 @@ struct PaneNavigationTests {
         #expect(wentForward)
         #expect(tab.currentURL.path == deep.path)
 
-        // Закрепляем вкладку на /Users/demo/Projects/MacCommander
+        // Закрепляем вкладку на /Users/demo/Projects/MacComander
         let wentBackToSub = tab.goBack()
         #expect(wentBackToSub)
         tab.toggleLock()
@@ -59,7 +59,7 @@ struct PaneNavigationTests {
 
     @Test("Сохранение и восстановление сессии вкладок и Locked Tabs в UserDefaults")
     func sessionPersistenceRoundTrip() throws {
-        let suiteName = "MacCommanderSessionTests.\(UUID().uuidString)"
+        let suiteName = "MacComanderSessionTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
@@ -117,7 +117,7 @@ struct PaneNavigationTests {
     @Test("WorkspaceViewModel: Tab, Cmd+E уравнивание и Cmd+. скрытые файлы")
     @MainActor
     func workspaceCommands() throws {
-        let suiteName = "MacCommanderWorkspaceTests.\(UUID().uuidString)"
+        let suiteName = "MacComanderWorkspaceTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
@@ -147,7 +147,7 @@ struct PaneNavigationTests {
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("MacCommanderTabFocus.\(UUID().uuidString)")
+        let root = fm.temporaryDirectory.appendingPathComponent("MacComanderTabFocus.\(UUID().uuidString)")
         let leftDir = root.appendingPathComponent("left")
         let rightDir = root.appendingPathComponent("right")
         try fm.createDirectory(at: leftDir, withIntermediateDirectories: true)
@@ -161,7 +161,7 @@ struct PaneNavigationTests {
             try fm.createDirectory(at: rightDir.appendingPathComponent(name), withIntermediateDirectories: true)
         }
 
-        let suiteName = "MacCommanderTabFocusTests.\(UUID().uuidString)"
+        let suiteName = "MacComanderTabFocusTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
