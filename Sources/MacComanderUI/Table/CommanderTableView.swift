@@ -53,8 +53,14 @@ final class FileIconCache {
 
 /// Кастомный `NSTableView` с двухпанельными горячими клавишами.
 final class CommanderTableView: NSTableView {
+    var rightClickMode: RightClickMode = .contextMenu
     var onSwitchPanel: (() -> Void)?
     var onToggleSelectAndMoveDown: (() -> Void)?
+    var onShiftSelectToRow: ((Int) -> Void)?
+    var onCmdClickRow: ((Int) -> Void)?
+    var onClearShiftAnchor: (() -> Void)?
+    var onRightClickSelectRow: ((Int, Bool?) -> Bool?)?
+    var contextMenuProvider: ((Int?) -> NSMenu?)?
     var onOpenSelectedRow: (() -> Void)?
     var onGoUp: (() -> Void)?
     var onSelectAll: (() -> Void)?
@@ -166,90 +172,19 @@ final class CommanderTableView: NSTableView {
         return result
     }
 
+    override func mouseDown(with event: NSEvent) {
+        if !handleMouseDown(event) { super.mouseDown(with: event) }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        handleContextMenu(for: event)
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        if !handleRightMouseDown(event) { super.rightMouseDown(with: event) }
+    }
+
     override func keyDown(with event: NSEvent) {
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-
-        if flags.contains(.command), let chars = event.charactersIgnoringModifiers?.lowercased() {
-            if chars == "a" {
-                onSelectAll?()
-                return
-            }
-            if chars == "." {
-                onToggleHidden?()
-                return
-            }
-            if chars == "s" {
-                onOpenQuickFilter?()
-                return
-            }
-            if chars == "y" {
-                onOpenQuickLook?()
-                return
-            }
-        }
-
-        switch event.keyCode {
-        case 53: // Esc
-            onClearQuickFilter?()
-        case 99: // F3
-            onOpenLister?()
-        case 48: // Tab / Shift+Tab
-            if event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
-                onSwitchPanel?()
-            } else {
-                super.keyDown(with: event)
-            }
-        case 49: // Space / Shift+Space
-            if flags.contains(.shift) {
-                onOpenQuickLook?()
-            } else {
-                onToggleSelectAndMoveDown?()
-            }
-        case 114: // Insert
-            onToggleSelectAndMoveDown?()
-        case 36, 76: // Return / Enter
-            onOpenSelectedRow?()
-        case 51: // Backspace
-            if flags.contains(.command) {
-                onDelete?(false)
-            } else {
-                onGoUp?()
-            }
-        case 117: // Forward Delete
-            onDelete?(flags.contains(.shift))
-        case 96: // F5
-            onCopy?()
-        case 97: // F6
-            if flags.contains(.shift) {
-                onStartInlineRename?()
-            } else {
-                onMove?()
-            }
-        case 98: // F7
-            onCreateDirectory?()
-        case 100: // F8
-            onDelete?(flags.contains(.shift))
-        case 69: // NumPad +
-            onRequestMaskSelect?(true)
-        case 78: // NumPad -
-            onRequestMaskSelect?(false)
-        case 67: // NumPad *
-            onInvertSelection?()
-        default:
-            if event.characters == "+" {
-                onRequestMaskSelect?(true)
-            } else if event.characters == "-" {
-                onRequestMaskSelect?(false)
-            } else if event.characters == "*" {
-                onInvertSelection?()
-            } else if !flags.contains(.command), !flags.contains(.control), !flags.contains(.option),
-                      let chars = event.characters, chars.count == 1,
-                      let scalar = chars.unicodeScalars.first,
-                      CharacterSet.alphanumerics.contains(scalar) || chars == "." || chars == "_" {
-                onQuickFilterCharacter?(chars)
-            } else {
-                super.keyDown(with: event)
-            }
-        }
+        if !handleTableKeyDown(event) { super.keyDown(with: event) }
     }
 }

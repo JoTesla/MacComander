@@ -9,6 +9,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
     let isActivePanel: Bool
     let focusToken: UInt64
     let theme: AppColorTheme
+    let rightClickMode: RightClickMode
     let onSwitchPanel: () -> Void
     let onActivatePanel: () -> Void
     let onToggleHidden: () -> Void
@@ -20,35 +21,30 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
     let onRenameItem: (FileItem, String) -> Bool
     let onDropURLs: ([URL], URL, Bool) -> Void
     let onOpenLister: () -> Void
+    let onEditFile: () -> Void
     let onOpenQuickLook: () -> Void
     let onCursorChanged: (FileItem?) -> Void
 
     public init(
-        pane: FilePaneViewModel,
-        scale: InterfaceScale,
-        isActivePanel: Bool,
-        focusToken: UInt64,
-        theme: AppColorTheme = .macComanderAdaptive,
-        onSwitchPanel: @escaping () -> Void,
-        onActivatePanel: @escaping () -> Void,
-        onToggleHidden: @escaping () -> Void,
-        onRequestMaskDialog: @escaping (Bool) -> Void,
-        onCopy: @escaping () -> Void = {},
-        onMove: @escaping () -> Void = {},
-        onCreateDirectory: @escaping () -> Void = {},
-        onDelete: @escaping (Bool) -> Void = { _ in },
+        pane: FilePaneViewModel, scale: InterfaceScale, isActivePanel: Bool, focusToken: UInt64,
+        theme: AppColorTheme = .macComanderAdaptive, rightClickMode: RightClickMode = .contextMenu,
+        onSwitchPanel: @escaping () -> Void, onActivatePanel: @escaping () -> Void,
+        onToggleHidden: @escaping () -> Void, onRequestMaskDialog: @escaping (Bool) -> Void,
+        onCopy: @escaping () -> Void = {}, onMove: @escaping () -> Void = {},
+        onCreateDirectory: @escaping () -> Void = {}, onDelete: @escaping (Bool) -> Void = { _ in },
         onRenameItem: @escaping (FileItem, String) -> Bool = { _, _ in false },
         onDropURLs: @escaping ([URL], URL, Bool) -> Void = { _, _, _ in },
-        onOpenLister: @escaping () -> Void = {},
-        onOpenQuickLook: @escaping () -> Void = {},
-        onCursorChanged: @escaping (FileItem?) -> Void = { _ in }
+        onOpenLister: @escaping () -> Void = {}, onEditFile: @escaping () -> Void = {},
+        onOpenQuickLook: @escaping () -> Void = {}, onCursorChanged: @escaping (FileItem?) -> Void = { _ in }
     ) {
-        self.pane = pane; self.scale = scale; self.isActivePanel = isActivePanel; self.focusToken = focusToken; self.theme = theme
+        self.pane = pane; self.scale = scale; self.isActivePanel = isActivePanel; self.focusToken = focusToken
+        self.theme = theme; self.rightClickMode = rightClickMode
         self.onSwitchPanel = onSwitchPanel; self.onActivatePanel = onActivatePanel
         self.onToggleHidden = onToggleHidden; self.onRequestMaskDialog = onRequestMaskDialog
         self.onCopy = onCopy; self.onMove = onMove; self.onCreateDirectory = onCreateDirectory
         self.onDelete = onDelete; self.onRenameItem = onRenameItem; self.onDropURLs = onDropURLs
-        self.onOpenLister = onOpenLister; self.onOpenQuickLook = onOpenQuickLook; self.onCursorChanged = onCursorChanged
+        self.onOpenLister = onOpenLister; self.onEditFile = onEditFile
+        self.onOpenQuickLook = onOpenQuickLook; self.onCursorChanged = onCursorChanged
     }
 
     public func makeCoordinator() -> Coordinator {
@@ -92,6 +88,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         if tableView.rowHeight != scale.rowHeight {
             tableView.rowHeight = scale.rowHeight
         }
+        tableView.rightClickMode = rightClickMode
         if !context.coordinator.isEditingName {
             let signature = Coordinator.RenderSignature(
                 itemIDs: pane.visibleItems.map(\.id),
@@ -141,42 +138,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             self.parent = parent
         }
 
-        func bindTableActions(to tableView: CommanderTableView) {
-            tableView.onSwitchPanel = { [weak self] in self?.parent.onSwitchPanel() }
-            tableView.onFocusChanged = { [weak self] in self?.parent.onActivatePanel() }
-            tableView.onToggleHidden = { [weak self] in self?.parent.onToggleHidden() }
-            tableView.onSelectAll = { [weak self] in self?.parent.pane.selectAll() }
-            tableView.onInvertSelection = { [weak self] in self?.parent.pane.invertSelection() }
-            tableView.onGoUp = { [weak self] in self?.parent.pane.goUp() }
-            tableView.onRequestMaskSelect = { [weak self] isSelect in self?.parent.onRequestMaskDialog(isSelect) }
-            tableView.onCopy = { [weak self] in self?.parent.onCopy() }
-            tableView.onMove = { [weak self] in self?.parent.onMove() }
-            tableView.onCreateDirectory = { [weak self] in self?.parent.onCreateDirectory() }
-            tableView.onDelete = { [weak self] permanent in self?.parent.onDelete(permanent) }
-            tableView.onStartInlineRename = { [weak self] in self?.beginInlineRename() }
-            tableView.onOpenSelectedRow = { [weak self] in self?.openCurrentRow() }
-            tableView.onQuickFilterCharacter = { [weak self] ch in self?.parent.pane.appendQuickFilterCharacter(ch) }
-            tableView.onOpenQuickFilter = { [weak self] in self?.parent.pane.openQuickFilter() }
-            tableView.onClearQuickFilter = { [weak self] in self?.parent.pane.clearQuickFilter() }
-            tableView.onOpenLister = { [weak self] in self?.parent.onOpenLister() }
-            tableView.onOpenQuickLook = { [weak self] in self?.parent.onOpenQuickLook() }
-            tableView.onToggleSelectAndMoveDown = { [weak self] in
-                guard let self, let tv = self.tableView, self.parent.pane.visibleItems.indices.contains(tv.selectedRow) else { return }
-                let row = tv.selectedRow
-                let item = self.parent.pane.visibleItems[row]
-                self.parent.pane.toggleSelection(for: item)
-                if item.isDirectory && !item.isParentEntry {
-                    self.parent.pane.calculateSizeForItem(item)
-                }
-                let nextRow = min(row + 1, self.parent.pane.visibleItems.count - 1)
-                if nextRow != row {
-                    tv.selectRowIndexes(IndexSet(integer: nextRow), byExtendingSelection: false)
-                    tv.scrollRowToVisible(nextRow)
-                }
-            }
-        }
-
-        private func beginInlineRename() {
+        func beginInlineRename() {
             guard let tv = tableView, tv.selectedRow >= 0, parent.pane.visibleItems.indices.contains(tv.selectedRow) else { return }
             let item = parent.pane.visibleItems[tv.selectedRow]
             guard !item.isParentEntry,
@@ -231,7 +193,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
 
         @objc func handleDoubleClick() { openCurrentRow() }
 
-        private func openCurrentRow() {
+        func openCurrentRow() {
             guard let row = tableView?.selectedRow, parent.pane.visibleItems.indices.contains(row) else { return }
             parent.pane.openItem(parent.pane.visibleItems[row])
         }
@@ -279,16 +241,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         public func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
             guard let tableColumn, parent.pane.visibleItems.indices.contains(row) else { return nil }
             let item = parent.pane.visibleItems[row]
-            return FileTableCellFactory.makeOrConfigureCell(
-                tableView: tableView,
-                owner: self,
-                tableColumn: tableColumn,
-                item: item,
-                isSelected: parent.pane.selectedIDs.contains(item.id),
-                scale: parent.scale,
-                quickFilterText: parent.pane.quickFilterText,
-                theme: parent.theme
-            )
+            return FileTableCellFactory.makeOrConfigureCell(tableView: tableView, owner: self, tableColumn: tableColumn, item: item, isSelected: parent.pane.selectedIDs.contains(item.id), scale: parent.scale, quickFilterText: parent.pane.quickFilterText, theme: parent.theme)
         }
     }
 }

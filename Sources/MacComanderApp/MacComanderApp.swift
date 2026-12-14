@@ -79,8 +79,6 @@ struct MacComanderApp: App {
             CommandMenu("Вкладки") {
                 Button("Новая вкладка") { workspace.activePane.addTab(viewMode: settings.defaultPaneViewMode) }
                     .keyboardShortcut(settings.newTabShortcut.swiftUIKeyEquivalent, modifiers: settings.newTabShortcut.swiftUIModifiers)
-                Button("Сохранить состояние всех вкладок") { workspace.saveAllTabsSession() }
-                    .keyboardShortcut(settings.saveTabsSessionShortcut.swiftUIKeyEquivalent, modifiers: settings.saveTabsSessionShortcut.swiftUIModifiers)
                 Button("Дублировать вкладку") {
                     let pane = workspace.activePane
                     pane.duplicateTab(at: pane.activeTabIndex)

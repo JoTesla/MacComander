@@ -5,15 +5,18 @@ import Foundation
 /// Управление вкладками, выделением и сортировкой для `FilePaneViewModel`.
 extension FilePaneViewModel {
     public func selectAll() {
+        clearShiftSelectionAnchor()
         selectedIDs = Set(visibleItems.filter { !$0.isParentEntry }.map(\.id))
     }
 
     public func invertSelection() {
+        clearShiftSelectionAnchor()
         let selectable = Set(visibleItems.filter { !$0.isParentEntry }.map(\.id))
         selectedIDs = selectable.symmetricDifference(selectedIDs)
     }
 
     public func selectByMask(_ pattern: String) {
+        clearShiftSelectionAnchor()
         let matcher = WildcardMaskMatcher(pattern: pattern)
         for item in visibleItems where !item.isParentEntry && matcher.matches(item.name) {
             selectedIDs.insert(item.id)
@@ -21,6 +24,7 @@ extension FilePaneViewModel {
     }
 
     public func deselectByMask(_ pattern: String) {
+        clearShiftSelectionAnchor()
         let matcher = WildcardMaskMatcher(pattern: pattern)
         for item in visibleItems where !item.isParentEntry && matcher.matches(item.name) {
             selectedIDs.remove(item.id)
@@ -29,11 +33,56 @@ extension FilePaneViewModel {
 
     public func toggleSelection(for item: FileItem) {
         guard !item.isParentEntry else { return }
+        clearShiftSelectionAnchor()
         if selectedIDs.contains(item.id) {
             selectedIDs.remove(item.id)
         } else {
             selectedIDs.insert(item.id)
         }
+    }
+
+    public func clearShiftSelectionAnchor() {
+        shiftSelectionAnchorID = nil
+        shiftSelectionBaseIDs = []
+    }
+
+    public func setSelected(_ isSelected: Bool, for item: FileItem) {
+        guard !item.isParentEntry else { return }
+        if isSelected {
+            selectedIDs.insert(item.id)
+        } else {
+            selectedIDs.remove(item.id)
+        }
+    }
+
+    /// Переключает или принудительно задаёт выделение элемента по индексу (для правой кнопки мыши и Cmd+клик).
+    @discardableResult
+    public func toggleSelection(at index: Int, forcedState: Bool? = nil) -> Bool? {
+        guard visibleItems.indices.contains(index) else { return nil }
+        let item = visibleItems[index]
+        guard !item.isParentEntry else { return nil }
+        let nextState = forcedState ?? !selectedIDs.contains(item.id)
+        setSelected(nextState, for: item)
+        cursorID = item.id
+        clearShiftSelectionAnchor()
+        return nextState
+    }
+
+    /// Расширяет или сужает диапазонное выделение от якоря до целевого индекса (`Shift+стрелки` / `Shift+клик`).
+    public func extendShiftSelection(to targetIndex: Int) {
+        guard visibleItems.indices.contains(targetIndex) else { return }
+        if shiftSelectionAnchorID == nil {
+            shiftSelectionAnchorID = cursorID ?? visibleItems[targetIndex].id
+            shiftSelectionBaseIDs = selectedIDs
+        }
+        let anchorIndex = shiftSelectionAnchorID.flatMap { anchorID in
+            visibleItems.firstIndex(where: { $0.id == anchorID })
+        } ?? targetIndex
+        let lower = min(anchorIndex, targetIndex)
+        let upper = max(anchorIndex, targetIndex)
+        let rangeIDs = Set(visibleItems[lower...upper].filter { !$0.isParentEntry }.map(\.id))
+        selectedIDs = shiftSelectionBaseIDs.union(rangeIDs)
+        cursorID = visibleItems[targetIndex].id
     }
     public func selectTab(at index: Int) {
         guard tabs.indices.contains(index) else { return }

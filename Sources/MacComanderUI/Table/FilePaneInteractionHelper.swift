@@ -1,0 +1,169 @@
+import AppKit
+import CoreModels
+
+/// Набор действий файловой панели для контекстного меню и клавиатурных команд.
+public struct FilePaneActionCallbacks {
+    public let onOpenLister: () -> Void
+    public let onEditFile: () -> Void
+    public let onOpenQuickLook: () -> Void
+    public let onCopy: () -> Void
+    public let onMove: () -> Void
+    public let onCreateDirectory: () -> Void
+    public let onDelete: (Bool) -> Void
+    public let onStartInlineRename: (() -> Void)?
+
+    public init(
+        onOpenLister: @escaping () -> Void,
+        onEditFile: @escaping () -> Void,
+        onOpenQuickLook: @escaping () -> Void,
+        onCopy: @escaping () -> Void,
+        onMove: @escaping () -> Void,
+        onCreateDirectory: @escaping () -> Void,
+        onDelete: @escaping (Bool) -> Void,
+        onStartInlineRename: (() -> Void)? = nil
+    ) {
+        self.onOpenLister = onOpenLister
+        self.onEditFile = onEditFile
+        self.onOpenQuickLook = onOpenQuickLook
+        self.onCopy = onCopy
+        self.onMove = onMove
+        self.onCreateDirectory = onCreateDirectory
+        self.onDelete = onDelete
+        self.onStartInlineRename = onStartInlineRename
+    }
+}
+
+@MainActor
+private final class FileContextMenuItem: NSMenuItem {
+    private let handler: () -> Void
+
+    init(title: String, keyEquivalent: String = "", handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init(title: title, action: #selector(handleSelection), keyEquivalent: keyEquivalent)
+        self.target = self
+    }
+
+    convenience init(title: String, actionBlock: @escaping () -> Void) {
+        self.init(title: title, keyEquivalent: "", handler: actionBlock)
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func handleSelection() {
+        handler()
+    }
+}
+
+/// Строитель контекстного меню файлов и папок в панелях MacComander.
+@MainActor
+public enum FileContextMenuBuilder {
+    public static func makeMenu(
+        pane: FilePaneViewModel,
+        targetRow: Int?,
+        callbacks: FilePaneActionCallbacks
+    ) -> NSMenu {
+        let menu = NSMenu()
+        if let row = targetRow,
+           pane.visibleItems.indices.contains(row),
+           !pane.visibleItems[row].isParentEntry {
+            let item = pane.visibleItems[row]
+            menu.addItem(FileContextMenuItem(title: "Открыть") { pane.openItem(item) })
+            if !item.isDirectory {
+                menu.addItem(FileContextMenuItem(title: "Просмотр (F3)", actionBlock: callbacks.onOpenLister))
+                if case .local = item.location {
+                    menu.addItem(FileContextMenuItem(title: "Правка (F4)", actionBlock: callbacks.onEditFile))
+                }
+            }
+            menu.addItem(FileContextMenuItem(title: "Быстрый просмотр (Quick Look)", actionBlock: callbacks.onOpenQuickLook))
+            menu.addItem(.separator())
+            menu.addItem(FileContextMenuItem(title: "Копировать (F5)", actionBlock: callbacks.onCopy))
+            menu.addItem(FileContextMenuItem(title: "Переместить (F6)", actionBlock: callbacks.onMove))
+            if let rename = callbacks.onStartInlineRename {
+                menu.addItem(FileContextMenuItem(title: "Переименовать (Shift+F6)", actionBlock: rename))
+            }
+            menu.addItem(FileContextMenuItem(title: "Удалить в корзину (F8)") { callbacks.onDelete(false) })
+            menu.addItem(.separator())
+            let isSelected = pane.selectedIDs.contains(item.id)
+            menu.addItem(FileContextMenuItem(title: isSelected ? "Снять выделение" : "Выделить") {
+                pane.toggleSelection(for: item)
+            })
+            if case .local(let url) = item.location {
+                menu.addItem(FileContextMenuItem(title: "Показать в Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                })
+                menu.addItem(FileContextMenuItem(title: "Копировать путь") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(url.path, forType: .string)
+                })
+            }
+        } else {
+            menu.addItem(FileContextMenuItem(title: "Новая папка (F7)", actionBlock: callbacks.onCreateDirectory))
+            menu.addItem(FileContextMenuItem(title: "Выделить всё (Cmd+A)") { pane.selectAll() })
+            menu.addItem(.separator())
+            menu.addItem(FileContextMenuItem(title: "Показать в Finder") {
+                NSWorkspace.shared.activateFileViewerSelecting([pane.currentURL])
+            })
+        }
+        return menu
+    }
+}
+
+/// Обработчик правой кнопки мыши в режиме выделения (короткий клик/протяжка — выделение, удержание — меню).
+@MainActor
+public enum RightClickSelectionTracker {
+    public static func trackSelection(
+        in view: NSView,
+        initialEvent: NSEvent,
+        startIndex: Int,
+        indexAtWindowPoint: (NSPoint) -> Int?,
+        applySelection: (Int, Bool?) -> Bool?,
+        contextMenuForIndex: (Int?) -> NSMenu?
+    ) {
+        guard let window = view.window else { return }
+        guard let paintedState = applySelection(startIndex, nil) else {
+            if let menu = contextMenuForIndex(startIndex) {
+                NSMenu.popUpContextMenu(menu, with: initialEvent, for: view)
+            }
+            return
+        }
+
+        let longPressDeadline = Date().addingTimeInterval(0.40)
+        var lastIndex = startIndex
+        var hasDragged = false
+
+        while true {
+            let untilDate = hasDragged ? Date.distantFuture : longPressDeadline
+            guard let nextEvent = window.nextEvent(
+                matching: [.rightMouseDragged, .rightMouseUp],
+                until: untilDate,
+                inMode: .eventTracking,
+                dequeue: true
+            ) else {
+                _ = applySelection(startIndex, !paintedState)
+                if let menu = contextMenuForIndex(startIndex) {
+                    NSMenu.popUpContextMenu(menu, with: initialEvent, for: view)
+                }
+                return
+            }
+
+            switch nextEvent.type {
+            case .rightMouseDragged:
+                if let currentIndex = indexAtWindowPoint(nextEvent.locationInWindow), currentIndex != lastIndex {
+                    hasDragged = true
+                    let range = lastIndex <= currentIndex ? (lastIndex...currentIndex) : (currentIndex...lastIndex)
+                    for idx in range {
+                        _ = applySelection(idx, paintedState)
+                    }
+                    lastIndex = currentIndex
+                }
+            case .rightMouseUp:
+                return
+            default:
+                break
+            }
+        }
+    }
+}

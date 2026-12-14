@@ -46,7 +46,6 @@ public struct KeyShortcutSpec: Codable, Sendable, Equatable, Hashable {
 /// Действия меню с настраиваемыми горячими клавишами.
 public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiable {
     case newTab
-    case saveTabsSession
     case closeTab
     case duplicateTab
 
@@ -55,7 +54,6 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
     public var title: String {
         switch self {
         case .newTab: return "Новая вкладка"
-        case .saveTabsSession: return "Сохранить состояние всех вкладок"
         case .closeTab: return "Закрыть вкладку"
         case .duplicateTab: return "Дублировать вкладку"
         }
@@ -64,7 +62,6 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
     public var defaultShortcut: KeyShortcutSpec {
         switch self {
         case .newTab: return KeyShortcutSpec(key: "t", command: true)
-        case .saveTabsSession: return KeyShortcutSpec(key: "s", command: true, shift: true)
         case .closeTab: return KeyShortcutSpec(key: "w", command: true)
         case .duplicateTab: return KeyShortcutSpec(key: "d", command: true)
         }
@@ -91,6 +88,7 @@ public final class AppSettingsStore: ObservableObject {
         var activeThemeID: String
         var customThemes: [AppColorTheme]
         var hiddenBuiltinThemeIDs: [String]? = nil
+        var rightClickMode: RightClickMode? = nil
 
         init(
             showTabCloseButtons: Bool,
@@ -104,7 +102,8 @@ public final class AppSettingsStore: ObservableObject {
             shortcuts: [String: KeyShortcutSpec],
             activeThemeID: String,
             customThemes: [AppColorTheme],
-            hiddenBuiltinThemeIDs: [String]? = nil
+            hiddenBuiltinThemeIDs: [String]? = nil,
+            rightClickMode: RightClickMode? = nil
         ) {
             self.showTabCloseButtons = showTabCloseButtons
             self.closeTabOnMiddleClick = closeTabOnMiddleClick
@@ -118,6 +117,7 @@ public final class AppSettingsStore: ObservableObject {
             self.activeThemeID = activeThemeID
             self.customThemes = customThemes
             self.hiddenBuiltinThemeIDs = hiddenBuiltinThemeIDs
+            self.rightClickMode = rightClickMode
         }
 
         init(from decoder: Decoder) throws {
@@ -136,6 +136,7 @@ public final class AppSettingsStore: ObservableObject {
             activeThemeID = try c.decodeIfPresent(String.self, forKey: .activeThemeID) ?? AppColorTheme.macComanderAdaptive.id
             customThemes = try c.decodeIfPresent([AppColorTheme].self, forKey: .customThemes) ?? []
             hiddenBuiltinThemeIDs = try c.decodeIfPresent([String].self, forKey: .hiddenBuiltinThemeIDs)
+            rightClickMode = try c.decodeIfPresent(RightClickMode.self, forKey: .rightClickMode)
         }
     }
 
@@ -163,6 +164,7 @@ public final class AppSettingsStore: ObservableObject {
     @Published public var activeThemeID: String { didSet { if previewTheme != nil { previewTheme = nil }; save() } }
     @Published public var customThemes: [AppColorTheme] { didSet { save() } }
     @Published public var hiddenBuiltinThemeIDs: Set<String> { didSet { save() } }
+    @Published public var rightClickMode: RightClickMode { didSet { save() } }
     @Published public internal(set) var previewTheme: AppColorTheme?
 
     private let defaults: UserDefaults
@@ -170,7 +172,6 @@ public final class AppSettingsStore: ObservableObject {
     private var isBootstrapping = true
 
     public var newTabShortcut: KeyShortcutSpec { shortcut(for: .newTab) }
-    public var saveTabsSessionShortcut: KeyShortcutSpec { shortcut(for: .saveTabsSession) }
     public var closeTabShortcut: KeyShortcutSpec { shortcut(for: .closeTab) }
     public var duplicateTabShortcut: KeyShortcutSpec { shortcut(for: .duplicateTab) }
 
@@ -189,6 +190,7 @@ public final class AppSettingsStore: ObservableObject {
         self.activeThemeID = AppColorTheme.macComanderAdaptive.id
         self.customThemes = []
         self.hiddenBuiltinThemeIDs = []
+        self.rightClickMode = .contextMenu
         load()
         isBootstrapping = false
     }
@@ -242,6 +244,7 @@ public final class AppSettingsStore: ObservableObject {
         }
         customThemes = payload.customThemes
         hiddenBuiltinThemeIDs = Set((payload.hiddenBuiltinThemeIDs ?? []).map(Self.migrateBuiltinThemeID))
+        rightClickMode = payload.rightClickMode ?? .contextMenu
         activeThemeID = Self.migrateBuiltinThemeID(payload.activeThemeID)
     }
 
@@ -273,7 +276,8 @@ public final class AppSettingsStore: ObservableObject {
             shortcuts: rawShortcuts,
             activeThemeID: activeThemeID,
             customThemes: customThemes,
-            hiddenBuiltinThemeIDs: hiddenBuiltinThemeIDs.isEmpty ? nil : Array(hiddenBuiltinThemeIDs).sorted()
+            hiddenBuiltinThemeIDs: hiddenBuiltinThemeIDs.isEmpty ? nil : Array(hiddenBuiltinThemeIDs).sorted(),
+            rightClickMode: rightClickMode
         )
         if let data = try? JSONEncoder().encode(payload) {
             defaults.set(data, forKey: storageKey)

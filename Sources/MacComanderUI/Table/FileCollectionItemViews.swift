@@ -16,7 +16,7 @@ final class FileGridCollectionItem: NSCollectionViewItem {
     private var briefConstraints: [NSLayoutConstraint] = []
     private var iconsConstraints: [NSLayoutConstraint] = []
 
-    var onSingleClick: ((Bool) -> Void)?
+    var onSingleClick: ((Bool, Bool) -> Void)?
     var onDoubleClick: (() -> Void)?
 
     override func loadView() {
@@ -79,7 +79,8 @@ final class FileGridCollectionItem: NSCollectionViewItem {
             _ = win.makeFirstResponder(cv)
         }
         let isCommand = event.modifierFlags.contains(.command)
-        onSingleClick?(isCommand)
+        let isShift = event.modifierFlags.contains(.shift)
+        onSingleClick?(isCommand, isShift)
         if event.clickCount >= 2 {
             onDoubleClick?()
         }

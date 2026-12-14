@@ -8,6 +8,7 @@ struct PaneFilesHostView: View {
     let isActivePanel: Bool
     let focusToken: UInt64
     let theme: AppColorTheme
+    let rightClickMode: RightClickMode
     let iconsViewSize: Int
     let briefColumnWidth: Int
     let onSwitchPanel: () -> Void
@@ -22,6 +23,7 @@ struct PaneFilesHostView: View {
     let onRenameItem: (FileItem, String) -> Bool
     let onDropURLs: ([URL], URL, Bool) -> Void
     let onOpenLister: () -> Void
+    let onEditFile: () -> Void
     let onOpenQuickLook: () -> Void
     let onCursorChanged: (FileItem?) -> Void
 
@@ -33,6 +35,7 @@ struct PaneFilesHostView: View {
                 isActivePanel: isActivePanel,
                 focusToken: focusToken,
                 theme: theme,
+                rightClickMode: rightClickMode,
                 onSwitchPanel: onSwitchPanel,
                 onActivatePanel: onSyncFirstResponder,
                 onToggleHidden: onToggleHidden,
@@ -44,6 +47,7 @@ struct PaneFilesHostView: View {
                 onRenameItem: onRenameItem,
                 onDropURLs: onDropURLs,
                 onOpenLister: onOpenLister,
+                onEditFile: onEditFile,
                 onOpenQuickLook: onOpenQuickLook,
                 onCursorChanged: onCursorChanged
             )
@@ -57,6 +61,7 @@ struct PaneFilesHostView: View {
                 isActivePanel: isActivePanel,
                 focusToken: focusToken,
                 theme: theme,
+                rightClickMode: rightClickMode,
                 onSwitchPanel: onSwitchPanel,
                 onActivatePanel: onActivatePanel,
                 onSyncFirstResponder: onSyncFirstResponder,
@@ -67,6 +72,7 @@ struct PaneFilesHostView: View {
                 onCreateDirectory: onCreateDirectory,
                 onDelete: onDelete,
                 onOpenLister: onOpenLister,
+                onEditFile: onEditFile,
                 onOpenQuickLook: onOpenQuickLook,
                 onCursorChanged: onCursorChanged
             )

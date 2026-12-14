@@ -4,9 +4,14 @@ import CoreModels
 /// AppKit `NSCollectionView` для режимов «Список» (`.brief`) и «Папки» (`.icons`) с 2D-навигацией и хоткеями TC.
 public final class CommanderCollectionView: NSCollectionView {
     var viewMode: PaneViewMode = .icons
+    var rightClickMode: RightClickMode = .contextMenu
     var itemCountProvider: () -> Int = { 0 }
     var currentCursorIndexProvider: () -> Int? = { nil }
     var onMoveCursorIndex: ((Int) -> Void)?
+    var onShiftMoveCursorIndex: ((Int) -> Void)?
+    var onClearShiftAnchor: (() -> Void)?
+    var onRightClickSelectIndex: ((Int, Bool?) -> Bool?)?
+    var contextMenuProvider: ((Int?) -> NSMenu?)?
     var onSwitchPanel: (() -> Void)?
     var onFocusChanged: (() -> Void)?
     var onOpenSelectedRow: (() -> Void)?
@@ -114,6 +119,57 @@ public final class CommanderCollectionView: NSCollectionView {
         return ok
     }
 
+    public override func menu(for event: NSEvent) -> NSMenu? {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if rightClickMode == .selectFiles && !flags.contains(.control) && !flags.contains(.option) {
+            return nil
+        }
+        if window?.firstResponder !== self {
+            _ = window?.makeFirstResponder(self)
+        }
+        onFocusChanged?()
+        let point = convert(event.locationInWindow, from: nil)
+        let idx = indexPathForItem(at: point)?.item
+        if let idx {
+            onMoveCursorIndex?(idx)
+        }
+        return contextMenuProvider?(idx)
+    }
+
+    public override func rightMouseDown(with event: NSEvent) {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if rightClickMode == .contextMenu || flags.contains(.control) || flags.contains(.option) {
+            super.rightMouseDown(with: event)
+            return
+        }
+        if window?.firstResponder !== self {
+            _ = window?.makeFirstResponder(self)
+        }
+        onFocusChanged?()
+        let point = convert(event.locationInWindow, from: nil)
+        guard let startIdx = indexPathForItem(at: point)?.item else {
+            if let menu = contextMenuProvider?(nil) {
+                NSMenu.popUpContextMenu(menu, with: event, for: self)
+            }
+            return
+        }
+        RightClickSelectionTracker.trackSelection(
+            in: self,
+            initialEvent: event,
+            startIndex: startIdx,
+            indexAtWindowPoint: { [weak self] winPoint in
+                guard let self else { return nil }
+                return self.indexPathForItem(at: self.convert(winPoint, from: nil))?.item
+            },
+            applySelection: { [weak self] idx, forced in
+                self?.onRightClickSelectIndex?(idx, forced)
+            },
+            contextMenuForIndex: { [weak self] idx in
+                self?.contextMenuProvider?(idx)
+            }
+        )
+    }
+
     public override func keyDown(with event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         if flags.contains(.command), let chars = event.charactersIgnoringModifiers?.lowercased() {
@@ -136,7 +192,12 @@ public final class CommanderCollectionView: NSCollectionView {
                 lineSpacing: flow.minimumLineSpacing,
                 interitemSpacing: flow.minimumInteritemSpacing
             ) {
-                onMoveCursorIndex?(next)
+                if flags.contains(.shift) {
+                    onShiftMoveCursorIndex?(next)
+                } else {
+                    onClearShiftAnchor?()
+                    onMoveCursorIndex?(next)
+                }
                 scrollToItems(at: [IndexPath(item: next, section: 0)], scrollPosition: [.nearestHorizontalEdge, .nearestVerticalEdge])
             }
             return

@@ -82,6 +82,16 @@ public struct SettingsWindowView: View {
                 Toggle("Закрывать вкладку средней кнопкой мыши", isOn: $settings.closeTabOnMiddleClick)
                 Toggle("Восстанавливать открытые вкладки при запуске", isOn: $settings.restoreTabsOnLaunch)
             }
+            Section("Управление мышью") {
+                Picker("Правая кнопка мыши", selection: $settings.rightClickMode) {
+                    ForEach(RightClickMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                Text("В режиме выделения короткий правый клик и перетаскивание выделяют файлы, а удержание (~0,4 с) или Ctrl+ПКМ открывает контекстное меню.")
+                    .font(.caption)
+                    .foregroundStyle(theme.resolvedSecondaryText)
+            }
             Section("Примечание") {
                 Text("Закреплённые (Locked) и единственная вкладка панели не закрываются средней кнопкой мыши.")
                     .font(.caption)

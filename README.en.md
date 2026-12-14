@@ -15,7 +15,7 @@ We save bytes of data, so we dropped the extra `m`.
 - **Dual floating panes (`HSplitView` + `NSVisualEffectView`)** — native translucency/vibrancy, macOS Light & Dark theme support, and three per-tab view modes: Table (100,000+ rows), Brief list, and Icons.
 - **Adaptive toolbar & 4 scale presets (`S / M / L / XL`)** — Compact, Standard, Large, Extra Large (`Cmd +`, `Cmd -`, `Cmd 0`), progressive volume button collapsing into icons/dropdown menu, and fast tooltips.
 - **Tabs & navigation** — regular and locked tabs, breadcrumbs + `Cmd+L`, navigation history (`Alt+Down`), and persistent tab session restore.
-- **Settings window (`Cmd+,`)** — tab close button visibility (`x`), middle-click tab closing, toolbar button labels toggle, and customizable keyboard shortcuts (`Cmd+T`, `Cmd+Shift+S`, `Cmd+W`, `Cmd+D`).
+- **Settings window (`Cmd+,`)** — tab close button visibility (`x`), middle-click tab closing, right-click behavior (context menu / file selection), toolbar button labels toggle, and customizable keyboard shortcuts (`Cmd+T`, `Cmd+W`, `Cmd+D`).
 - **Color themes & online catalogs** — built-in presets (`MacComander Adaptive`, `MacComander Dark Graphite`, `Solarized Dark`, `One Dark Pro`), **VS Code** (`.json`/`.jsonc`), **JetBrains / IntelliJ IDEA** (`.theme.json`, `.icls`/`.xml`), and **iTerm2-Color-Schemes** import, plus built-in GitHub `iTerm2-Color-Schemes` and Open VSX `.vsix` catalogs.
 - **Background file operations (`F5`–`F8`)** — queued tasks with speed & ETA tracking, 6 conflict resolution modes, inline rename (`Shift+F6`), and Drag-and-Drop.
 - **Search & quick filter** — instant Quick Filter (`Cmd+S`) and advanced search (`Alt+F7`) by wildcard, RegEx, content (`UTF-8`/`Windows-1251`), size, and date with "Feed to listbox".
@@ -67,7 +67,7 @@ git push origin v1.0.1
 | `Tab` | Switch active pane |
 | `Cmd + ,` | Settings (Tabs, Hotkeys, Themes) |
 | `Cmd + T` | New tab (customizable) |
-| `Cmd + Shift + S` | Save tabs session (customizable) |
+| `Shift + ↑/↓` / `Right Click` | Range selection / select files or context menu (configurable) |
 | `Cmd + 1` / `Cmd + 2` | Left / Right pane |
 | `Cmd + +` / `Cmd + -` / `Cmd + 0` | Zoom In / Zoom Out / Reset scale |
 | `Cmd + M` / `Alt + F7` / `Cmd + K` | Multi-Rename / Search / SFTP-FTP-SMB Connections |

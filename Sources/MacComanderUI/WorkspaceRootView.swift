@@ -176,6 +176,7 @@ public struct WorkspaceRootView: View {
                 isActivePanel: isActive,
                 focusToken: workspace.panelFocusToken,
                 theme: settings.activeTheme,
+                rightClickMode: settings.rightClickMode,
                 iconsViewSize: settings.iconsViewSize,
                 briefColumnWidth: settings.briefColumnWidth,
                 onSwitchPanel: { workspace.switchActivePanel() },
@@ -213,6 +214,10 @@ public struct WorkspaceRootView: View {
                 onOpenLister: {
                     workspace.activatePanel(side)
                     tools.openLister(for: currentCursorItem(in: pane))
+                },
+                onEditFile: {
+                    workspace.activatePanel(side)
+                    triggerExternalEditor()
                 },
                 onOpenQuickLook: {
                     workspace.activatePanel(side)

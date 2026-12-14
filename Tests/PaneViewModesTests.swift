@@ -48,7 +48,7 @@ struct PaneViewModesTests {
         vm.leftPane.setActiveTabViewMode(.icons)
         vm.leftPane.addTab(url: tmp, viewMode: .brief)
         vm.rightPane.setActiveTabViewMode(.brief)
-        vm.saveAllTabsSession()
+        vm.persistSession()
 
         let restored = WorkspaceViewModel(defaults: defaults, sessionKey: "sess", loadInitialData: false, restoreTabsOnLaunch: true)
         #expect(restored.leftPane.tabs.count == 2)

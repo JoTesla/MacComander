@@ -222,12 +222,6 @@ public final class WorkspaceViewModel: ObservableObject {
         notificationToken &+= 1
     }
 
-    /// Принудительно сохраняет состояние всех открытых вкладок обеих панелей.
-    public func saveAllTabsSession() {
-        persistSession()
-        postNotification("Сессия вкладок сохранена")
-    }
-
     public func persistSession() {
         let filteredLeft = Self.persistentTabs(from: leftPane)
         let filteredRight = Self.persistentTabs(from: rightPane)

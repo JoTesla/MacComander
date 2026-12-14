@@ -169,7 +169,7 @@ struct SettingsAndThemesTests {
         store.closeTabOnMiddleClick = false
         store.restoreTabsOnLaunch = false
         store.setShortcut(KeyShortcutSpec(key: "n", command: true, shift: true), for: .newTab)
-        store.setShortcut(KeyShortcutSpec(key: "n", command: true, shift: true), for: .saveTabsSession)
+        store.setShortcut(KeyShortcutSpec(key: "n", command: true, shift: true), for: .closeTab)
 
         #expect(!store.shortcutConflicts().isEmpty)
 
@@ -184,9 +184,9 @@ struct SettingsAndThemesTests {
         #expect(reloaded.newTabShortcut == ShortcutAction.newTab.defaultShortcut)
     }
 
-    @Test("WorkspaceViewModel.saveAllTabsSession сохраняет обе панели")
+    @Test("WorkspaceViewModel.persistSession автоматически сохраняет вкладки обеих панелей")
     @MainActor
-    func saveAllTabsSession() {
+    func autoPersistTabsSession() {
         let suiteName = "mc.session.test.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -194,13 +194,12 @@ struct SettingsAndThemesTests {
         let vm = WorkspaceViewModel(defaults: defaults, sessionKey: "sess", loadInitialData: false, restoreTabsOnLaunch: false)
         vm.leftPane.addTab(url: URL(fileURLWithPath: "/tmp"))
         vm.rightPane.addTab(url: URL(fileURLWithPath: "/usr"))
-        vm.saveAllTabsSession()
+        vm.persistSession()
 
         let loaded = WorkspaceSessionSnapshot.load(from: defaults, key: "sess")
         #expect(loaded != nil)
         #expect(loaded?.leftTabs.count == 2)
         #expect(loaded?.rightTabs.count == 2)
-        #expect(vm.lastNotification == "Сессия вкладок сохранена")
     }
 
     @Test("AppSettingsStore: миграция старого JSON, подписи тулбара и задержка хинтов")

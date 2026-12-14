@@ -12,6 +12,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
     let isActivePanel: Bool
     let focusToken: UInt64
     let theme: AppColorTheme
+    let rightClickMode: RightClickMode
     let onSwitchPanel: () -> Void
     let onActivatePanel: () -> Void
     let onSyncFirstResponder: () -> Void
@@ -22,8 +23,45 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
     let onCreateDirectory: () -> Void
     let onDelete: (Bool) -> Void
     let onOpenLister: () -> Void
+    let onEditFile: () -> Void
     let onOpenQuickLook: () -> Void
     let onCursorChanged: (FileItem?) -> Void
+
+    public init(
+        pane: FilePaneViewModel,
+        viewMode: PaneViewMode,
+        scale: InterfaceScale,
+        iconsSize: Int,
+        briefColumnWidth: Int,
+        isActivePanel: Bool,
+        focusToken: UInt64,
+        theme: AppColorTheme,
+        rightClickMode: RightClickMode = .contextMenu,
+        onSwitchPanel: @escaping () -> Void,
+        onActivatePanel: @escaping () -> Void,
+        onSyncFirstResponder: @escaping () -> Void,
+        onToggleHidden: @escaping () -> Void,
+        onRequestMaskDialog: @escaping (Bool) -> Void,
+        onCopy: @escaping () -> Void,
+        onMove: @escaping () -> Void,
+        onCreateDirectory: @escaping () -> Void,
+        onDelete: @escaping (Bool) -> Void,
+        onOpenLister: @escaping () -> Void,
+        onEditFile: @escaping () -> Void = {},
+        onOpenQuickLook: @escaping () -> Void,
+        onCursorChanged: @escaping (FileItem?) -> Void
+    ) {
+        self.pane = pane; self.viewMode = viewMode; self.scale = scale
+        self.iconsSize = iconsSize; self.briefColumnWidth = briefColumnWidth
+        self.isActivePanel = isActivePanel; self.focusToken = focusToken
+        self.theme = theme; self.rightClickMode = rightClickMode
+        self.onSwitchPanel = onSwitchPanel; self.onActivatePanel = onActivatePanel
+        self.onSyncFirstResponder = onSyncFirstResponder; self.onToggleHidden = onToggleHidden
+        self.onRequestMaskDialog = onRequestMaskDialog
+        self.onCopy = onCopy; self.onMove = onMove; self.onCreateDirectory = onCreateDirectory
+        self.onDelete = onDelete; self.onOpenLister = onOpenLister; self.onEditFile = onEditFile
+        self.onOpenQuickLook = onOpenQuickLook; self.onCursorChanged = onCursorChanged
+    }
 
     public func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
@@ -55,6 +93,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         context.coordinator.parent = self
         guard let cv = context.coordinator.collectionView else { return }
         cv.viewMode = viewMode
+        cv.rightClickMode = rightClickMode
         nsView.hasVerticalScroller = viewMode == .icons
         nsView.hasHorizontalScroller = viewMode == .brief
         let appearance = theme.preferredNSAppearance
@@ -114,6 +153,40 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
             p.cursorID = item.id
             coordinator.parent.onCursorChanged(item)
         }
+        cv.onShiftMoveCursorIndex = { [weak coordinator] idx in
+            guard let coordinator else { return }
+            let p = coordinator.parent.pane
+            p.extendShiftSelection(to: idx)
+            if p.visibleItems.indices.contains(idx) {
+                coordinator.parent.onCursorChanged(p.visibleItems[idx])
+            }
+        }
+        cv.onClearShiftAnchor = { [weak coordinator] in
+            coordinator?.parent.pane.clearShiftSelectionAnchor()
+        }
+        cv.onRightClickSelectIndex = { [weak coordinator] idx, forced in
+            guard let coordinator else { return nil }
+            let p = coordinator.parent.pane
+            let result = p.toggleSelection(at: idx, forcedState: forced)
+            if p.visibleItems.indices.contains(idx) {
+                coordinator.parent.onCursorChanged(p.visibleItems[idx])
+            }
+            return result
+        }
+        cv.contextMenuProvider = { [weak coordinator] idx in
+            guard let coordinator else { return nil }
+            let parent = coordinator.parent
+            let callbacks = FilePaneActionCallbacks(
+                onOpenLister: parent.onOpenLister,
+                onEditFile: parent.onEditFile,
+                onOpenQuickLook: parent.onOpenQuickLook,
+                onCopy: parent.onCopy,
+                onMove: parent.onMove,
+                onCreateDirectory: parent.onCreateDirectory,
+                onDelete: parent.onDelete
+            )
+            return FileContextMenuBuilder.makeMenu(pane: parent.pane, targetRow: idx, callbacks: callbacks)
+        }
         cv.onSwitchPanel = onSwitchPanel
         cv.onFocusChanged = onSyncFirstResponder
         cv.onOpenSelectedRow = { [weak coordinator] in coordinator?.openCurrentCursorItem() }
@@ -171,12 +244,18 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
                 quickFilter: parent.pane.quickFilterText,
                 theme: parent.theme
             )
-            cell.onSingleClick = { [weak self] isCommand in
+            cell.onSingleClick = { [weak self] isCommand, isShift in
                 guard let self else { return }
                 let p = self.parent.pane
                 self.parent.onActivatePanel()
-                if isCommand { p.toggleSelection(for: item) }
-                p.cursorID = item.id
+                if isShift {
+                    p.extendShiftSelection(to: indexPath.item)
+                } else if isCommand {
+                    _ = p.toggleSelection(at: indexPath.item)
+                } else {
+                    p.clearShiftSelectionAnchor()
+                    p.cursorID = item.id
+                }
                 self.parent.onCursorChanged(item)
             }
             cell.onDoubleClick = { [weak self] in

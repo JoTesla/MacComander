@@ -19,6 +19,8 @@ public final class FilePaneViewModel: ObservableObject {
     @Published public var isQuickFilterVisible: Bool = false
     @Published public private(set) var diskSpace: (availableBytes: Int64, totalBytes: Int64) = (0, 0)
     var searchResultsByTabID: [UUID: [FileItem]] = [:]
+    var shiftSelectionAnchorID: FileItem.ID?
+    var shiftSelectionBaseIDs: Set<FileItem.ID> = []
 
     private let fileReader: LocalFileReader
     private let sizeCalculator: DirectorySizeCalculator
