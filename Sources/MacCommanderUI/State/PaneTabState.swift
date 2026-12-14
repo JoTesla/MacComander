@@ -29,9 +29,10 @@ public struct PaneTabState: Identifiable, Codable, Hashable, Sendable {
     public var sortDescriptor: FileSortDescriptor
     public var searchResultsID: UUID?
     public var virtualLocation: VFSLocation?
+    public var viewMode: PaneViewMode
 
     enum CodingKeys: String, CodingKey {
-        case id, title, currentURL, rootLockURL, history, historyIndex, sortDescriptor, searchResultsID
+        case id, title, currentURL, rootLockURL, history, historyIndex, sortDescriptor, searchResultsID, viewMode
     }
 
     public var currentLocation: VFSLocation {
@@ -62,7 +63,8 @@ public struct PaneTabState: Identifiable, Codable, Hashable, Sendable {
         history: [URL]? = nil,
         historyIndex: Int? = nil,
         sortDescriptor: FileSortDescriptor = FileSortDescriptor(),
-        searchResultsID: UUID? = nil
+        searchResultsID: UUID? = nil,
+        viewMode: PaneViewMode = .table
     ) {
         let normalized = currentURL.standardizedFileURL
         self.id = id
@@ -75,6 +77,23 @@ public struct PaneTabState: Identifiable, Codable, Hashable, Sendable {
         self.historyIndex = min(max(0, historyIndex ?? maxIndex), maxIndex)
         self.sortDescriptor = sortDescriptor
         self.searchResultsID = searchResultsID
+        self.viewMode = viewMode
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let url = try c.decode(URL.self, forKey: .currentURL)
+        self.init(
+            id: try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID(),
+            currentURL: url,
+            title: try c.decodeIfPresent(String.self, forKey: .title),
+            rootLockURL: try c.decodeIfPresent(URL.self, forKey: .rootLockURL),
+            history: try c.decodeIfPresent([URL].self, forKey: .history),
+            historyIndex: try c.decodeIfPresent(Int.self, forKey: .historyIndex),
+            sortDescriptor: try c.decodeIfPresent(FileSortDescriptor.self, forKey: .sortDescriptor) ?? FileSortDescriptor(),
+            searchResultsID: try c.decodeIfPresent(UUID.self, forKey: .searchResultsID),
+            viewMode: try c.decodeIfPresent(PaneViewMode.self, forKey: .viewMode) ?? .table
+        )
     }
 
     /// Проверяет, разрешён ли переход по `url` с учётом ограничения `rootLockURL`.
@@ -155,7 +174,7 @@ public struct PaneTabState: Identifiable, Codable, Hashable, Sendable {
         }
     }
 
-    /// Создаёт копию вкладки с новым идентификатором.
+    /// Создаёт копию вкладки с новым идентификатором и текущим видом отображения.
     public func duplicated() -> PaneTabState {
         PaneTabState(
             currentURL: currentURL,
@@ -163,7 +182,8 @@ public struct PaneTabState: Identifiable, Codable, Hashable, Sendable {
             rootLockURL: rootLockURL,
             history: history,
             historyIndex: historyIndex,
-            sortDescriptor: sortDescriptor
+            sortDescriptor: sortDescriptor,
+            viewMode: viewMode
         )
     }
 

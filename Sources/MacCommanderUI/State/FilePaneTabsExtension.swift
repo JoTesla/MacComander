@@ -43,9 +43,20 @@ extension FilePaneViewModel {
         onDirectoryChanged?(currentURL)
     }
 
-    public func addTab(url: URL? = nil) {
+    public var activeViewMode: PaneViewMode {
+        activeTab.viewMode
+    }
+
+    public func setActiveTabViewMode(_ mode: PaneViewMode) {
+        guard tabs.indices.contains(activeTabIndex), tabs[activeTabIndex].viewMode != mode else { return }
+        tabs[activeTabIndex].viewMode = mode
+        onSessionChanged?()
+    }
+
+    public func addTab(url: URL? = nil, viewMode: PaneViewMode? = nil) {
         let target = (url ?? currentURL).standardizedFileURL
-        tabs.append(PaneTabState(currentURL: target))
+        let resolvedMode = viewMode ?? activeTab.viewMode
+        tabs.append(PaneTabState(currentURL: target, viewMode: resolvedMode))
         activeTabIndex = tabs.count - 1
         reload()
         onSessionChanged?()

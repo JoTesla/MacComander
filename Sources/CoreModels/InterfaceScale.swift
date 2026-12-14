@@ -116,3 +116,34 @@ public enum InterfaceScale: String, CaseIterable, Codable, Sendable {
         .standard
     }
 }
+
+/// Режим отображения содержимого вкладки (Таблица, Список колонками или Папки/Значки).
+public enum PaneViewMode: String, CaseIterable, Codable, Hashable, Sendable {
+    case table
+    case brief
+    case icons
+
+    public var title: String {
+        switch self {
+        case .table: return "Таблица"
+        case .brief: return "Список"
+        case .icons: return "Папки"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .table: return "list.bullet"
+        case .brief: return "rectangle.split.3x1"
+        case .icons: return "square.grid.2x2"
+        }
+    }
+
+    public var tooltip: String {
+        switch self {
+        case .table: return "Табличный вид с колонками"
+        case .brief: return "Компактный список колонками"
+        case .icons: return "Крупные значки и папки"
+        }
+    }
+}

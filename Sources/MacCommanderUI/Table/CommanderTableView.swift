@@ -77,9 +77,17 @@ final class CommanderTableView: NSTableView {
     private var pendingFocusToken: UInt64?
     private var isApplyingProgrammaticFocus: Bool = false
 
-    static func highlightedName(_ name: String, query: String, baseColor: NSColor, font: NSFont) -> NSAttributedString {
+    static func highlightedName(
+        _ name: String,
+        query: String,
+        baseColor: NSColor,
+        font: NSFont,
+        alignment: NSTextAlignment = .left,
+        lineBreakMode: NSLineBreakMode = .byTruncatingTail
+    ) -> NSAttributedString {
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineBreakMode = .byTruncatingTail
+        paragraph.alignment = alignment
+        paragraph.lineBreakMode = lineBreakMode
         paragraph.allowsDefaultTighteningForTruncation = false
         let attributed = NSMutableAttributedString(
             string: name,

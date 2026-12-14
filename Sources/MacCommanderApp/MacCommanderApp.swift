@@ -67,7 +67,7 @@ struct MacCommanderApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandMenu("Вкладки") {
-                Button("Новая вкладка") { workspace.activePane.addTab() }
+                Button("Новая вкладка") { workspace.activePane.addTab(viewMode: settings.defaultPaneViewMode) }
                     .keyboardShortcut(settings.newTabShortcut.swiftUIKeyEquivalent, modifiers: settings.newTabShortcut.swiftUIModifiers)
                 Button("Сохранить состояние всех вкладок") { workspace.saveAllTabsSession() }
                     .keyboardShortcut(settings.saveTabsSessionShortcut.swiftUIKeyEquivalent, modifiers: settings.saveTabsSessionShortcut.swiftUIModifiers)
@@ -136,6 +136,16 @@ struct MacCommanderApp: App {
                     workspace.toggleTerminal()
                 }
                 .keyboardShortcut("o", modifiers: [.control])
+
+                Divider()
+
+                Menu("Вид вкладки") {
+                    ForEach(PaneViewMode.allCases, id: \.self) { mode in
+                        Button(mode.title) {
+                            workspace.activePane.setActiveTabViewMode(mode)
+                        }
+                    }
+                }
 
                 Divider()
 

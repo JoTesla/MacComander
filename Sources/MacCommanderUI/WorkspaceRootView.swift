@@ -137,19 +137,23 @@ public struct WorkspaceRootView: View {
                 scale: interfaceScale,
                 showCloseButtons: settings.showTabCloseButtons,
                 closeOnMiddleClick: settings.closeTabOnMiddleClick,
+                defaultNewTabViewMode: settings.defaultPaneViewMode,
                 onActivatePanel: { workspace.activatePanel(side) }
             )
             Divider()
             BreadcrumbsBarView(pane: pane, scale: interfaceScale)
             Divider()
-            FileTableViewRepresentable(
+            PaneFilesHostView(
                 pane: pane,
                 scale: interfaceScale,
                 isActivePanel: isActive,
                 focusToken: workspace.panelFocusToken,
                 theme: settings.activeTheme,
+                iconsViewSize: settings.iconsViewSize,
+                briefColumnWidth: settings.briefColumnWidth,
                 onSwitchPanel: { workspace.switchActivePanel() },
-                onActivatePanel: { workspace.syncActivePanelFromFirstResponder(side) },
+                onActivatePanel: { workspace.activatePanel(side) },
+                onSyncFirstResponder: { workspace.syncActivePanelFromFirstResponder(side) },
                 onToggleHidden: { workspace.toggleHiddenFiles() },
                 onRequestMaskDialog: { isSelect in
                     workspace.activatePanel(side)

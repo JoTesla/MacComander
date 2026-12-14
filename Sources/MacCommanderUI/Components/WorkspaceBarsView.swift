@@ -55,6 +55,13 @@ public struct TopToolbarView: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(2)
 
+            ActivePaneViewModeToolbarHost(
+                pane: workspace.activePane,
+                showLabel: showToolbarButtonLabels
+            )
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(2)
+
             ToolbarScaleControl(
                 interfaceScale: $interfaceScale,
                 showLabel: showToolbarButtonLabels
@@ -154,6 +161,18 @@ public struct TopToolbarView: View {
                 showLabel: showToolbarButtonLabels,
                 action: onOpenSettings
             )
+        }
+    }
+}
+
+/// Подписчик на активную панель для реактивного обновления состояния кнопок вида.
+private struct ActivePaneViewModeToolbarHost: View {
+    @ObservedObject var pane: FilePaneViewModel
+    let showLabel: Bool
+
+    var body: some View {
+        ToolbarViewModeControl(activeMode: pane.activeViewMode, showLabel: showLabel) { mode in
+            pane.setActiveTabViewMode(mode)
         }
     }
 }

@@ -82,6 +82,9 @@ public final class AppSettingsStore: ObservableObject {
         var restoreTabsOnLaunch: Bool
         var showToolbarButtonLabels: Bool
         var fastTooltipDelayMs: Int
+        var defaultPaneViewMode: PaneViewMode
+        var iconsViewSize: Int
+        var briefColumnWidth: Int
         var shortcuts: [String: KeyShortcutSpec]
         var activeThemeID: String
         var customThemes: [AppColorTheme]
@@ -92,6 +95,9 @@ public final class AppSettingsStore: ObservableObject {
             restoreTabsOnLaunch: Bool,
             showToolbarButtonLabels: Bool,
             fastTooltipDelayMs: Int,
+            defaultPaneViewMode: PaneViewMode,
+            iconsViewSize: Int,
+            briefColumnWidth: Int,
             shortcuts: [String: KeyShortcutSpec],
             activeThemeID: String,
             customThemes: [AppColorTheme]
@@ -101,6 +107,9 @@ public final class AppSettingsStore: ObservableObject {
             self.restoreTabsOnLaunch = restoreTabsOnLaunch
             self.showToolbarButtonLabels = showToolbarButtonLabels
             self.fastTooltipDelayMs = fastTooltipDelayMs
+            self.defaultPaneViewMode = defaultPaneViewMode
+            self.iconsViewSize = iconsViewSize
+            self.briefColumnWidth = briefColumnWidth
             self.shortcuts = shortcuts
             self.activeThemeID = activeThemeID
             self.customThemes = customThemes
@@ -113,6 +122,11 @@ public final class AppSettingsStore: ObservableObject {
             restoreTabsOnLaunch = try c.decodeIfPresent(Bool.self, forKey: .restoreTabsOnLaunch) ?? true
             showToolbarButtonLabels = try c.decodeIfPresent(Bool.self, forKey: .showToolbarButtonLabels) ?? true
             fastTooltipDelayMs = try c.decodeIfPresent(Int.self, forKey: .fastTooltipDelayMs) ?? 250
+            defaultPaneViewMode = try c.decodeIfPresent(PaneViewMode.self, forKey: .defaultPaneViewMode) ?? .table
+            let rawIcons = try c.decodeIfPresent(Int.self, forKey: .iconsViewSize) ?? 72
+            iconsViewSize = min(max(rawIcons, 48), 128)
+            let rawBrief = try c.decodeIfPresent(Int.self, forKey: .briefColumnWidth) ?? 190
+            briefColumnWidth = min(max(rawBrief, 140), 300)
             shortcuts = try c.decodeIfPresent([String: KeyShortcutSpec].self, forKey: .shortcuts) ?? [:]
             activeThemeID = try c.decodeIfPresent(String.self, forKey: .activeThemeID) ?? AppColorTheme.pearcleanerAdaptive.id
             customThemes = try c.decodeIfPresent([AppColorTheme].self, forKey: .customThemes) ?? []
@@ -124,6 +138,21 @@ public final class AppSettingsStore: ObservableObject {
     @Published public var restoreTabsOnLaunch: Bool { didSet { save() } }
     @Published public var showToolbarButtonLabels: Bool { didSet { save() } }
     @Published public var fastTooltipDelayMs: Int { didSet { save() } }
+    @Published public var defaultPaneViewMode: PaneViewMode { didSet { save() } }
+    @Published public var iconsViewSize: Int {
+        didSet {
+            let clamped = min(max(iconsViewSize, 48), 128)
+            if iconsViewSize != clamped { iconsViewSize = clamped; return }
+            save()
+        }
+    }
+    @Published public var briefColumnWidth: Int {
+        didSet {
+            let clamped = min(max(briefColumnWidth, 140), 300)
+            if briefColumnWidth != clamped { briefColumnWidth = clamped; return }
+            save()
+        }
+    }
     @Published public var shortcuts: [ShortcutAction: KeyShortcutSpec] { didSet { save() } }
     @Published public var activeThemeID: String { didSet { save() } }
     @Published public var customThemes: [AppColorTheme] { didSet { save() } }
@@ -151,6 +180,9 @@ public final class AppSettingsStore: ObservableObject {
         self.restoreTabsOnLaunch = true
         self.showToolbarButtonLabels = true
         self.fastTooltipDelayMs = 250
+        self.defaultPaneViewMode = .table
+        self.iconsViewSize = 72
+        self.briefColumnWidth = 190
         self.shortcuts = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, $0.defaultShortcut) })
         self.activeThemeID = AppColorTheme.pearcleanerAdaptive.id
         self.customThemes = []
@@ -206,6 +238,9 @@ public final class AppSettingsStore: ObservableObject {
         restoreTabsOnLaunch = payload.restoreTabsOnLaunch
         showToolbarButtonLabels = payload.showToolbarButtonLabels
         fastTooltipDelayMs = payload.fastTooltipDelayMs
+        defaultPaneViewMode = payload.defaultPaneViewMode
+        iconsViewSize = payload.iconsViewSize
+        briefColumnWidth = payload.briefColumnWidth
         for (raw, spec) in payload.shortcuts {
             if let action = ShortcutAction(rawValue: raw) { shortcuts[action] = spec }
         }
@@ -222,6 +257,9 @@ public final class AppSettingsStore: ObservableObject {
             restoreTabsOnLaunch: restoreTabsOnLaunch,
             showToolbarButtonLabels: showToolbarButtonLabels,
             fastTooltipDelayMs: fastTooltipDelayMs,
+            defaultPaneViewMode: defaultPaneViewMode,
+            iconsViewSize: iconsViewSize,
+            briefColumnWidth: briefColumnWidth,
             shortcuts: rawShortcuts,
             activeThemeID: activeThemeID,
             customThemes: customThemes

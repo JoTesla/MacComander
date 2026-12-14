@@ -41,6 +41,35 @@ public struct SettingsWindowView: View {
                     Text("500 мс (умеренно)").tag(500)
                 }
             }
+            Section("Режимы отображения файлов (Таблица / Список / Папки)") {
+                Picker("Вид для новых вкладок", selection: $settings.defaultPaneViewMode) {
+                    ForEach(PaneViewMode.allCases, id: \.self) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Размер значков в виде «Папки»: \(settings.iconsViewSize) pt")
+                    Slider(
+                        value: Binding(
+                            get: { Double(settings.iconsViewSize) },
+                            set: { settings.iconsViewSize = Int($0.rounded()) }
+                        ),
+                        in: 48...128,
+                        step: 8
+                    )
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Ширина колонки в виде «Список»: \(settings.briefColumnWidth) pt")
+                    Slider(
+                        value: Binding(
+                            get: { Double(settings.briefColumnWidth) },
+                            set: { settings.briefColumnWidth = Int($0.rounded()) }
+                        ),
+                        in: 140...300,
+                        step: 10
+                    )
+                }
+            }
             Section("Поведение вкладок") {
                 Toggle("Показывать кнопку закрытия (×) на вкладках", isOn: $settings.showTabCloseButtons)
                 Toggle("Закрывать вкладку средней кнопкой мыши", isOn: $settings.closeTabOnMiddleClick)

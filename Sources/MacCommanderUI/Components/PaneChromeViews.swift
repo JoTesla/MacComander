@@ -8,6 +8,7 @@ public struct TabBarView: View {
     let scale: InterfaceScale
     let showCloseButtons: Bool
     let closeOnMiddleClick: Bool
+    let defaultNewTabViewMode: PaneViewMode
     let onActivatePanel: () -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appTheme) private var appTheme
@@ -17,12 +18,14 @@ public struct TabBarView: View {
         scale: InterfaceScale,
         showCloseButtons: Bool = true,
         closeOnMiddleClick: Bool = true,
+        defaultNewTabViewMode: PaneViewMode = .table,
         onActivatePanel: @escaping () -> Void
     ) {
         self.pane = pane
         self.scale = scale
         self.showCloseButtons = showCloseButtons
         self.closeOnMiddleClick = closeOnMiddleClick
+        self.defaultNewTabViewMode = defaultNewTabViewMode
         self.onActivatePanel = onActivatePanel
     }
 
@@ -37,7 +40,7 @@ public struct TabBarView: View {
             }
             Button {
                 onActivatePanel()
-                pane.addTab()
+                pane.addTab(viewMode: defaultNewTabViewMode)
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: max(10, scale.fontSize - 1), weight: .semibold))
