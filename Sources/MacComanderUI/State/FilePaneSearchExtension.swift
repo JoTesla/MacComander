@@ -28,6 +28,7 @@ extension FilePaneViewModel {
 
     /// Открывает новую вкладку с результатами поиска (`Feed to listbox`).
     public func feedSearchResults(_ results: [FileItem], title: String = "Поиск") {
+        cancelAllSizeCalculations()
         let searchID = UUID()
         var tab = PaneTabState(currentURL: currentURL, title: title)
         tab.searchResultsID = searchID

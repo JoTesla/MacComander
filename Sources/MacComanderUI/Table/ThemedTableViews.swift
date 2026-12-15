@@ -9,14 +9,24 @@ public final class ThemedTableRowView: NSTableRowView {
     public var isMarkedItem: Bool = false
     public var isCalculatingSize: Bool = false
 
-    public func updateShimmer() {
+    public func updateShimmer(forceRestart: Bool = false) {
         let accent = theme.isAdaptiveSystemDefault ? NSColor.controlAccentColor : theme.accentColor.nsColor
-        RowProgressShimmer.update(on: self, isActive: isCalculatingSize, accentColor: accent)
+        RowProgressShimmer.update(on: self, isActive: isCalculatingSize, accentColor: accent, forceRestart: forceRestart)
+    }
+
+    public override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil && isCalculatingSize {
+            updateShimmer(forceRestart: true)
+        }
     }
 
     public override func layout() {
         super.layout()
         RowProgressShimmer.layout(on: self)
+        if isCalculatingSize && bounds.width > 0 && !RowProgressShimmer.hasActiveAnimation(on: self) {
+            updateShimmer()
+        }
     }
 
     public override func prepareForReuse() {

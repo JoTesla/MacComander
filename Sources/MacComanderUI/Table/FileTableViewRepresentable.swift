@@ -101,6 +101,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
                 itemIDs: pane.visibleItems.map(\.id),
                 itemSizes: pane.visibleItems.map(\.size),
                 selectedIDs: pane.selectedIDs,
+                calculatingSizeIDs: pane.calculatingSizeIDs,
                 quickFilterText: pane.quickFilterText,
                 scale: scale,
                 theme: theme
@@ -133,6 +134,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             let itemIDs: [String]
             let itemSizes: [Int64?]
             let selectedIDs: Set<String>
+            let calculatingSizeIDs: Set<String>
             let quickFilterText: String
             let scale: InterfaceScale
             let theme: AppColorTheme

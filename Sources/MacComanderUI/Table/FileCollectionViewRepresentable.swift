@@ -279,8 +279,9 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
             guard items.indices.contains(idx) else { return }
             let item = items[idx]
             p.cursorID = item.id
+            let wasSelected = p.selectedIDs.contains(item.id)
             p.toggleSelection(for: item)
-            if item.isDirectory && !item.isParentEntry { p.calculateSizeForItem(item) }
+            if !wasSelected && item.isDirectory && !item.isParentEntry { p.calculateSizeIfNeeded(for: item) }
             guard moveDown else { return }
             let next = min(items.count - 1, idx + 1)
             guard next != idx else { return }

@@ -36,6 +36,8 @@ public final class FilePaneViewModel: ObservableObject {
     private var loadTask: Task<Void, Never>?
     var sizeTask: Task<Void, Never>?
     var itemSizeTasks: [FileItem.ID: Task<Void, Never>] = [:]
+    var cachedDirectorySizes: [FileItem.ID: Int64] = [:]
+    var cachedDirectorySizesLocation: VFSLocation?
     var directorySizeProvider: @Sendable (URL) async throws -> Int64 = {
         try await DirectorySizeCalculator().calculateSize(of: $0)
     }
@@ -139,7 +141,7 @@ public final class FilePaneViewModel: ObservableObject {
                 guard !Task.isCancelled, let self else { return }
                 let filtered = Self.excludingDSStore(loaded, hideDSStore: hideDSStore)
                 let sorted = descriptor.sort(filtered)
-                self.items = sorted
+                self.items = self.applyCachedDirectorySizes(to: sorted, location: .local(targetURL))
                 if preservingSelection {
                     self.selectedIDs.formIntersection(Set(sorted.map(\.id)))
                 } else {

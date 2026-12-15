@@ -74,9 +74,10 @@ extension FileTableViewRepresentable.Coordinator {
         let row = tv.selectedRow
         let item = parent.pane.visibleItems[row]
         parent.pane.cursorID = item.id
+        let wasSelected = parent.pane.selectedIDs.contains(item.id)
         parent.pane.toggleSelection(for: item)
-        if item.isDirectory && !item.isParentEntry {
-            parent.pane.calculateSizeForItem(item)
+        if !wasSelected && item.isDirectory && !item.isParentEntry {
+            parent.pane.calculateSizeIfNeeded(for: item)
         }
         guard moveDown else { return }
         let nextRow = min(row + 1, parent.pane.visibleItems.count - 1)

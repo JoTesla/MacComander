@@ -65,6 +65,9 @@ extension FilePaneViewModel {
         setSelected(nextState, for: item)
         cursorID = item.id
         clearShiftSelectionAnchor()
+        if nextState && item.isDirectory {
+            calculateSizeIfNeeded(for: item)
+        }
         return nextState
     }
 
@@ -80,12 +83,18 @@ extension FilePaneViewModel {
         } ?? targetIndex
         let lower = min(anchorIndex, targetIndex)
         let upper = max(anchorIndex, targetIndex)
+        let previous = selectedIDs
         let rangeIDs = Set(visibleItems[lower...upper].filter { !$0.isParentEntry }.map(\.id))
         selectedIDs = shiftSelectionBaseIDs.union(rangeIDs)
         cursorID = visibleItems[targetIndex].id
+        let added = selectedIDs.subtracting(previous)
+        for item in visibleItems where added.contains(item.id) && item.isDirectory && !item.isParentEntry {
+            calculateSizeIfNeeded(for: item)
+        }
     }
     public func selectTab(at index: Int) {
         guard tabs.indices.contains(index) else { return }
+        cancelAllSizeCalculations()
         activeTabIndex = index
         reload()
         onSessionChanged?()
@@ -103,6 +112,7 @@ extension FilePaneViewModel {
     }
 
     public func addTab(url: URL? = nil, viewMode: PaneViewMode? = nil) {
+        cancelAllSizeCalculations()
         let target = (url ?? currentURL).standardizedFileURL
         let resolvedMode = viewMode ?? activeTab.viewMode
         tabs.append(PaneTabState(currentURL: target, viewMode: resolvedMode))
@@ -113,6 +123,7 @@ extension FilePaneViewModel {
 
     public func duplicateTab(at index: Int) {
         guard tabs.indices.contains(index) else { return }
+        cancelAllSizeCalculations()
         tabs.insert(tabs[index].duplicated(), at: index + 1)
         activeTabIndex = index + 1
         reload()
@@ -121,6 +132,7 @@ extension FilePaneViewModel {
 
     public func closeTab(at index: Int) {
         guard tabs.count > 1, tabs.indices.contains(index) else { return }
+        cancelAllSizeCalculations()
         let removed = tabs.remove(at: index)
         removeSearchResultsStorage(for: removed)
         activeTabIndex = min(activeTabIndex, tabs.count - 1)
@@ -187,6 +199,7 @@ extension FilePaneViewModel {
             tabs[i].historyIndex = tabs[i].history.count - 1
         }
         if touchedActive {
+            cancelAllSizeCalculations()
             stopWatcher()
             reload()
             onDirectoryChanged?(safeFallback)
