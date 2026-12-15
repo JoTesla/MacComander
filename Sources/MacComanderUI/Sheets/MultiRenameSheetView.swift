@@ -6,6 +6,7 @@ import SwiftUI
 public struct MultiRenameSheetView: View {
     @StateObject private var vm: MultiRenameViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appTheme) private var appTheme
 
     public init(
         items: [FileItem],
@@ -30,19 +31,19 @@ public struct MultiRenameSheetView: View {
                 Spacer()
                 Text("Изменено: \(vm.changedCount) из \(vm.previewItems.count)")
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
             }
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Маска имени:").font(.caption)
                     TextField("[N]", text: $vm.rule.nameTemplate)
-                        .textFieldStyle(.roundedBorder)
+                        .themedSheetField(appTheme)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Расширение:").font(.caption)
                     TextField("[E]", text: $vm.rule.extensionTemplate)
-                        .textFieldStyle(.roundedBorder)
+                        .themedSheetField(appTheme)
                         .frame(width: 110)
                 }
             }
@@ -50,11 +51,11 @@ public struct MultiRenameSheetView: View {
             HStack(spacing: 6) {
                 ForEach(["[N]", "[N1-5]", "[N2-]", "[N-4]", "[C]", "[YMD]", "[hms]"], id: \.self) { tag in
                     Button(tag) { vm.insertNameTag(tag) }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                         .font(.system(size: 11, design: .monospaced))
                 }
                 Button("[E]") { vm.insertExtensionTag("[E]") }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .font(.system(size: 11, design: .monospaced))
             }
 
@@ -62,17 +63,17 @@ public struct MultiRenameSheetView: View {
                 HStack(spacing: 4) {
                     Text("Старт:").font(.caption)
                     TextField("1", value: $vm.rule.counterStart, format: .number)
-                        .textFieldStyle(.roundedBorder).frame(width: 54)
+                        .themedSheetField(appTheme).frame(width: 54)
                 }
                 HStack(spacing: 4) {
                     Text("Шаг:").font(.caption)
                     TextField("1", value: $vm.rule.counterStep, format: .number)
-                        .textFieldStyle(.roundedBorder).frame(width: 50)
+                        .themedSheetField(appTheme).frame(width: 50)
                 }
                 HStack(spacing: 4) {
                     Text("Цифр:").font(.caption)
                     TextField("3", value: $vm.rule.counterDigits, format: .number)
-                        .textFieldStyle(.roundedBorder).frame(width: 46)
+                        .themedSheetField(appTheme).frame(width: 46)
                 }
                 Spacer()
                 Picker("Регистр:", selection: $vm.rule.caseMode) {
@@ -86,10 +87,10 @@ public struct MultiRenameSheetView: View {
             HStack(spacing: 10) {
                 Text("Найти:").font(.caption)
                 TextField("Шаблон...", text: $vm.rule.searchPattern)
-                    .textFieldStyle(.roundedBorder)
+                    .themedSheetField(appTheme)
                 Text("Заменить:").font(.caption)
                 TextField("Новое...", text: $vm.rule.replacePattern)
-                    .textFieldStyle(.roundedBorder)
+                    .themedSheetField(appTheme)
                 Toggle("RegEx", isOn: $vm.rule.useRegex)
                 Toggle("Регистр", isOn: $vm.rule.caseSensitiveSearch)
             }
@@ -101,7 +102,7 @@ public struct MultiRenameSheetView: View {
                 }
                 TableColumn("Новое имя") { item in
                     Text(item.newName)
-                        .foregroundStyle(item.hasCollision || item.errorMessage != nil ? Color.red : (item.isChanged ? Color.accentColor : Color.primary))
+                        .foregroundStyle(item.hasCollision || item.errorMessage != nil ? Color.red : (item.isChanged ? appTheme.resolvedAccentColor : appTheme.resolvedPrimaryText))
                         .fontWeight(item.isChanged ? .semibold : .regular)
                         .lineLimit(1)
                 }
@@ -113,12 +114,12 @@ public struct MultiRenameSheetView: View {
                     } else if item.isChanged {
                         Text("Изменится").foregroundStyle(Color.green).font(.caption)
                     } else {
-                        Text("—").foregroundStyle(Color.secondary).font(.caption)
+                        Text("—").foregroundStyle(appTheme.resolvedSecondaryText).font(.caption)
                     }
                 }
             }
             .frame(minHeight: 220)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .themedSheetSurface(appTheme)
 
             if let error = vm.errorMessage {
                 Text(error).font(.caption).foregroundStyle(Color.red)
@@ -131,11 +132,13 @@ public struct MultiRenameSheetView: View {
                 Button("Откат (Undo)") {
                     Task { await vm.undoLastRename() }
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 .disabled(!vm.canUndo)
 
                 Spacer()
 
                 Button("Закрыть") { dismiss() }
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 Button("Переименовать") {
                     Task {
                         if await vm.executeRename() {
@@ -143,6 +146,7 @@ public struct MultiRenameSheetView: View {
                         }
                     }
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                 .keyboardShortcut(.defaultAction)
                 .disabled(!vm.canExecute)
             }

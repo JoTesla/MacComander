@@ -1,3 +1,4 @@
+import CoreModels
 import CoreOperations
 import SwiftUI
 
@@ -5,6 +6,7 @@ import SwiftUI
 public struct OperationDialogsView: View {
     @ObservedObject var coordinator: OperationsCoordinator
     let dialog: OperationDialogKind
+    @Environment(\.appTheme) private var appTheme
 
     public init(coordinator: OperationsCoordinator, dialog: OperationDialogKind) {
         self.coordinator = coordinator
@@ -42,20 +44,20 @@ public struct OperationDialogsView: View {
                 .font(.headline)
             Text("Объектов: \(coordinator.targetItems.count)")
                 .font(.subheadline)
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(appTheme.resolvedSecondaryText)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Путь назначения:")
                     .font(.caption)
                 TextField("/путь/назначения", text: $coordinator.destinationPath)
-                    .textFieldStyle(.roundedBorder)
+                    .themedSheetField(appTheme)
             }
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Маска фильтра (например *.jpg; *.png):")
                     .font(.caption)
                 TextField("*.*", text: $coordinator.maskPattern)
-                    .textFieldStyle(.roundedBorder)
+                    .themedSheetField(appTheme)
             }
 
             HStack {
@@ -63,9 +65,11 @@ public struct OperationDialogsView: View {
                 Button("Отмена") {
                     coordinator.dismissDialog()
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 Button(actionTitle) {
                     coordinator.confirmCopyOrMove(isMove: isMove)
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                 .keyboardShortcut(.defaultAction)
             }
         }
@@ -77,9 +81,9 @@ public struct OperationDialogsView: View {
                 .font(.headline)
             Text("Можно указать вложенный путь, например: 2026/12/Project_A")
                 .font(.caption)
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(appTheme.resolvedSecondaryText)
             TextField("Имя каталога", text: $coordinator.directoryName)
-                .textFieldStyle(.roundedBorder)
+                .themedSheetField(appTheme)
                 .onSubmit {
                     coordinator.confirmCreateDirectory()
                 }
@@ -88,9 +92,11 @@ public struct OperationDialogsView: View {
                 Button("Отмена") {
                     coordinator.dismissDialog()
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 Button("Создать") {
                     coordinator.confirmCreateDirectory()
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                 .keyboardShortcut(.defaultAction)
             }
         }
@@ -104,7 +110,7 @@ public struct OperationDialogsView: View {
         return Group {
             Text(title)
                 .font(.headline)
-                .foregroundStyle(permanent ? Color.red : Color.primary)
+                .foregroundStyle(permanent ? Color.red : appTheme.resolvedPrimaryText)
             if coordinator.deleteTrashUnsupported {
                 Text("Сетевой или внешний том не поддерживает Корзину. Файлы будут удалены немедленно без возможности восстановления.")
                     .font(.caption)
@@ -117,7 +123,7 @@ public struct OperationDialogsView: View {
                     ForEach(coordinator.targetItems) { item in
                         Text("• \(item.name)")
                             .font(.caption)
-                            .foregroundStyle(Color.secondary)
+                            .foregroundStyle(appTheme.resolvedSecondaryText)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
@@ -128,9 +134,11 @@ public struct OperationDialogsView: View {
                 Button("Отмена") {
                     coordinator.dismissDialog()
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 Button(buttonTitle, role: .destructive) {
                     coordinator.confirmDelete(permanent: permanent)
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .destructive, theme: appTheme))
                 .keyboardShortcut(.defaultAction)
             }
         }
@@ -141,6 +149,7 @@ public struct OperationDialogsView: View {
 public struct ConflictResolutionSheet: View {
     @ObservedObject var coordinator: OperationsCoordinator
     let conflict: FileConflict
+    @Environment(\.appTheme) private var appTheme
 
     public init(coordinator: OperationsCoordinator, conflict: FileConflict) {
         self.coordinator = coordinator
@@ -156,7 +165,7 @@ public struct ConflictResolutionSheet: View {
 
             HStack(spacing: 16) {
                 metaBlock(title: "Источник", size: conflict.sourceSize, date: conflict.sourceDate)
-                Divider().frame(height: 44)
+                ThemedSheetDivider(theme: appTheme).frame(height: 44)
                 metaBlock(title: "Назначение", size: conflict.destinationSize, date: conflict.destinationDate)
             }
 
@@ -165,10 +174,11 @@ public struct ConflictResolutionSheet: View {
                     .font(.caption)
                 HStack {
                     TextField("Новое имя", text: $coordinator.renameConflictInput)
-                        .textFieldStyle(.roundedBorder)
+                        .themedSheetField(appTheme)
                     Button("Переименовать") {
                         coordinator.resolveConflict(.rename(coordinator.renameConflictInput))
                     }
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                 }
                 if let err = coordinator.renameValidationError {
                     Text(err)
@@ -179,19 +189,25 @@ public struct ConflictResolutionSheet: View {
 
             HStack(spacing: 8) {
                 Button("Заменить") { coordinator.resolveConflict(.replace) }
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                 Button("Заменить все") { coordinator.resolveConflict(.replaceAll) }
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                 Button("Пропустить") { coordinator.resolveConflict(.skip) }
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 Button("Пропустить все") { coordinator.resolveConflict(.skipAll) }
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
             }
 
             HStack {
                 Button("Перезаписать только старые") {
                     coordinator.resolveConflict(.overwriteOlder)
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 Spacer()
                 Button("Отмена") {
                     coordinator.cancelConflict()
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
             }
         }
         .padding(20)
@@ -205,7 +221,7 @@ public struct ConflictResolutionSheet: View {
                 .font(.caption.monospacedDigit())
             Text(date.formatted(date: .abbreviated, time: .shortened))
                 .font(.caption)
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(appTheme.resolvedSecondaryText)
         }
     }
 }

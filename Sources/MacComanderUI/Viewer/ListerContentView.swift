@@ -28,19 +28,19 @@ public struct ListerContentView: View {
     public var body: some View {
         VStack(spacing: 0) {
             headerBar
-            Divider()
+            ThemedSheetDivider(theme: appTheme)
 
             if let dir = directoryItem, dir.isDirectory {
                 directorySummary(dir)
             } else if let url = targetURL {
                 contentBody(for: url)
                 if vm.mode == .text || vm.mode == .code || vm.mode == .hex {
-                    Divider()
+                    ThemedSheetDivider(theme: appTheme)
                     footerBar
                 }
             } else {
                 Text("Выберите файл для просмотра")
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -121,7 +121,7 @@ public struct ListerContentView: View {
                 vm.close()
                 onClose()
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
             .keyboardShortcut(isStandaloneSheet ? .cancelAction : nil)
         }
         .padding(.horizontal, 12)
@@ -170,9 +170,9 @@ public struct ListerContentView: View {
             LazyVStack(alignment: .leading, spacing: 2) {
                 ForEach(vm.hexLines) { line in
                     HStack(spacing: 12) {
-                        Text(line.offsetString).foregroundStyle(Color.secondary)
+                        Text(line.offsetString).foregroundStyle(appTheme.resolvedSecondaryText)
                         Text(line.hexColumns).frame(minWidth: 340, alignment: .leading)
-                        Text(line.asciiColumn).foregroundStyle(Color.accentColor)
+                        Text(line.asciiColumn).foregroundStyle(appTheme.resolvedAccentColor)
                     }
                     .font(.system(size: 11, design: .monospaced))
                     .textSelection(.enabled)
@@ -185,23 +185,29 @@ public struct ListerContentView: View {
     private var footerBar: some View {
         HStack(spacing: 8) {
             TextField("Поиск в файле...", text: $vm.searchQuery)
-                .textFieldStyle(.roundedBorder)
+                .themedSheetField(appTheme)
                 .frame(width: 180)
                 .onSubmit { vm.findNext(isDarkMode: resolvedIsDarkMode) }
             Button("Найти") { vm.findNext(isDarkMode: resolvedIsDarkMode) }
-                .buttonStyle(.bordered)
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
             if !vm.searchStatus.isEmpty {
                 Text(vm.searchStatus)
                     .font(.caption)
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
             }
             Spacer()
             Text(String(format: "0x%08X / %d Б", vm.windowOffset, vm.fileSize))
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(Color.secondary)
-            Button("⏮") { vm.goToStart(isDarkMode: resolvedIsDarkMode) }.disabled(!vm.canGoPreviousPage)
-            Button("◀") { vm.previousPage(isDarkMode: resolvedIsDarkMode) }.disabled(!vm.canGoPreviousPage)
-            Button("▶") { vm.nextPage(isDarkMode: resolvedIsDarkMode) }.disabled(!vm.canGoNextPage)
+                .foregroundStyle(appTheme.resolvedSecondaryText)
+            Button("⏮") { vm.goToStart(isDarkMode: resolvedIsDarkMode) }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
+                .disabled(!vm.canGoPreviousPage)
+            Button("◀") { vm.previousPage(isDarkMode: resolvedIsDarkMode) }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
+                .disabled(!vm.canGoPreviousPage)
+            Button("▶") { vm.nextPage(isDarkMode: resolvedIsDarkMode) }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
+                .disabled(!vm.canGoNextPage)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -211,7 +217,7 @@ public struct ListerContentView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label(item.name, systemImage: "folder.fill")
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(appTheme.resolvedAccentColor)
             Text("Тип: Директория")
             Text("Размер: \(item.formattedSize)")
             Text("Права: \(item.permissions.symbolicString)")

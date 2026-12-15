@@ -7,6 +7,7 @@ public struct AdvancedSearchSheetView: View {
     @StateObject private var vm: SearchSheetViewModel
     @ObservedObject private var targetPane: FilePaneViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appTheme) private var appTheme
 
     public init(targetPane: FilePaneViewModel) {
         self.targetPane = targetPane
@@ -24,26 +25,26 @@ public struct AdvancedSearchSheetView: View {
                 }
                 Text("Найдено: \(vm.results.count)")
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
             }
 
             HStack {
                 Text("Папка:").frame(width: 60, alignment: .trailing)
                 TextField("/путь", text: $vm.rootPath)
-                    .textFieldStyle(.roundedBorder)
+                    .themedSheetField(appTheme)
             }
 
             HStack {
                 Text("Имя:").frame(width: 60, alignment: .trailing)
                 TextField("*.swift; README*", text: $vm.namePattern)
-                    .textFieldStyle(.roundedBorder)
+                    .themedSheetField(appTheme)
                 Toggle("RegEx", isOn: $vm.isRegexName)
             }
 
             HStack {
                 Text("Текст:").frame(width: 60, alignment: .trailing)
                 TextField("Поиск внутри файла...", text: $vm.contentQuery)
-                    .textFieldStyle(.roundedBorder)
+                    .themedSheetField(appTheme)
                 Picker("Кодировка", selection: $vm.contentEncoding) {
                     Text("Авто").tag(TextEncodingOption.auto)
                     Text("UTF-8").tag(TextEncodingOption.utf8)
@@ -65,7 +66,7 @@ public struct AdvancedSearchSheetView: View {
                     .labelsHidden()
                     .frame(width: 52)
                     TextField("1", text: $vm.sizeValueText)
-                        .textFieldStyle(.roundedBorder)
+                        .themedSheetField(appTheme)
                         .frame(width: 70)
                     Picker("", selection: $vm.sizeUnit) {
                         ForEach(SearchSizeUnit.allCases, id: \.self) { unit in
@@ -102,23 +103,28 @@ public struct AdvancedSearchSheetView: View {
             List(vm.results, selection: $vm.selectedResultID) { item in
                 HStack {
                     Image(systemName: item.isDirectory ? "folder.fill" : "doc.text")
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(appTheme.resolvedAccentColor)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.name).font(.system(size: 12, weight: .medium))
                         Text(item.location.displayPath)
                             .font(.system(size: 10))
-                            .foregroundStyle(Color.secondary)
+                            .foregroundStyle(appTheme.resolvedSecondaryText)
                             .lineLimit(1)
                     }
                     Spacer()
                     Text(item.formattedSize)
                         .font(.system(size: 11).monospacedDigit())
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(appTheme.resolvedSecondaryText)
                 }
+                .listRowBackground(
+                    vm.selectedResultID == item.id && !appTheme.isAdaptiveSystemDefault
+                        ? appTheme.selectionBackground.swiftUIColor.opacity(0.45)
+                        : Color.clear
+                )
                 .tag(item.id)
             }
             .frame(minHeight: 210)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .themedSheetSurface(appTheme)
 
             HStack {
                 Button(vm.isSearching ? "Стоп" : "Найти") {
@@ -128,18 +134,21 @@ public struct AdvancedSearchSheetView: View {
                         vm.startSearch()
                     }
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                 .keyboardShortcut(.defaultAction)
 
                 Button("Перейти") {
                     vm.revealSelected(in: targetPane)
                     dismiss()
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 .disabled(vm.selectedResultID == nil)
 
                 Button("Файлы на панель") {
                     vm.feedResults(to: targetPane)
                     dismiss()
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 .disabled(vm.results.isEmpty)
 
                 Spacer()
@@ -148,6 +157,7 @@ public struct AdvancedSearchSheetView: View {
                     vm.stopSearch()
                     dismiss()
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
             }
         }
         .padding(18)

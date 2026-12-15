@@ -135,9 +135,20 @@ public struct WorkspaceRootView: View {
         .onAppear { operations.attach(workspace: workspace); workspace.setHideDSStoreFiles(settings.hideDSStoreFiles) }
         .onChange(of: settings.hideDSStoreFiles) { _, hide in workspace.setHideDSStoreFiles(hide) }
         .sheet(isPresented: $maskDialog.isPresented) {
-            maskSelectionSheet
+            MaskSelectionSheetView(
+                isSelecting: maskDialog.isSelectMode,
+                pattern: $maskDialog.pattern,
+                onCancel: { maskDialog.isPresented = false },
+                onApply: applyMaskDialog
+            )
+            .macComanderSheetStyle(settings.activeTheme)
         }
-        .workspaceToolSheets(workspace: workspace, tools: tools, operations: operations)
+        .workspaceToolSheets(
+            workspace: workspace,
+            tools: tools,
+            operations: operations,
+            activeTheme: settings.activeTheme
+        )
         .workspaceUpdateOverlay(updater: settings.updater, onOpenSettings: { openWindow(id: SettingsWindowPersistence.windowID) })
     }
 
@@ -267,24 +278,6 @@ public struct WorkspaceRootView: View {
     private func triggerCompareDirectories() {
         let summary = tools.compareDirectories(leftPane: workspace.leftPane, rightPane: workspace.rightPane)
         workspace.postNotification(summary.statusMessage)
-    }
-
-    private var maskSelectionSheet: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(maskDialog.isSelectMode ? "Выделить по маске" : "Снять выделение по маске")
-                .font(.headline)
-            TextField("Например: *.txt; invoice_*", text: $maskDialog.pattern)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 300)
-                .onSubmit(applyMaskDialog)
-            HStack {
-                Spacer()
-                Button("Отмена") { maskDialog.isPresented = false }
-                Button("Применить", action: applyMaskDialog)
-                    .keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(16)
     }
 
     private func applyMaskDialog() {

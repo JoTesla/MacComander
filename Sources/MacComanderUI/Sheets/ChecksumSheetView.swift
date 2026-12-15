@@ -1,3 +1,4 @@
+import CoreModels
 import CoreOperations
 import SwiftUI
 
@@ -5,6 +6,7 @@ import SwiftUI
 public struct ChecksumSheetView: View {
     @StateObject private var vm: ChecksumViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appTheme) private var appTheme
 
     public init(urls: [URL], baseDirectory: URL) {
         self._vm = StateObject(wrappedValue: ChecksumViewModel(urls: urls, baseDirectory: baseDirectory))
@@ -44,11 +46,11 @@ public struct ChecksumSheetView: View {
                     Button("Заменить") {
                         Task { await vm.confirmOverwriteManifest() }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                     Button("Отмена") {
                         vm.cancelOverwriteManifest()
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 }
             }
 
@@ -56,9 +58,10 @@ public struct ChecksumSheetView: View {
                 if vm.isBusy { ProgressView().scaleEffect(0.7) }
                 Text(vm.statusMessage)
                     .font(.caption)
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
                 Spacer()
                 Button("Закрыть") { dismiss() }
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .keyboardShortcut(.cancelAction)
             }
         }
@@ -83,14 +86,16 @@ public struct ChecksumSheetView: View {
                 }
                 .frame(width: 210)
                 TextField("checksums.sha256", text: $vm.manifestFileName)
-                    .textFieldStyle(.roundedBorder)
+                    .themedSheetField(appTheme)
                 Button("Рассчитать") {
                     Task { await vm.generateManifest(saveToDisk: false) }
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 .disabled(vm.isBusy)
                 Button("Сохранить файл") {
                     Task { await vm.generateManifest(saveToDisk: true) }
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                 .disabled(vm.isBusy || vm.manifestPreview.isEmpty)
             }
 
@@ -101,8 +106,7 @@ public struct ChecksumSheetView: View {
                     .textSelection(.enabled)
                     .padding(8)
             }
-            .background(Color.secondary.opacity(0.08))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .themedSheetSurface(appTheme)
         }
     }
 
@@ -112,6 +116,7 @@ public struct ChecksumSheetView: View {
                 Button("Повторить проверку") {
                     Task { await vm.verify() }
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 .disabled(vm.isBusy)
                 Spacer()
             }
@@ -126,7 +131,7 @@ public struct ChecksumSheetView: View {
                 TableColumn("Ожидаемый") { r in Text(r.expectedHash).font(.system(size: 10, design: .monospaced)).lineLimit(1) }
             }
             .frame(minHeight: 240)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .themedSheetSurface(appTheme)
         }
     }
 

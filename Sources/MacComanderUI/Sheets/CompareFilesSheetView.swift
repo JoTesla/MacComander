@@ -1,3 +1,4 @@
+import CoreModels
 import CoreOperations
 import SwiftUI
 
@@ -5,6 +6,7 @@ import SwiftUI
 public struct CompareFilesSheetView: View {
     @StateObject private var vm: CompareFilesViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appTheme) private var appTheme
 
     public init(leftURL: URL, rightURL: URL) {
         self._vm = StateObject(wrappedValue: CompareFilesViewModel(leftURL: leftURL, rightURL: rightURL))
@@ -19,13 +21,16 @@ public struct CompareFilesSheetView: View {
                 if let result = vm.result {
                     Text("Отличий: \(result.totalDifferences)")
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(appTheme.resolvedSecondaryText)
                 }
                 Button("◀ Предыдущее") { vm.previousDifference() }
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .disabled((vm.result?.totalDifferences ?? 0) == 0)
                 Button("Следующее ▶") { vm.nextDifference() }
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .disabled((vm.result?.totalDifferences ?? 0) == 0)
                 Button("Закрыть") { dismiss() }
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .keyboardShortcut(.cancelAction)
             }
 
@@ -34,7 +39,7 @@ public struct CompareFilesSheetView: View {
                 Text(vm.rightURL.lastPathComponent).font(.caption.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            Divider()
+            ThemedSheetDivider(theme: appTheme)
 
             if vm.isLoading {
                 ProgressView("Сравнение...")
@@ -52,6 +57,7 @@ public struct CompareFilesSheetView: View {
                             }
                         }
                     }
+                    .themedSheetSurface(appTheme)
                     .onChange(of: vm.currentDiffCursor) { _, _ in
                         if let targetID = vm.currentDiffRowID {
                             proxy.scrollTo(targetID, anchor: .center)
@@ -80,14 +86,14 @@ public struct CompareFilesSheetView: View {
         return HStack(spacing: 6) {
             Text(row.leftLineNumber.map(String.init) ?? "")
                 .frame(width: 38, alignment: .trailing)
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(appTheme.resolvedSecondaryText)
             Text(highlighted(row.leftText, range: row.leftChangedRange, color: .red))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(1)
-            Divider()
+            ThemedSheetDivider(theme: appTheme)
             Text(row.rightLineNumber.map(String.init) ?? "")
                 .frame(width: 38, alignment: .trailing)
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(appTheme.resolvedSecondaryText)
             Text(highlighted(row.rightText, range: row.rightChangedRange, color: .green))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(1)

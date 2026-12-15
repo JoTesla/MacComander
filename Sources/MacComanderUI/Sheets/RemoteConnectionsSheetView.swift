@@ -13,6 +13,7 @@ public struct RemoteConnectionsSheetView: View {
     @StateObject private var viewModel = RemoteConnectionsViewModel()
     @StateObject private var discovery = LocalNetworkDiscovery()
     @StateObject private var resolveState = DiscoveredResolveState()
+    @Environment(\.appTheme) private var appTheme
     private let targetPane: FilePaneViewModel
     private let onVolumesChanged: () -> Void
     private let onClose: () -> Void
@@ -37,11 +38,12 @@ public struct RemoteConnectionsSheetView: View {
                     viewModel.draftPassword = ""
                     onClose()
                 }
+                .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
             }
 
             HStack(spacing: 12) {
                 sidebarColumn
-                Divider()
+                ThemedSheetDivider(theme: appTheme)
                 connectionEditorColumn
             }
             .frame(minHeight: 330)
@@ -62,7 +64,7 @@ public struct RemoteConnectionsSheetView: View {
             HStack {
                 Text("Избранные")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
                 Spacer()
                 Button {
                     viewModel.startNewProfile()
@@ -81,7 +83,7 @@ public struct RemoteConnectionsSheetView: View {
                             .lineLimit(1)
                         Text("\(profile.protocolType.displayName) · \(profile.host)")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(appTheme.resolvedSecondaryText)
                             .lineLimit(1)
                     }
                     Spacer()
@@ -89,22 +91,24 @@ public struct RemoteConnectionsSheetView: View {
                         connectProfile(profile)
                     } label: {
                         Image(systemName: "play.circle.fill")
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(appTheme.resolvedAccentColor)
                     }
                     .buttonStyle(.borderless)
                     .fastTooltip("Подключиться")
                 }
+                .listRowBackground(viewModel.selectedProfileID == profile.id && !appTheme.isAdaptiveSystemDefault ? appTheme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
                 .tag(profile.id)
                 .contentShape(Rectangle())
                 .onTapGesture { viewModel.selectProfile(profile) }
             }
-            .listStyle(.bordered)
+            .listStyle(.inset)
+            .themedSheetSurface(appTheme)
             .frame(height: 155)
 
             HStack {
                 Text("В локальной сети (Bonjour)")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
                 Spacer()
                 if let _ = viewModel.selectedProfileID {
                     Button("Удалить") {
@@ -120,27 +124,30 @@ public struct RemoteConnectionsSheetView: View {
                 if discovery.services.isEmpty {
                     Text("Поиск устройств SMB/FTP в сети...")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(appTheme.resolvedSecondaryText)
+                        .listRowBackground(Color.clear)
                 } else {
                     ForEach(discovery.services) { service in
                         HStack(spacing: 6) {
                             Image(systemName: service.protocolType == .smb ? "externaldrive.connected.to.line.below" : "network")
-                                .foregroundStyle(viewModel.selectedDiscoveredServiceID == service.id ? Color.white : Color.accentColor)
+                                .foregroundStyle(viewModel.selectedDiscoveredServiceID == service.id ? appTheme.resolvedPrimaryText : appTheme.resolvedAccentColor)
                             Text(service.displayName)
                                 .font(.system(size: 12))
                                 .lineLimit(1)
                             Spacer()
                             Text(service.protocolType.displayName)
                                 .font(.caption2)
-                                .foregroundStyle(viewModel.selectedDiscoveredServiceID == service.id ? Color.white.opacity(0.85) : .secondary)
+                                .foregroundStyle(appTheme.resolvedSecondaryText)
                         }
+                        .listRowBackground(viewModel.selectedDiscoveredServiceID == service.id && !appTheme.isAdaptiveSystemDefault ? appTheme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
                         .tag(service.id)
                         .contentShape(Rectangle())
                         .onTapGesture { selectDiscovered(service) }
                     }
                 }
             }
-            .listStyle(.bordered)
+            .listStyle(.inset)
+            .themedSheetSurface(appTheme)
             .onChange(of: viewModel.selectedDiscoveredServiceID) { _, newID in
                 guard let newID else {
                     resolveState.lastRequestedDiscoveredID = nil
@@ -159,19 +166,19 @@ public struct RemoteConnectionsSheetView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Быстрый адрес (вставьте ссылку или IP роутера)")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
                 HStack(spacing: 6) {
                     TextField("smb://192.168.1.1/usb или 192.168.1.1", text: $viewModel.quickAddress)
-                        .textFieldStyle(.roundedBorder)
+                        .themedSheetField(appTheme)
                         .onSubmit { triggerConnect() }
                     Button("Разобрать") {
                         _ = viewModel.applyQuickAddress()
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 }
                 Text("Примеры: smb://192.168.1.1/usb, \\\\192.168.1.1\\disk, ftp://192.168.1.1")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
             }
 
             Form {
@@ -196,11 +203,12 @@ public struct RemoteConnectionsSheetView: View {
                 TextField("Название в избранном (необязательно)", text: $viewModel.draftName)
             }
             .formStyle(.grouped)
+            .themedSheetSurface(appTheme)
 
             if viewModel.draftProtocol == .smb {
                 Text("Если оставить папку «/», macOS покажет список всех общих дисков на роутере.")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
             }
         }
         .frame(maxWidth: .infinity)
@@ -219,20 +227,21 @@ public struct RemoteConnectionsSheetView: View {
             } else if let status = viewModel.statusMessage {
                 Text(status)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
                     .lineLimit(1)
             }
             Spacer()
             Button("В избранное") {
                 _ = viewModel.saveDraft()
             }
+            .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
             .disabled(viewModel.isConnecting)
 
             Button(viewModel.isConnecting ? "Подключение..." : "Подключиться") {
                 triggerConnect()
             }
             .keyboardShortcut(.defaultAction)
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
             .disabled(viewModel.isConnecting)
         }
     }
