@@ -10,6 +10,10 @@ We save bytes of data, so we dropped the extra `m`.
 
 ![MacComander Main Window](docs/screenshots/maccomander-main.jpg)
 
+| Dark Theme | Light Theme |
+| --- | --- |
+| ![MacComander Dark Theme](docs/screenshots/maccomander-dark.jpg) | ![MacComander Light Theme](docs/screenshots/maccomander-light.jpg) |
+
 ## Features
 
 - **Dual floating panes (`HSplitView` + `NSVisualEffectView`)** — native translucency/vibrancy, macOS Light & Dark theme support, and three per-tab view modes: Table (100,000+ rows), Brief list, and Icons.

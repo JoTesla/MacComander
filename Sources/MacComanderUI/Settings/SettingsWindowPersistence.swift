@@ -20,6 +20,7 @@ public struct SettingsWindowSizeRecord: Codable, Equatable, Sendable {
 /// Управляет ресайзом, сохранением размера и центрированием окна настроек MacComander.
 @MainActor
 public final class SettingsWindowPersistence {
+    public static let windowID = "settings"
     public static let storageKey = "com.maccomander.settingsWindowSize.v1"
     public static let minSize = NSSize(width: 660, height: 500)
     public static let defaultSize = NSSize(width: 720, height: 540)
@@ -67,6 +68,17 @@ public final class SettingsWindowPersistence {
             width: max(minSize.width, record.size.width),
             height: max(minSize.height, record.size.height)
         )
+    }
+
+    public static func initialSwiftUIPlacement(
+        defaults: UserDefaults = .standard,
+        storageKey: String = storageKey,
+        minSize: NSSize = minSize,
+        defaultSize: NSSize = defaultSize,
+        displayBounds: CGRect
+    ) -> CGRect {
+        let saved = initialSize(defaults: defaults, storageKey: storageKey, minSize: minSize, defaultSize: defaultSize)
+        return centeredFrame(size: saved, minSize: minSize, in: displayBounds)
     }
 
     public static func centeredFrame(

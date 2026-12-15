@@ -12,7 +12,7 @@ private final class MaskDialogState: ObservableObject {
 
 /// Корневое представление рабочего пространства MacComander.
 public struct WorkspaceRootView: View {
-    @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
     @Binding private var interfaceScale: InterfaceScale
     @ObservedObject private var workspace: WorkspaceViewModel
     @ObservedObject private var tools: ToolsCoordinator
@@ -75,7 +75,7 @@ public struct WorkspaceRootView: View {
                         tools.openRemoteConnections()
                     },
                     onOpenSettings: {
-                        openSettings()
+                        openWindow(id: SettingsWindowPersistence.windowID)
                     }
                 )
                 .zIndex(20)
@@ -138,7 +138,7 @@ public struct WorkspaceRootView: View {
             maskSelectionSheet
         }
         .workspaceToolSheets(workspace: workspace, tools: tools, operations: operations)
-        .workspaceUpdateOverlay(updater: settings.updater, onOpenSettings: { openSettings() })
+        .workspaceUpdateOverlay(updater: settings.updater, onOpenSettings: { openWindow(id: SettingsWindowPersistence.windowID) })
     }
 
     private func panelCard(side: PanelSide, pane: FilePaneViewModel) -> some View {

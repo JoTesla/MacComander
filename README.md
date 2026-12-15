@@ -10,6 +10,10 @@
 
 ![Главное окно MacComander](docs/screenshots/maccomander-main.jpg)
 
+| Тёмная тема | Светлая тема |
+| --- | --- |
+| ![Тёмная тема MacComander](docs/screenshots/maccomander-dark.jpg) | ![Светлая тема MacComander](docs/screenshots/maccomander-light.jpg) |
+
 ## Возможности
 
 - **Две парящие панели (`HSplitView` + `NSVisualEffectView`)** — нативная прозрачность/vibrancy, поддержка Светлой и Тёмной тем macOS и три режима отображения для каждой вкладки: Таблица (100 000+ строк), Список и Папки.

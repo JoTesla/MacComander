@@ -259,4 +259,36 @@ struct WindowFramePersistenceTests {
         #expect(abs(undersized.midX - smallScreen.midX) <= 1)
         #expect(abs(undersized.midY - smallScreen.midY) <= 1)
     }
+
+    @Test("SettingsWindowPersistence.initialSwiftUIPlacement: центр экрана для дефолта, сохранённого размера и клампа")
+    @MainActor
+    func settingsInitialSwiftUIPlacement() throws {
+        let suite = "SettingsPlacement-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let bounds = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let defaultRect = SettingsWindowPersistence.initialSwiftUIPlacement(
+            defaults: defaults, storageKey: "test.settings.placement", displayBounds: bounds
+        )
+        #expect(defaultRect.size == SettingsWindowPersistence.defaultSize)
+        #expect(abs(defaultRect.midX - bounds.midX) <= 1)
+        #expect(abs(defaultRect.midY - bounds.midY) <= 1)
+
+        let data = try JSONEncoder().encode(SettingsWindowSizeRecord(size: NSSize(width: 960, height: 680)))
+        defaults.set(data, forKey: "test.settings.placement")
+        let savedRect = SettingsWindowPersistence.initialSwiftUIPlacement(
+            defaults: defaults, storageKey: "test.settings.placement", displayBounds: bounds
+        )
+        #expect(savedRect.size == CGSize(width: 960, height: 680))
+        #expect(abs(savedRect.midX - bounds.midX) <= 1)
+        #expect(abs(savedRect.midY - bounds.midY) <= 1)
+
+        let compactBounds = CGRect(x: 0, y: 0, width: 800, height: 600)
+        let clampedRect = SettingsWindowPersistence.initialSwiftUIPlacement(
+            defaults: defaults, storageKey: "test.settings.placement", displayBounds: compactBounds
+        )
+        #expect(clampedRect.size == compactBounds.size)
+        #expect(clampedRect.origin == compactBounds.origin)
+    }
 }
