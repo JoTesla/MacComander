@@ -99,8 +99,8 @@ struct MacComanderApp: App {
         }
         .windowResizability(.contentMinSize)
         .defaultWindowPlacement { _, context in
-            let rect = SettingsWindowPersistence.initialSwiftUIPlacement(
-                displayBounds: context.defaultDisplay.bounds
+            let rect = SettingsWindowPersistence.initialSwiftUIPlacementForActiveScreen(
+                fallbackDisplayBounds: context.defaultDisplay.bounds
             )
             return WindowPlacement(rect.origin, size: rect.size)
         }

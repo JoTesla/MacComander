@@ -81,6 +81,25 @@ public final class SettingsWindowPersistence {
         return centeredFrame(size: saved, minSize: minSize, in: displayBounds)
     }
 
+    public static func initialSwiftUIPlacementForActiveScreen(
+        defaults: UserDefaults = .standard,
+        storageKey: String = storageKey,
+        minSize: NSSize = minSize,
+        defaultSize: NSSize = defaultSize,
+        fallbackDisplayBounds: CGRect
+    ) -> CGRect {
+        let saved = initialSize(defaults: defaults, storageKey: storageKey, minSize: minSize, defaultSize: defaultSize)
+        let screen = NSApp?.mainWindow?.screen ?? NSScreen.main ?? NSScreen.screens.first
+        if let screen, let primaryHeight = NSScreen.screens.first?.frame.height ?? NSScreen.main?.frame.height {
+            let appKitRect = centeredFrame(size: saved, minSize: minSize, in: screen.visibleFrame)
+            return WindowFramePersistence.swiftUIPlacementRect(
+                fromAppKitFrame: appKitRect,
+                primaryScreenHeight: primaryHeight
+            )
+        }
+        return centeredFrame(size: saved, minSize: minSize, in: fallbackDisplayBounds)
+    }
+
     public static func centeredFrame(
         size: NSSize,
         minSize: NSSize = minSize,
@@ -256,6 +275,10 @@ public struct SettingsWindowBridge: NSViewRepresentable {
             super.init(frame: .zero)
         }
         required init?(coder: NSCoder) { fatalError("init(coder:) not supported") }
+
+        public override func hitTest(_ point: NSPoint) -> NSView? {
+            nil
+        }
 
         public override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()

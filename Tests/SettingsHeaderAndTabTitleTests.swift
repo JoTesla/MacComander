@@ -1,3 +1,4 @@
+import AppKit
 import CoreModels
 import CoreNetwork
 import Foundation
@@ -186,5 +187,27 @@ struct SettingsHeaderAndTabTitleTests {
         }
 
         #expect(pane.visibleItems.contains(where: { $0.name == ".DS_Store" }))
+    }
+
+    @Test("SettingsWindowBridge.BridgeView.hitTest не перехватывает клики, а placement учитывает visibleFrame")
+    @MainActor
+    func settingsBridgeHitTestAndActiveScreenPlacement() throws {
+        let suite = "SettingsHeaderClick-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let persistence = SettingsWindowPersistence(defaults: defaults, storageKey: "test.bridge.size")
+        let bridgeView = SettingsWindowBridge.BridgeView(persistence: persistence)
+        bridgeView.frame = NSRect(x: 0, y: 0, width: 720, height: 540)
+        #expect(bridgeView.hitTest(NSPoint(x: 100, y: 20)) == nil)
+
+        let fallback = CGRect(x: 0, y: 0, width: 1280, height: 800)
+        let placement = SettingsWindowPersistence.initialSwiftUIPlacementForActiveScreen(
+            defaults: defaults,
+            storageKey: "test.bridge.size",
+            fallbackDisplayBounds: fallback
+        )
+        #expect(placement.width >= SettingsWindowPersistence.minSize.width)
+        #expect(placement.height >= SettingsWindowPersistence.minSize.height)
     }
 }

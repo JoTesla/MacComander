@@ -23,6 +23,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 private final class ShortcutRecordingState: ObservableObject {
     @Published var recordingAction: ShortcutAction?
     @Published var selectedTab: SettingsTab = .interface
+    @Published var hoveredTab: SettingsTab?
     let windowPersistence = SettingsWindowPersistence()
 }
 
@@ -85,6 +86,8 @@ public struct SettingsWindowView: View {
             Spacer()
             ForEach(SettingsTab.allCases) { tab in
                 let isSelected = recorder.selectedTab == tab
+                let isHovered = recorder.hoveredTab == tab
+                let tabShape = RoundedRectangle(cornerRadius: 8, style: .continuous)
                 Button {
                     recorder.selectedTab = tab
                 } label: {
@@ -104,20 +107,23 @@ public struct SettingsWindowView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
-                    .foregroundStyle(isSelected ? theme.resolvedAccentColor : theme.resolvedSecondaryText)
+                    .foregroundStyle(isSelected ? theme.resolvedAccentColor : (isHovered ? theme.resolvedPrimaryText : theme.resolvedSecondaryText))
                     .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(tabBackgroundColor(isSelected: isSelected, theme: theme))
+                        tabShape.fill(tabBackgroundColor(isSelected: isSelected, isHovered: isHovered, theme: theme))
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(
-                                isSelected ? theme.resolvedAccentColor.opacity(0.45) : Color.clear,
-                                lineWidth: 1
-                            )
+                        tabShape.strokeBorder(
+                            isSelected ? theme.resolvedAccentColor.opacity(0.45) : Color.clear,
+                            lineWidth: 1
+                        )
                     )
+                    .contentShape(tabShape)
                 }
                 .buttonStyle(.plain)
+                .contentShape(tabShape)
+                .onHover { hovered in
+                    recorder.hoveredTab = hovered ? tab : (recorder.hoveredTab == tab ? nil : recorder.hoveredTab)
+                }
             }
             Spacer()
         }
@@ -126,10 +132,14 @@ public struct SettingsWindowView: View {
         .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.elevatedBackground.swiftUIColor.opacity(0.8))
     }
 
-    private func tabBackgroundColor(isSelected: Bool, theme: AppColorTheme) -> Color {
-        guard isSelected else { return .clear }
-        if theme.isAdaptiveSystemDefault { return Color.accentColor.opacity(0.14) }
-        return theme.cardBackground.swiftUIColor
+    private func tabBackgroundColor(isSelected: Bool, isHovered: Bool, theme: AppColorTheme) -> Color {
+        if isSelected {
+            return theme.isAdaptiveSystemDefault ? Color.accentColor.opacity(0.14) : theme.cardBackground.swiftUIColor
+        }
+        if isHovered {
+            return theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.06) : theme.cardBackground.swiftUIColor.opacity(0.55)
+        }
+        return .clear
     }
 
     private func tabsSection(theme: AppColorTheme) -> some View {
