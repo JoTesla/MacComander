@@ -81,6 +81,7 @@ struct PaneFilesHostView: View {
                     onOpenLister: onOpenLister,
                     onEditFile: onEditFile,
                     onOpenQuickLook: onOpenQuickLook,
+                    onDropURLs: onDropURLs,
                     onCursorChanged: onCursorChanged
                 )
             }

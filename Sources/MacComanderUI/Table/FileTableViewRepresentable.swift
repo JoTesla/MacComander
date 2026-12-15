@@ -78,8 +78,8 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         tableView.target = context.coordinator
         tableView.doubleAction = #selector(Coordinator.handleDoubleClick)
         tableView.registerForDraggedTypes([.fileURL])
-        tableView.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
-        tableView.setDraggingSourceOperationMask([.copy], forLocal: false)
+        tableView.setDraggingSourceOperationMask(TableDragDropSupport.localDragMask, forLocal: true)
+        tableView.setDraggingSourceOperationMask(TableDragDropSupport.externalDragMask, forLocal: false)
         ThemedTableViews.configureColumns(on: tableView)
 
         context.coordinator.bindTableActions(to: tableView)
@@ -232,6 +232,18 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         public func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
             guard parent.pane.visibleItems.indices.contains(row) else { return nil }
             return TableDragDropSupport.pasteboardWriter(for: parent.pane.visibleItems[row])
+        }
+
+        public func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forRowIndexes rowIndexes: IndexSet) {
+            guard let row = rowIndexes.first else { return }
+            let urls = TableDragDropSupport.dragURLs(
+                forInitiatingRow: row,
+                visibleItems: parent.pane.visibleItems,
+                selectedIDs: parent.pane.selectedIDs
+            )
+            if urls.count > 1 {
+                TableDragDropSupport.populatePasteboard(session.draggingPasteboard, with: urls)
+            }
         }
 
         public func tableView(_ tableView: NSTableView, validateDrop info: any NSDraggingInfo, proposedRow row: Int, proposedDropOperation dropOperation: NSTableView.DropOperation) -> NSDragOperation {

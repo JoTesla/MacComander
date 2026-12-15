@@ -185,6 +185,8 @@ final class CommanderTableView: NSTableView {
         return result
     }
 
+    override var mouseDownCanMoveWindow: Bool { false }
+
     override func mouseDown(with event: NSEvent) {
         if !handleMouseDown(event) { super.mouseDown(with: event) }
     }

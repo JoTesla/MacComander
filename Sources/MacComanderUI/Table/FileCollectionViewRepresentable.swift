@@ -25,6 +25,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
     let onOpenLister: () -> Void
     let onEditFile: () -> Void
     let onOpenQuickLook: () -> Void
+    let onDropURLs: ([URL], URL, Bool) -> Void
     let onCursorChanged: (FileItem?) -> Void
 
     public init(
@@ -49,6 +50,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         onOpenLister: @escaping () -> Void,
         onEditFile: @escaping () -> Void = {},
         onOpenQuickLook: @escaping () -> Void,
+        onDropURLs: @escaping ([URL], URL, Bool) -> Void = { _, _, _ in },
         onCursorChanged: @escaping (FileItem?) -> Void
     ) {
         self.pane = pane; self.viewMode = viewMode; self.scale = scale
@@ -60,7 +62,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         self.onRequestMaskDialog = onRequestMaskDialog
         self.onCopy = onCopy; self.onMove = onMove; self.onCreateDirectory = onCreateDirectory
         self.onDelete = onDelete; self.onOpenLister = onOpenLister; self.onEditFile = onEditFile
-        self.onOpenQuickLook = onOpenQuickLook; self.onCursorChanged = onCursorChanged
+        self.onOpenQuickLook = onOpenQuickLook; self.onDropURLs = onDropURLs; self.onCursorChanged = onCursorChanged
     }
 
     public func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
@@ -80,6 +82,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         cv.isSelectable = false
         cv.dataSource = context.coordinator
         cv.delegate = context.coordinator
+        cv.registerForDraggedTypes([.fileURL])
         cv.register(FileGridCollectionItem.self, forItemWithIdentifier: FileGridCollectionItem.reuseID)
         bindHandlers(cv, coordinator: context.coordinator)
 
@@ -222,6 +225,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         var parent: FileCollectionViewRepresentable
         weak var collectionView: CommanderCollectionView?
         var lastSignature: Signature?
+        let dragSource = CollectionDragSource()
 
         init(parent: FileCollectionViewRepresentable) { self.parent = parent }
 
@@ -262,32 +266,11 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
             cell.onDoubleClick = { [weak self] in
                 self?.parent.pane.openItem(item)
             }
+            cell.onBeginDrag = { [weak self, weak cell] event in
+                guard let self, let cell else { return }
+                self.beginDrag(at: indexPath.item, event: event, from: cell.view)
+            }
             return cell
-        }
-
-        func openCurrentCursorItem() {
-            let p = parent.pane
-            guard let id = p.cursorID, let item = p.visibleItems.first(where: { $0.id == id }) else { return }
-            p.openItem(item)
-        }
-
-        func toggleSelect(moveDown: Bool) {
-            let p = parent.pane
-            let items = p.visibleItems
-            guard !items.isEmpty else { return }
-            let idx = p.cursorID.flatMap { id in items.firstIndex(where: { $0.id == id }) } ?? 0
-            guard items.indices.contains(idx) else { return }
-            let item = items[idx]
-            p.cursorID = item.id
-            let wasSelected = p.selectedIDs.contains(item.id)
-            p.toggleSelection(for: item)
-            if !wasSelected && item.isDirectory && !item.isParentEntry { p.calculateSizeIfNeeded(for: item) }
-            guard moveDown else { return }
-            let next = min(items.count - 1, idx + 1)
-            guard next != idx else { return }
-            p.cursorID = items[next].id
-            collectionView?.scrollToItems(at: [IndexPath(item: next, section: 0)], scrollPosition: [.nearestHorizontalEdge, .nearestVerticalEdge])
-            parent.onCursorChanged(items[next])
         }
     }
 }

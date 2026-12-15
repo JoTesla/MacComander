@@ -47,9 +47,53 @@ enum TableDragDropSupport {
         return cell
     }
 
+    static let localDragMask: NSDragOperation = [.copy, .move, .generic]
+    static let externalDragMask: NSDragOperation = [.copy, .move, .link, .generic]
+
     static func pasteboardWriter(for item: FileItem) -> (any NSPasteboardWriting)? {
         guard !item.isParentEntry, case .local(let url) = item.location else { return nil }
-        return url as NSURL
+        return url.standardizedFileURL as NSURL
+    }
+
+    static func dragURLs(
+        forInitiatingRow row: Int,
+        visibleItems: [FileItem],
+        selectedIDs: Set<String>
+    ) -> [URL] {
+        guard visibleItems.indices.contains(row) else { return [] }
+        let initiated = visibleItems[row]
+        guard !initiated.isParentEntry else { return [] }
+        if selectedIDs.contains(initiated.id) {
+            return visibleItems.compactMap { item in
+                guard !item.isParentEntry,
+                      selectedIDs.contains(item.id),
+                      case .local(let url) = item.location else { return nil }
+                return url.standardizedFileURL
+            }
+        }
+        guard case .local(let url) = initiated.location else { return [] }
+        return [url.standardizedFileURL]
+    }
+
+    static func populatePasteboard(_ pasteboard: NSPasteboard, with urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        pasteboard.clearContents()
+        pasteboard.writeObjects(urls.map { $0.standardizedFileURL as NSURL })
+    }
+
+    static func makeDraggingItems(for urls: [URL], at point: NSPoint) -> [NSDraggingItem] {
+        urls.enumerated().map { index, url in
+            let stdURL = url.standardizedFileURL
+            let item = NSDraggingItem(pasteboardWriter: stdURL as NSURL)
+            let icon = NSWorkspace.shared.icon(forFile: stdURL.path)
+            icon.size = NSSize(width: 32, height: 32)
+            let offset = CGFloat(min(index, 4)) * 4
+            item.setDraggingFrame(
+                NSRect(x: point.x - 16 + offset, y: point.y - 16 - offset, width: 32, height: 32),
+                contents: icon
+            )
+            return item
+        }
     }
 
     static func validateDrop(_ tableView: NSTableView) -> NSDragOperation {

@@ -178,6 +178,8 @@ public final class CommanderCollectionView: NSCollectionView {
         return contextMenuProvider?(idx)
     }
 
+    public override var mouseDownCanMoveWindow: Bool { false }
+
     public override func rightMouseDown(with event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         if rightClickMode == .contextMenu || flags.contains(.control) || flags.contains(.option) {

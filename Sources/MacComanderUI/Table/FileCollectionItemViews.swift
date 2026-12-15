@@ -18,6 +18,8 @@ final class FileGridCollectionItem: NSCollectionViewItem {
 
     var onSingleClick: ((Bool, Bool) -> Void)?
     var onDoubleClick: (() -> Void)?
+    var onBeginDrag: ((NSEvent) -> Void)?
+    private var dragStartPoint: NSPoint?
 
     override func loadView() {
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 120, height: 110))
@@ -81,6 +83,7 @@ final class FileGridCollectionItem: NSCollectionViewItem {
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        dragStartPoint = nil
         RowProgressShimmer.update(on: cardView, isActive: false, accentColor: .controlAccentColor)
     }
 
@@ -90,10 +93,26 @@ final class FileGridCollectionItem: NSCollectionViewItem {
         }
         let isCommand = event.modifierFlags.contains(.command)
         let isShift = event.modifierFlags.contains(.shift)
+        dragStartPoint = (!isCommand && !isShift && event.clickCount == 1)
+            ? view.convert(event.locationInWindow, from: nil)
+            : nil
         onSingleClick?(isCommand, isShift)
         if event.clickCount >= 2 {
             onDoubleClick?()
         }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let start = dragStartPoint else { return }
+        let current = view.convert(event.locationInWindow, from: nil)
+        if hypot(current.x - start.x, current.y - start.y) >= 4 {
+            dragStartPoint = nil
+            onBeginDrag?(event)
+        }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        dragStartPoint = nil
     }
 
     func configure(
