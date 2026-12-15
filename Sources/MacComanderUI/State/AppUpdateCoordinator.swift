@@ -154,7 +154,7 @@ public final class AppUpdateCoordinator: ObservableObject {
            let parsed = SemanticVersion(string: raw) {
             return parsed
         }
-        return SemanticVersion(major: 1, minor: 2, patch: 1)
+        return SemanticVersion(major: 1, minor: 3, patch: 0)
     }
 
     private func presentAvailabilityUI(for release: AppReleaseInfo, userInitiated: Bool) {
