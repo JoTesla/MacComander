@@ -111,4 +111,80 @@ struct WindowFramePersistenceTests {
         NotificationCenter.default.post(name: NSWindow.didMoveNotification, object: window)
         #expect(persistence.loadSavedFrame() == firstFrame)
     }
+
+    @Test("WindowFramePersistence.swiftUIPlacementRect: переводит AppKit Y (снизу) в SwiftUI Y (сверху)")
+    func convertsAppKitFrameToSwiftUIPlacementCoordinates() {
+        let primaryHeight: CGFloat = 900
+
+        // Окно под menu bar (minY = 275, height = 600 -> maxY = 875 -> top offset = 25).
+        let topAligned = WindowFramePersistence.swiftUIPlacementRect(
+            fromAppKitFrame: NSRect(x: 120, y: 275, width: 1000, height: 600),
+            primaryScreenHeight: primaryHeight
+        )
+        #expect(topAligned == CGRect(x: 120, y: 25, width: 1000, height: 600))
+
+        // Окно над Dock (minY = 70, height = 600 -> maxY = 670 -> top offset = 230).
+        let dockAligned = WindowFramePersistence.swiftUIPlacementRect(
+            fromAppKitFrame: NSRect(x: 120, y: 70, width: 1000, height: 600),
+            primaryScreenHeight: primaryHeight
+        )
+        #expect(dockAligned == CGRect(x: 120, y: 230, width: 1000, height: 600))
+
+        // Второй монитор выше основного (maxY = 1000 -> swiftUIY = -100).
+        let secondaryTop = WindowFramePersistence.swiftUIPlacementRect(
+            fromAppKitFrame: NSRect(x: 1600, y: 200, width: 1200, height: 800),
+            primaryScreenHeight: primaryHeight
+        )
+        #expect(secondaryTop == CGRect(x: 1600, y: -100, width: 1200, height: 800))
+    }
+
+    @Test("WindowFramePersistence.initialSwiftUIPlacement: возвращает nil без данных и рассчитанный фрейм после сохранения")
+    @MainActor
+    func initialSwiftUIPlacementReadsSavedFrameAndReturnsNilWhenEmpty() throws {
+        let suiteName = "MC-InitialPlacement-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let fallback = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        #expect(
+            WindowFramePersistence.initialSwiftUIPlacement(
+                defaults: defaults,
+                storageKey: "test.frame",
+                fallbackDisplayBounds: fallback
+            ) == nil
+        )
+
+        let visible = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let savedFrame = NSRect(
+            x: visible.minX + 40,
+            y: visible.minY + 30,
+            width: max(920, min(1140, visible.width - 80)),
+            height: max(580, min(720, visible.height - 60))
+        )
+        let data = try JSONEncoder().encode(WindowFrameRecord(rect: savedFrame))
+        defaults.set(data, forKey: "test.frame")
+
+        let placement = try #require(
+            WindowFramePersistence.initialSwiftUIPlacement(
+                defaults: defaults,
+                storageKey: "test.frame",
+                fallbackDisplayBounds: fallback
+            )
+        )
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? fallback.height
+        #expect(placement.width == savedFrame.width)
+        #expect(placement.height == savedFrame.height)
+        #expect(placement.minX == savedFrame.minX)
+        #expect(placement.minY == primaryHeight - savedFrame.maxY)
+    }
+
+    @Test("WindowFramePersistence.framesApproximatelyEqual: проверяет допуск 2 pt")
+    func framesApproximatelyEqualToleranceCheck() {
+        let a = NSRect(x: 100, y: 200, width: 1100, height: 700)
+        let withinTolerance = NSRect(x: 101.5, y: 198.5, width: 1101, height: 699)
+        let outsideTolerance = NSRect(x: 105, y: 200, width: 1100, height: 700)
+
+        #expect(WindowFramePersistence.framesApproximatelyEqual(a, withinTolerance))
+        #expect(!WindowFramePersistence.framesApproximatelyEqual(a, outsideTolerance))
+    }
 }

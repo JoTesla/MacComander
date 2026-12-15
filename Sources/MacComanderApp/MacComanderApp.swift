@@ -75,6 +75,14 @@ struct MacComanderApp: App {
             .background(MainWindowMarker())
         }
         .windowStyle(.hiddenTitleBar)
+        .defaultWindowPlacement { _, context in
+            if let rect = WindowFramePersistence.initialSwiftUIPlacement(
+                fallbackDisplayBounds: context.defaultDisplay.bounds
+            ) {
+                return WindowPlacement(rect.origin, size: rect.size)
+            }
+            return WindowPlacement(size: CGSize(width: 1120, height: 700))
+        }
         .commands {
             CommandMenu("Вкладки") {
                 Button("Новая вкладка") { workspace.activePane.addTab(viewMode: settings.defaultPaneViewMode) }
@@ -265,9 +273,7 @@ struct MacComanderApp: App {
 }
 
 private struct MainWindowMarker: NSViewRepresentable {
-    func makeNSView(context: Context) -> HostView {
-        HostView()
-    }
+    func makeNSView(context: Context) -> HostView { HostView() }
     func updateNSView(_ nsView: HostView, context: Context) {}
 
     @MainActor

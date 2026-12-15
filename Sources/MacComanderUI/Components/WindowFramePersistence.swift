@@ -23,7 +23,7 @@ public struct WindowFrameRecord: Codable, Equatable, Sendable {
 /// Сохраняет и восстанавливает размер и положение `NSWindow` в `UserDefaults` с проверкой границ экранов.
 @MainActor
 public final class WindowFramePersistence {
-    public static let mainWindowStorageKey = "com.maccomander.mainWindowFrame.v1"
+    nonisolated public static let mainWindowStorageKey = "com.maccomander.mainWindowFrame.v1"
 
     private let defaults: UserDefaults
     private let storageKey: String
@@ -69,9 +69,11 @@ public final class WindowFramePersistence {
             isRestoring = true
             let screens = Self.screenVisibleFrames(preferred: window.screen)
             let target = Self.clampedFrame(saved, minSize: minSize, availableVisibleFrames: screens)
-            window.setFrame(target, display: true)
+            if !Self.framesApproximatelyEqual(window.frame, target) {
+                window.setFrame(target, display: window.isVisible)
+            }
             DispatchQueue.main.async { [weak self, weak window] in
-                if let window, window.frame != target {
+                if let window, !Self.framesApproximatelyEqual(window.frame, target) {
                     window.setFrame(target, display: true)
                 }
                 self?.isRestoring = false
@@ -104,6 +106,14 @@ public final class WindowFramePersistence {
 
     /// Читает сохранённый фрейм окна из `UserDefaults`.
     public func loadSavedFrame() -> NSRect? {
+        Self.loadSavedFrame(defaults: defaults, storageKey: storageKey)
+    }
+
+    /// Читает сохранённый фрейм окна для заданного хранилища.
+    nonisolated public static func loadSavedFrame(
+        defaults: UserDefaults = .standard,
+        storageKey: String = mainWindowStorageKey
+    ) -> NSRect? {
         guard let data = defaults.data(forKey: storageKey),
               let record = try? JSONDecoder().decode(WindowFrameRecord.self, from: data) else {
             return nil
@@ -111,8 +121,59 @@ public final class WindowFramePersistence {
         return record.rect
     }
 
+    /// Переводит координаты AppKit (origin снизу слева) в координаты SwiftUI `WindowPlacement` (origin сверху слева).
+    nonisolated public static func swiftUIPlacementRect(
+        fromAppKitFrame appKitFrame: NSRect,
+        primaryScreenHeight: CGFloat
+    ) -> CGRect {
+        CGRect(
+            x: appKitFrame.minX,
+            y: primaryScreenHeight - appKitFrame.maxY,
+            width: appKitFrame.width,
+            height: appKitFrame.height
+        )
+    }
+
+    /// Вычисляет начальную геометрию окна для `.defaultWindowPlacement` до показа окна на экране.
+    nonisolated public static func initialSwiftUIPlacement(
+        defaults: UserDefaults = .standard,
+        storageKey: String = mainWindowStorageKey,
+        minSize: NSSize = NSSize(width: 900, height: 560),
+        fallbackDisplayBounds: CGRect
+    ) -> CGRect? {
+        guard let saved = loadSavedFrame(defaults: defaults, storageKey: storageKey) else {
+            return nil
+        }
+        let screens: [NSRect]
+        let primaryHeight: CGFloat
+        if Thread.isMainThread {
+            (screens, primaryHeight) = MainActor.assumeIsolated {
+                let visible = screenVisibleFrames(preferred: nil)
+                let height = NSScreen.screens.first?.frame.height ?? fallbackDisplayBounds.height
+                return (visible, height)
+            }
+        } else {
+            screens = []
+            primaryHeight = fallbackDisplayBounds.height
+        }
+        let clamped = clampedFrame(saved, minSize: minSize, availableVisibleFrames: screens)
+        return swiftUIPlacementRect(fromAppKitFrame: clamped, primaryScreenHeight: primaryHeight)
+    }
+
+    /// Сравнивает два фрейма с допуском на округление точек SwiftUI/AppKit.
+    nonisolated public static func framesApproximatelyEqual(
+        _ a: NSRect,
+        _ b: NSRect,
+        tolerance: CGFloat = 2.0
+    ) -> Bool {
+        abs(a.minX - b.minX) <= tolerance
+            && abs(a.minY - b.minY) <= tolerance
+            && abs(a.width - b.width) <= tolerance
+            && abs(a.height - b.height) <= tolerance
+    }
+
     /// Ограничивает фрейм минимальным размером и видимыми границами активных экранов macOS.
-    public static func clampedFrame(
+    nonisolated public static func clampedFrame(
         _ saved: NSRect,
         minSize: NSSize,
         availableVisibleFrames: [NSRect]
