@@ -43,6 +43,9 @@
   1. Убедиться, что рабочее дерево чистое, `swift test`, `./scripts/build_app.sh` и `./scripts/package_dmg.sh` проходят без ошибок, а `develop` и `main` синхронизированы с `origin`.
   2. Вычислить следующую версию по `git tag --list 'v*' --sort=-v:refname | head -n 1` (первый релиз — `v1.0.0`).
   3. Создать аннотированный тег `git tag -a vX.Y.Z -m "Релиз MacComander vX.Y.Z: <краткое описание на русском>"` (без эмодзи и без `Co-authored-by`) и отправить `git push origin vX.Y.Z`.
-  4. Сразу после этого напрямую опубликовать собранный `dist/MacComander.dmg` (а также `MacComander-X.Y.Z.dmg` и `SHA256SUMS.txt`) в GitHub Releases через `gh release create vX.Y.Z ...` и проверить через `gh release view vX.Y.Z`, что файл `.dmg` появился на странице проекта (не полагаться на очередь GitHub Actions).
+  4. Сразу после этого напрямую опубликовать собранный `dist/MacComander.dmg` и `dist/SHA256SUMS.txt` в GitHub Releases через `gh release create vX.Y.Z ...` (при необходимости версионированной копии `MacComander-X.Y.Z.dmg` для релиза собирать её во временную папку `tmp/` и удалять после публикации) и проверить через `gh release view vX.Y.Z`, что файл `.dmg` появился на странице проекта (не полагаться на очередь GitHub Actions).
+- **Правило папки `dist/` и локального DMG:**
+  - После каждого вызова `./scripts/build_app.sh` обязательно сразу запускать `./scripts/package_dmg.sh`, чтобы локальный `dist/MacComander.dmg` всегда соответствовал актуальной сборке.
+  - В папке `dist/` должны храниться ТОЛЬКО `MacComander.app`, `MacComander.dmg` и `SHA256SUMS.txt` (запрещено оставлять версионированные копии вроде `MacComander-X.Y.Z.dmg` в `dist/`).
 - Сборка приложения: `./scripts/build_app.sh` -> валидация `codesign --verify --deep --strict dist/MacComander.app`.
-- Сборка DMG: `./scripts/package_dmg.sh` -> `dist/MacComander.dmg`.
+- Сборка DMG: `./scripts/package_dmg.sh` -> `dist/MacComander.dmg` и `dist/SHA256SUMS.txt`.

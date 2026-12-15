@@ -21,7 +21,7 @@ if [[ -d "/Volumes/$APP_NAME" ]]; then
     hdiutil detach "/Volumes/$APP_NAME" -force > "$ROOT_DIR/tmp/hdiutil_pre_detach.log" 2>&1 || true
 fi
 
-rm -rf "$STAGE_DIR" "$DMG_PATH" "$RW_DMG"
+rm -rf "$STAGE_DIR" "$DMG_PATH" "$RW_DMG" "$DIST_DIR"/${APP_NAME}-*.dmg "$DIST_DIR/SHA256SUMS.txt"
 mkdir -p "$STAGE_DIR" "$ROOT_DIR/tmp"
 
 cp -R "$APP_BUNDLE" "$STAGE_DIR/"
@@ -87,4 +87,5 @@ else
 fi
 
 rm -rf "$STAGE_DIR" "$ROOT_DIR/tmp/dmg-bg-1x.png" "$ROOT_DIR/tmp/dmg-bg-2x.png"
+(cd "$DIST_DIR" && shasum -a 256 "${APP_NAME}.dmg" > SHA256SUMS.txt)
 echo "Готово: $DMG_PATH"
