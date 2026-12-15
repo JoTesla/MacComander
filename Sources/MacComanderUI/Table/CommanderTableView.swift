@@ -193,6 +193,10 @@ final class CommanderTableView: NSTableView {
         return super.performKeyEquivalent(with: event)
     }
 
+    override func cancelOperation(_ sender: Any?) {
+        onClearQuickFilter?()
+    }
+
     override func keyDown(with event: NSEvent) {
         if !handleTableKeyDown(event) { super.keyDown(with: event) }
     }

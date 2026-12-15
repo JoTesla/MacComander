@@ -7,6 +7,23 @@ public final class ThemedTableRowView: NSTableRowView {
     public var theme: AppColorTheme = .macComanderAdaptive
     public var isActivePanel: Bool = true
     public var isMarkedItem: Bool = false
+    public var isCalculatingSize: Bool = false
+
+    public func updateShimmer() {
+        let accent = theme.isAdaptiveSystemDefault ? NSColor.controlAccentColor : theme.accentColor.nsColor
+        RowProgressShimmer.update(on: self, isActive: isCalculatingSize, accentColor: accent)
+    }
+
+    public override func layout() {
+        super.layout()
+        RowProgressShimmer.layout(on: self)
+    }
+
+    public override func prepareForReuse() {
+        super.prepareForReuse()
+        isCalculatingSize = false
+        RowProgressShimmer.update(on: self, isActive: false, accentColor: .controlAccentColor)
+    }
 
     public override var interiorBackgroundStyle: NSView.BackgroundStyle {
         theme.isAdaptiveSystemDefault ? super.interiorBackgroundStyle : .normal
@@ -184,10 +201,13 @@ public enum ThemedTableViews {
         }
         tableView.enumerateAvailableRowViews { rowView, row in
             guard let themed = rowView as? ThemedTableRowView else { return }
-            let isMarked = pane.visibleItems.indices.contains(row) && pane.selectedIDs.contains(pane.visibleItems[row].id)
+            let itemID = pane.visibleItems.indices.contains(row) ? pane.visibleItems[row].id : nil
+            let isMarked = itemID.map { pane.selectedIDs.contains($0) } ?? false
             themed.theme = theme
             themed.isActivePanel = isActivePanel
             themed.isMarkedItem = isMarked
+            themed.isCalculatingSize = itemID.map { pane.calculatingSizeIDs.contains($0) } ?? false
+            themed.updateShimmer()
             themed.needsDisplay = true
         }
     }

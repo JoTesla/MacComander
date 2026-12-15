@@ -112,7 +112,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
             isActivePanel: isActivePanel,
             quickFilter: pane.quickFilterText,
             itemIDs: pane.visibleItems.map(\.id),
-            selectedIDs: pane.selectedIDs,
+            selectedIDs: pane.selectedIDs, calculatingSizeIDs: pane.calculatingSizeIDs,
             cursorID: pane.cursorID
         )
         if context.coordinator.lastSignature != sig {
@@ -213,7 +213,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         let isActivePanel: Bool
         let quickFilter: String
         let itemIDs: [FileItem.ID]
-        let selectedIDs: Set<FileItem.ID>
+        let selectedIDs: Set<FileItem.ID>; let calculatingSizeIDs: Set<FileItem.ID>
         let cursorID: FileItem.ID?
     }
 
@@ -243,7 +243,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
                 isSelectedItem: parent.pane.selectedIDs.contains(item.id),
                 isActivePanel: parent.isActivePanel,
                 quickFilter: parent.pane.quickFilterText,
-                theme: parent.theme
+                theme: parent.theme, isCalculatingSize: parent.pane.calculatingSizeIDs.contains(item.id)
             )
             cell.onSingleClick = { [weak self] isCommand, isShift in
                 guard let self else { return }

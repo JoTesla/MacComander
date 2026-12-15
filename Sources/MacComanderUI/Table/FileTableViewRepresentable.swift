@@ -246,7 +246,10 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             rowView.theme = parent.theme
             rowView.isActivePanel = parent.isActivePanel
             if parent.pane.visibleItems.indices.contains(row) {
-                rowView.isMarkedItem = parent.pane.selectedIDs.contains(parent.pane.visibleItems[row].id)
+                let id = parent.pane.visibleItems[row].id
+                rowView.isMarkedItem = parent.pane.selectedIDs.contains(id)
+                rowView.isCalculatingSize = parent.pane.calculatingSizeIDs.contains(id)
+                rowView.updateShimmer()
             }
             return rowView
         }

@@ -221,6 +221,8 @@ public final class CommanderCollectionView: NSCollectionView {
         return super.performKeyEquivalent(with: event)
     }
 
+    public override func cancelOperation(_ sender: Any?) { onClearQuickFilter?() }
+
     public override func keyDown(with event: NSEvent) {
         if let nav = navigationShortcuts.match(keyCode: event.keyCode, charactersIgnoringModifiers: event.charactersIgnoringModifiers, modifierFlags: event.modifierFlags) {
             applyNavigationCommand(nav.command, extendSelection: nav.extendSelection)

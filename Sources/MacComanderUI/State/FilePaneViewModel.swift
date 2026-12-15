@@ -19,20 +19,25 @@ public final class FilePaneViewModel: ObservableObject {
     @Published public var statusMessage: String = ""
     @Published public var quickFilterText: String = ""
     @Published public var isQuickFilterVisible: Bool = false
+    @Published public internal(set) var calculatingSizeIDs: Set<FileItem.ID> = []
     @Published public private(set) var diskSpace: (availableBytes: Int64, totalBytes: Int64) = (0, 0)
     var searchResultsByTabID: [UUID: [FileItem]] = [:]
     var shiftSelectionAnchorID: FileItem.ID?
     var shiftSelectionBaseIDs: Set<FileItem.ID> = []
 
     private let fileReader: LocalFileReader
-    private let sizeCalculator: DirectorySizeCalculator
+    let sizeCalculator: DirectorySizeCalculator
     private let volumeReader: VolumeInfoReader
     let archiveProvider: ArchiveVFSProvider = ArchiveVFSProvider()
     var networkProvider: NetworkVFSProvider?
     private var directoryWatcher: DirectoryWatcher?
     private var watchedURL: URL?
     private var loadTask: Task<Void, Never>?
-    private var sizeTask: Task<Void, Never>?
+    var sizeTask: Task<Void, Never>?
+    var itemSizeTasks: [FileItem.ID: Task<Void, Never>] = [:]
+    var directorySizeProvider: @Sendable (URL) async throws -> Int64 = {
+        try await DirectorySizeCalculator().calculateSize(of: $0)
+    }
     private var diskSpaceTask: Task<Void, Never>?
     var onSessionChanged: (() -> Void)?
     var onDirectoryChanged: ((URL) -> Void)?
@@ -165,6 +170,7 @@ public final class FilePaneViewModel: ObservableObject {
         }
         selectedIDs.removeAll()
         cursorID = nil
+        cancelAllSizeCalculations()
         reload()
         onSessionChanged?()
         onDirectoryChanged?(target)
@@ -185,6 +191,7 @@ public final class FilePaneViewModel: ObservableObject {
         if let previousSearchID {
             searchResultsByTabID.removeValue(forKey: previousSearchID)
         }
+        cancelAllSizeCalculations()
         reload()
         onSessionChanged?()
         onDirectoryChanged?(currentURL)
@@ -197,6 +204,7 @@ public final class FilePaneViewModel: ObservableObject {
         if let previousSearchID {
             searchResultsByTabID.removeValue(forKey: previousSearchID)
         }
+        cancelAllSizeCalculations()
         reload()
         onSessionChanged?()
         onDirectoryChanged?(currentURL)
@@ -207,53 +215,6 @@ public final class FilePaneViewModel: ObservableObject {
         items = sortDescriptor.sort(newItems)
         cursorID = items.first?.id
         selectedIDs.removeAll()
-    }
-
-    public func calculateSizeForItem(_ item: FileItem) {
-        guard item.isDirectory, !item.isParentEntry, case .local(let url) = item.location else {
-            return
-        }
-        let calculator = sizeCalculator
-        Task { [weak self] in
-            guard let bytes = try? await calculator.calculateSize(of: url), let self else { return }
-            self.updateSize(bytes, forID: item.id)
-        }
-    }
-
-    public func calculateSizesForAllDirectories() {
-        let targets: [(FileItem.ID, URL)] = items.compactMap { item in
-            guard item.isDirectory, !item.isParentEntry, case .local(let url) = item.location else {
-                return nil
-            }
-            return (item.id, url)
-        }
-        guard !targets.isEmpty else { return }
-        let idByURL = Dictionary(targets.map { ($0.1.standardizedFileURL, $0.0) }, uniquingKeysWith: { first, _ in first })
-        sizeTask?.cancel()
-        let calculator = sizeCalculator
-        sizeTask = Task { [weak self] in
-            do {
-                for try await (url, bytes) in calculator.calculateAllSizes(in: targets.map(\.1)) {
-                    guard !Task.isCancelled, let self else { return }
-                    if let id = idByURL[url.standardizedFileURL] {
-                        self.updateSize(bytes, forID: id)
-                    }
-                }
-            } catch {
-                return
-            }
-        }
-    }
-
-    private func updateSize(_ bytes: Int64, forID id: FileItem.ID) {
-        guard let idx = items.firstIndex(where: { $0.id == id }) else { return }
-        let old = items[idx]
-        items[idx] = FileItem(
-            id: old.id, name: old.name, stem: old.stem, fileExtension: old.fileExtension,
-            isDirectory: old.isDirectory, isSymlink: old.isSymlink, isHidden: old.isHidden,
-            isParentEntry: old.isParentEntry, size: bytes, modificationDate: old.modificationDate,
-            permissions: old.permissions, location: old.location, symlinkTarget: old.symlinkTarget
-        )
     }
 
     private func refreshDiskSpace(for url: URL) {

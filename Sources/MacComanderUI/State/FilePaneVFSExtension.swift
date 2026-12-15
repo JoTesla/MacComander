@@ -50,6 +50,7 @@ extension FilePaneViewModel {
             }
             selectedIDs.removeAll()
             cursorID = pendingCursorID
+            cancelAllSizeCalculations()
             reloadVFSOrLocal(pendingCursorID: pendingCursorID)
             onSessionChanged?()
             onDirectoryChanged?(url)
@@ -65,6 +66,7 @@ extension FilePaneViewModel {
         tabs[activeTabIndex].title = Self.displayTitle(for: location)
         selectedIDs.removeAll()
         cursorID = nil
+        cancelAllSizeCalculations()
         reloadVFS(location: location, preservingSelection: false, pendingCursorID: pendingCursorID)
     }
 

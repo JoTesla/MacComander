@@ -74,6 +74,16 @@ final class FileGridCollectionItem: NSCollectionViewItem {
         self.view = root
     }
 
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        RowProgressShimmer.layout(on: cardView)
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        RowProgressShimmer.update(on: cardView, isActive: false, accentColor: .controlAccentColor)
+    }
+
     override func mouseDown(with event: NSEvent) {
         if let cv = collectionView, let win = cv.window, win.firstResponder !== cv {
             _ = win.makeFirstResponder(cv)
@@ -95,7 +105,8 @@ final class FileGridCollectionItem: NSCollectionViewItem {
         isSelectedItem: Bool,
         isActivePanel: Bool,
         quickFilter: String,
-        theme: AppColorTheme
+        theme: AppColorTheme,
+        isCalculatingSize: Bool = false
     ) {
         if currentMode != mode {
             currentMode = mode
@@ -171,5 +182,7 @@ final class FileGridCollectionItem: NSCollectionViewItem {
             cardView.layer?.backgroundColor = NSColor.clear.cgColor
             cardView.layer?.borderWidth = 0
         }
+        let shimmerColor = theme.isAdaptiveSystemDefault ? NSColor.controlAccentColor : theme.accentColor.nsColor
+        RowProgressShimmer.update(on: cardView, isActive: isCalculatingSize, accentColor: shimmerColor)
     }
 }
