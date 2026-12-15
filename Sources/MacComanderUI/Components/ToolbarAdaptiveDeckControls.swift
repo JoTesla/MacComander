@@ -83,7 +83,7 @@ public struct ToolbarDeckItem<Value: Hashable & Sendable>: Identifiable {
 }
 
 @MainActor
-private final class DeckFanHoverState: ObservableObject {
+final class DeckFanHoverState: ObservableObject {
     @Published var isExpanded = false
     @Published var hoveredIndex: Int?
     private var baseHovered = false
@@ -92,34 +92,30 @@ private final class DeckFanHoverState: ObservableObject {
 
     func updateBaseHover(_ hovered: Bool) {
         baseHovered = hovered
-        scheduleUpdate()
+        if hovered { collapseTask?.cancel(); collapseTask = nil; isExpanded = true } else { scheduleUpdate() }
     }
 
     func updateFanHover(_ hovered: Bool) {
-        fanHovered = hovered
-        if !hovered { hoveredIndex = nil }
-        scheduleUpdate()
+        if hovered {
+            guard isExpanded else { return }
+            collapseTask?.cancel(); collapseTask = nil; fanHovered = true
+        } else {
+            fanHovered = false; hoveredIndex = nil; scheduleUpdate()
+        }
     }
 
     func collapseImmediately() {
-        collapseTask?.cancel()
-        collapseTask = nil
-        baseHovered = false
-        fanHovered = false
-        hoveredIndex = nil
-        isExpanded = false
+        collapseTask?.cancel(); collapseTask = nil
+        baseHovered = false; fanHovered = false; hoveredIndex = nil; isExpanded = false
     }
 
     private func scheduleUpdate() {
         collapseTask?.cancel()
-        if baseHovered || fanHovered {
-            isExpanded = true
-            return
-        }
+        if baseHovered || (isExpanded && fanHovered) { collapseTask = nil; isExpanded = true; return }
         collapseTask = Task { @MainActor [weak self] in
-            do { try await Task.sleep(for: .milliseconds(130)) } catch { return }
-            guard let self, !self.baseHovered, !self.fanHovered else { return }
-            self.isExpanded = false
+            do { try await Task.sleep(for: .milliseconds(60)) } catch { return }
+            guard let self, !Task.isCancelled, !self.baseHovered, !self.fanHovered else { return }
+            self.fanHovered = false; self.hoveredIndex = nil; self.isExpanded = false
         }
     }
 }
@@ -165,7 +161,7 @@ public struct ToolbarDeckFanControl<Value: Hashable & Sendable>: View {
 
             Button {
                 FastTooltipPresenter.shared.hide()
-                state.updateBaseHover(!state.isExpanded)
+                if state.isExpanded { state.collapseImmediately() } else { state.updateBaseHover(true) }
             } label: {
                 HStack(spacing: 2) {
                     Image(systemName: "chevron.compact.left")
@@ -186,12 +182,16 @@ public struct ToolbarDeckFanControl<Value: Hashable & Sendable>: View {
         .overlay(alignment: .trailing) {
             if state.isExpanded {
                 expandedFanCapsule(cardH: cardH)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .trailing)))
+                    .allowsHitTesting(state.isExpanded)
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .scale(scale: 0.96, anchor: .trailing)),
+                        removal: .identity
+                    ))
             }
         }
         .onChange(of: state.isExpanded) { _, expanded in onExpandedChange(expanded) }
         .onDisappear { state.collapseImmediately() }
-        .animation(.spring(response: 0.24, dampingFraction: 0.82), value: state.isExpanded)
+        .animation(state.isExpanded ? .easeOut(duration: 0.16) : nil, value: state.isExpanded)
     }
 
     private func expandedFanCapsule(cardH: CGFloat) -> some View {

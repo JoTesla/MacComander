@@ -185,6 +185,45 @@ struct ToolbarLayoutTests {
     }
 
     @MainActor
+    @Test("DeckFanHoverState: фантомный hover по области веера не переоткрывает закрытое меню")
+    func deckFanHoverStateIgnoresPhantomFanHoverAfterCollapse() async throws {
+        let state = DeckFanHoverState()
+
+        // 1. Закрытое меню нельзя открыть случайным hover по области веера
+        state.updateFanHover(true)
+        #expect(!state.isExpanded)
+
+        // 2. Наведение на базовую кнопку открывает веер, переход на веер удерживает, уход — закрывает
+        state.updateBaseHover(true)
+        #expect(state.isExpanded)
+        state.updateFanHover(true)
+        state.updateBaseHover(false)
+        #expect(state.isExpanded)
+
+        state.updateFanHover(false)
+        for _ in 0..<60 where state.isExpanded {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(!state.isExpanded)
+
+        // 3. Запоздалый / фантомный hover по старой области веера не открывает меню снова
+        state.updateFanHover(true)
+        #expect(!state.isExpanded)
+
+        // 4. Немедленное закрытие после клика защищено от фантомного fanHover
+        state.updateBaseHover(true)
+        state.updateFanHover(true)
+        state.collapseImmediately()
+        #expect(!state.isExpanded)
+        state.updateFanHover(true)
+        #expect(!state.isExpanded)
+
+        // 5. Повторное наведение на саму базовую кнопку снова корректно открывает веер
+        state.updateBaseHover(true)
+        #expect(state.isExpanded)
+    }
+
+    @MainActor
     private static func findTables(in view: NSView) -> [CommanderTableView] {
         var result: [CommanderTableView] = []
         if let table = view as? CommanderTableView { result.append(table) }
