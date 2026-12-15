@@ -23,6 +23,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 private final class ShortcutRecordingState: ObservableObject {
     @Published var recordingAction: ShortcutAction?
     @Published var selectedTab: SettingsTab = .interface
+    let windowPersistence = SettingsWindowPersistence()
 }
 
 /// Окно настроек MacComander (`Cmd+,`): Интерфейс, Горячие клавиши и Цветовые схемы.
@@ -38,6 +39,7 @@ public struct SettingsWindowView: View {
 
     public var body: some View {
         let theme = settings.activeTheme
+        let initialSize = SettingsWindowPersistence.initialSize()
         VStack(spacing: 0) {
             settingsTabBar(theme: theme)
             Divider()
@@ -58,10 +60,21 @@ public struct SettingsWindowView: View {
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(minWidth: 660, minHeight: 500)
+        .frame(
+            minWidth: SettingsWindowPersistence.minSize.width,
+            idealWidth: initialSize.width,
+            maxWidth: .infinity,
+            minHeight: SettingsWindowPersistence.minSize.height,
+            idealHeight: initialSize.height,
+            maxHeight: .infinity
+        )
         .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.windowBackground.swiftUIColor)
         .foregroundStyle(theme.resolvedPrimaryText)
+        .background(SettingsWindowBridge(persistence: recorder.windowPersistence))
         .applyMacComanderTheme(theme, applyWindowBackground: true)
+        .onAppear {
+            recorder.windowPersistence.prepareForReappear()
+        }
         .onDisappear {
             settings.cancelThemePreview()
         }

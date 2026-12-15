@@ -187,4 +187,76 @@ struct WindowFramePersistenceTests {
         #expect(WindowFramePersistence.framesApproximatelyEqual(a, withinTolerance))
         #expect(!WindowFramePersistence.framesApproximatelyEqual(a, outsideTolerance))
     }
+
+    @Test("SettingsWindowPersistence: включает .resizable, сохраняет размер при закрытии и центрирует")
+    @MainActor
+    func settingsWindowResizablePersistenceAndCentering() async throws {
+        let suite = "SettingsWindowTest-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let visible = NSRect(x: 100, y: 50, width: 1440, height: 900)
+        let persistence = SettingsWindowPersistence(defaults: defaults, storageKey: "test.settings.size")
+
+        // Окно без .resizable при создании должно получить .resizable, minSize и позицию по центру
+        let window1 = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 500, height: 400),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        window1.isReleasedWhenClosed = false
+        defer { window1.close() }
+
+        persistence.attach(to: window1, visibleFrameOverride: visible)
+        #expect(window1.styleMask.contains(.resizable))
+        #expect(window1.minSize == SettingsWindowPersistence.minSize)
+        #expect(window1.frame == SettingsWindowPersistence.centeredFrame(
+            size: SettingsWindowPersistence.defaultSize, in: visible
+        ))
+
+        // Пользователь растянул окно пошире, сдвинул в угол и закрыл его
+        let expanded = NSRect(x: visible.minX + 10, y: visible.minY + 10, width: 920, height: 640)
+        window1.setFrame(expanded, display: false)
+        NotificationCenter.default.post(name: NSWindow.willCloseNotification, object: window1)
+        try await Task.sleep(for: .milliseconds(30))
+
+        #expect(persistence.loadSavedSize() == NSSize(width: 920, height: 640))
+        #expect(SettingsWindowPersistence.initialSize(defaults: defaults, storageKey: "test.settings.size") == NSSize(width: 920, height: 640))
+
+        // Повторное открытие в той же сессии возвращает размер 920x640 и центр экрана
+        persistence.prepareForReappear(visibleFrameOverride: visible)
+        let expectedCentered = SettingsWindowPersistence.centeredFrame(size: NSSize(width: 920, height: 640), in: visible)
+        #expect(window1.frame == expectedCentered)
+        persistence.detach()
+
+        // Новый запуск с новым окном также открывает его с размером 920x640 и по центру
+        let persistenceRestart = SettingsWindowPersistence(defaults: defaults, storageKey: "test.settings.size")
+        let window2 = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 660, height: 500),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        window2.isReleasedWhenClosed = false
+        defer { window2.close() }
+
+        persistenceRestart.attach(to: window2, visibleFrameOverride: visible)
+        #expect(window2.frame == expectedCentered)
+        persistenceRestart.detach()
+    }
+
+    @Test("SettingsWindowPersistence.centeredFrame: кламп больше visibleFrame и не меньше minSize")
+    @MainActor
+    func settingsCenteredFrameClamping() {
+        let smallScreen = NSRect(x: 0, y: 25, width: 800, height: 600)
+        let oversized = SettingsWindowPersistence.centeredFrame(size: NSSize(width: 2000, height: 1500), in: smallScreen)
+        #expect(oversized.size == smallScreen.size)
+        #expect(oversized.origin == smallScreen.origin)
+
+        let undersized = SettingsWindowPersistence.centeredFrame(size: NSSize(width: 300, height: 200), in: smallScreen)
+        #expect(undersized.size == SettingsWindowPersistence.minSize)
+        #expect(abs(undersized.midX - smallScreen.midX) <= 1)
+        #expect(abs(undersized.midY - smallScreen.midY) <= 1)
+    }
 }

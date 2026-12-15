@@ -269,6 +269,7 @@ struct MacComanderApp: App {
         Settings {
             SettingsWindowView(settings: settings)
         }
+        .windowResizability(.contentMinSize)
     }
 }
 
