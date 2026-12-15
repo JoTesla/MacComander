@@ -160,6 +160,37 @@ extension FilePaneViewModel {
         })
     }
 
+    public func openItem(_ item: FileItem) {
+        if item.isParentEntry { goUp(); return }
+        if item.isDirectory {
+            switch item.location {
+            case .local(let url):
+                if isPackageChecker(url) {
+                    openLocalURLWithDefaultApp(url, displayName: item.name)
+                } else {
+                    _ = navigate(to: url)
+                }
+            case .archive, .remote:
+                openVFSLocation(item.location)
+            case .searchResults:
+                break
+            }
+            return
+        }
+        if tryOpenArchive(item: item) { return }
+        if case .local(let url) = item.location {
+            openLocalURLWithDefaultApp(url, displayName: item.name)
+        }
+    }
+
+    private func openLocalURLWithDefaultApp(_ url: URL, displayName: String) {
+        if externalURLOpener(url) {
+            statusMessage = ""
+        } else {
+            statusMessage = "Не удалось открыть «\(displayName)»: не найдено приложение по умолчанию"
+        }
+    }
+
     static func displayTitle(for location: VFSLocation) -> String {
         switch location {
         case .local(let url):

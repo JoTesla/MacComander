@@ -1,3 +1,4 @@
+import AppKit
 import CoreArchives
 import CoreFileSystem
 import CoreModels
@@ -35,6 +36,8 @@ public final class FilePaneViewModel: ObservableObject {
     private var diskSpaceTask: Task<Void, Never>?
     var onSessionChanged: (() -> Void)?
     var onDirectoryChanged: ((URL) -> Void)?
+    var externalURLOpener: (URL) -> Bool = { NSWorkspace.shared.open($0) }
+    var isPackageChecker: (URL) -> Bool = { NSWorkspace.shared.isFilePackage(atPath: $0.resolvingSymlinksInPath().path) }
 
     public var activeTab: PaneTabState {
         let safeIndex = min(max(0, activeTabIndex), max(0, tabs.count - 1))
@@ -197,17 +200,6 @@ public final class FilePaneViewModel: ObservableObject {
         reload()
         onSessionChanged?()
         onDirectoryChanged?(currentURL)
-    }
-
-    public func openItem(_ item: FileItem) {
-        if item.isParentEntry { goUp(); return }
-        if item.isDirectory {
-            if case .local(let url) = item.location { _ = navigate(to: url) }
-            else if case .archive = item.location { openVFSLocation(item.location) }
-            else if case .remote = item.location { openVFSLocation(item.location) }
-            return
-        }
-        _ = tryOpenArchive(item: item)
     }
 
     /// Устанавливает список элементов напрямую для модульных тестов.

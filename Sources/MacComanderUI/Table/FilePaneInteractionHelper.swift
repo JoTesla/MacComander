@@ -71,10 +71,21 @@ public enum FileContextMenuBuilder {
            !pane.visibleItems[row].isParentEntry {
             let item = pane.visibleItems[row]
             menu.addItem(FileContextMenuItem(title: "Открыть") { pane.openItem(item) })
+            if item.isDirectory, case .local(let url) = item.location, pane.isPackageChecker(url) {
+                menu.addItem(FileContextMenuItem(title: "Показать содержимое пакета") {
+                    _ = pane.navigate(to: url)
+                })
+            }
             if !item.isDirectory {
-                menu.addItem(FileContextMenuItem(title: "Просмотр (F3)", actionBlock: callbacks.onOpenLister))
+                menu.addItem(FileContextMenuItem(title: "Просмотр (F3)") {
+                    pane.cursorID = item.id
+                    callbacks.onOpenLister()
+                })
                 if case .local = item.location {
-                    menu.addItem(FileContextMenuItem(title: "Правка (F4)", actionBlock: callbacks.onEditFile))
+                    menu.addItem(FileContextMenuItem(title: "Правка (F4)") {
+                        pane.cursorID = item.id
+                        callbacks.onEditFile()
+                    })
                 }
             }
             menu.addItem(FileContextMenuItem(title: "Быстрый просмотр (Quick Look)", actionBlock: callbacks.onOpenQuickLook))

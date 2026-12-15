@@ -200,7 +200,11 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             field.lineBreakMode = .byTruncatingTail
         }
 
-        @objc func handleDoubleClick() { openCurrentRow() }
+        @objc func handleDoubleClick() {
+            guard let tv = tableView, tv.clickedRow >= 0,
+                  parent.pane.visibleItems.indices.contains(tv.clickedRow) else { return }
+            parent.pane.openItem(parent.pane.visibleItems[tv.clickedRow])
+        }
 
         func openCurrentRow() {
             guard let row = tableView?.selectedRow, parent.pane.visibleItems.indices.contains(row) else { return }
