@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 APP_NAME="MacComander"
-APP_VERSION="${APP_VERSION:-1.3.0}"
+APP_VERSION="${APP_VERSION:-1.3.1}"
 APP_BUILD="${APP_BUILD:-1}"
 CODESIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
 DIST_DIR="$ROOT_DIR/dist"
