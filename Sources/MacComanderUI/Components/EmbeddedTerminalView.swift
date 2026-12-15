@@ -4,6 +4,7 @@ import SwiftUI
 /// Выдвижная панель встроенного PTY-терминала.
 public struct EmbeddedTerminalView: View {
     @StateObject private var session = PTYTerminalSession()
+    @StateObject private var heightController = TerminalHeightController()
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appTheme) private var appTheme
     let syncURL: URL?
@@ -22,6 +23,11 @@ public struct EmbeddedTerminalView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
+            TerminalResizeHandle(
+                controller: heightController,
+                pillColor: appTheme.isAdaptiveSystemDefault ? .tertiaryLabelColor : appTheme.secondaryText.nsColor
+            )
+            .frame(height: 10)
             headerBar
             Divider()
             outputArea
@@ -36,7 +42,7 @@ public struct EmbeddedTerminalView: View {
             Divider()
             inputRow
         }
-        .frame(height: 190)
+        .frame(height: heightController.height)
         .surfaceCard(isActive: true)
         .onAppear {
             applyDisplayTheme()
