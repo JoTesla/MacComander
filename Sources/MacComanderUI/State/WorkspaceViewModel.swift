@@ -20,6 +20,7 @@ public final class WorkspaceViewModel: ObservableObject {
     private let volumeReader: VolumeInfoReader
     private let defaults: UserDefaults
     private let sessionKey: String
+    private var volumesTask: Task<Void, Never>?
     private nonisolated(unsafe) var mountObservers: [NSObjectProtocol] = []
 
     public var activePane: FilePaneViewModel {
@@ -76,6 +77,7 @@ public final class WorkspaceViewModel: ObservableObject {
         )
 
         if loadInitialData {
+            volumes = volumeReader.baseLocalVolumes()
             refreshVolumes()
             leftPane.reload()
             rightPane.reload()
@@ -93,6 +95,7 @@ public final class WorkspaceViewModel: ObservableObject {
     }
 
     deinit {
+        volumesTask?.cancel()
         let center = NSWorkspace.shared.notificationCenter
         for observer in mountObservers {
             center.removeObserver(observer)
@@ -100,7 +103,17 @@ public final class WorkspaceViewModel: ObservableObject {
     }
 
     public func refreshVolumes() {
-        volumes = volumeReader.availableVolumes()
+        if volumes.isEmpty {
+            volumes = volumeReader.baseLocalVolumes()
+        }
+        volumesTask?.cancel()
+        let reader = volumeReader
+        volumesTask = Task { [weak self] in
+            guard let loaded = try? await reader.availableVolumesAsync(),
+                  !Task.isCancelled,
+                  let self else { return }
+            self.volumes = loaded
+        }
     }
 
     /// Отключает сетевой или внешний том и возвращает все открытые на нём вкладки (включая закреплённые) в домашнюю папку.

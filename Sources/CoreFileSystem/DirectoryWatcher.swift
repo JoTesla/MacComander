@@ -33,6 +33,17 @@ public final class DirectoryWatcher: Sendable {
         stop()
     }
 
+    /// Запускает наблюдение за файловой системой асинхронно на очереди наблюдателя, не блокируя главный поток.
+    public func startAsync() {
+        state.withLock { $0.isStopped = false }
+        queue.async { [weak self] in
+            guard let self else { return }
+            let stopped = self.state.withLock { $0.isStopped }
+            guard !stopped else { return }
+            try? self.start()
+        }
+    }
+
     /// Запускает наблюдение за файловой системой в целевой директории.
     public func start() throws {
         let path = directoryURL.path
@@ -56,11 +67,18 @@ public final class DirectoryWatcher: Sendable {
             self?.scheduleDebouncedNotification()
         }
 
-        let previousSource: (any DispatchSourceFileSystemObject)? = state.withLock { current in
+        let (previousSource, shouldAbort) = state.withLock { current -> ((any DispatchSourceFileSystemObject)?, Bool) in
+            if current.isStopped {
+                return (nil, true)
+            }
             let prev = current.source
             current.source = source
             current.isStopped = false
-            return prev
+            return (prev, false)
+        }
+        if shouldAbort {
+            source.cancel()
+            return
         }
         previousSource?.cancel()
         source.resume()

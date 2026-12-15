@@ -16,6 +16,7 @@ public final class FilePaneViewModel: ObservableObject {
     @Published public var showHiddenFiles: Bool
     @Published public var hideDSStoreFiles: Bool = true
     @Published public internal(set) var isLoading = false
+    @Published public private(set) var loadingPath: String = ""
     @Published public var statusMessage: String = ""
     @Published public var quickFilterText: String = ""
     @Published public var isQuickFilterVisible: Bool = false
@@ -43,6 +44,9 @@ public final class FilePaneViewModel: ObservableObject {
     var onDirectoryChanged: ((URL) -> Void)?
     var externalURLOpener: (URL) -> Bool = { NSWorkspace.shared.open($0) }
     var isPackageChecker: (URL) -> Bool = { NSWorkspace.shared.isFilePackage(atPath: $0.resolvingSymlinksInPath().path) }
+    var directoryReader: @Sendable (URL, Bool) async throws -> [FileItem] = { url, includeHidden in
+        try await LocalFileReader().readDirectory(at: url, includeHidden: includeHidden)
+    }
 
     public var activeTab: PaneTabState {
         let safeIndex = min(max(0, activeTabIndex), max(0, tabs.count - 1))
@@ -119,16 +123,19 @@ public final class FilePaneViewModel: ObservableObject {
         let includeHidden = showHiddenFiles
         let hideDSStore = hideDSStoreFiles
         let descriptor = sortDescriptor
-        let reader = fileReader
+        let reader = directoryReader
 
-        refreshDiskSpace(for: targetURL)
-        restartWatcherIfNeeded(for: targetURL)
+        if watchedURL != targetURL.standardizedFileURL {
+            stopWatcher()
+        }
 
         loadTask?.cancel()
+        loadingPath = targetURL.path
         isLoading = true
+        statusMessage = ""
         loadTask = Task { [weak self] in
             do {
-                let loaded = try await reader.readDirectory(at: targetURL, includeHidden: includeHidden)
+                let loaded = try await reader(targetURL, includeHidden)
                 guard !Task.isCancelled, let self else { return }
                 let filtered = Self.excludingDSStore(loaded, hideDSStore: hideDSStore)
                 let sorted = descriptor.sort(filtered)
@@ -144,12 +151,16 @@ public final class FilePaneViewModel: ObservableObject {
                     self.cursorID = sorted.first?.id
                 }
                 self.isLoading = false
+                self.loadingPath = ""
                 self.statusMessage = ""
+                self.restartWatcherIfNeeded(for: targetURL)
+                self.refreshDiskSpace(for: targetURL)
             } catch is CancellationError {
                 return
             } catch {
                 guard let self else { return }
                 self.isLoading = false
+                self.loadingPath = ""
                 self.statusMessage = error.localizedDescription
             }
         }
@@ -225,10 +236,30 @@ public final class FilePaneViewModel: ObservableObject {
         diskSpaceTask?.cancel()
         let reader = volumeReader
         diskSpaceTask = Task { [weak self] in
-            let work = Task.detached(priority: .utility) { reader.diskSpace(at: url) }
-            let space = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-            guard !Task.isCancelled, let self else { return }
+            guard let space = try? await reader.diskSpaceAsync(at: url),
+                  !Task.isCancelled,
+                  let self else { return }
             self.diskSpace = space
+        }
+    }
+
+    /// Немедленно отменяет зависшую или длительную загрузку каталога в текущей вкладке.
+    public func cancelCurrentLoad() {
+        loadTask?.cancel()
+        loadTask = nil
+        diskSpaceTask?.cancel()
+        stopWatcher()
+        isLoading = false
+        loadingPath = ""
+        statusMessage = "Загрузка отменена"
+    }
+
+    /// Отменяет загрузку и переводит панель в домашнюю директорию.
+    public func navigateToHome() {
+        cancelCurrentLoad()
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        if !navigate(to: home) {
+            addTab(url: home)
         }
     }
 
@@ -247,7 +278,7 @@ public final class FilePaneViewModel: ObservableObject {
                 self?.reload(preservingSelection: true)
             }
         }
-        try? watcher.start()
+        watcher.startAsync()
         directoryWatcher = watcher
     }
 }

@@ -30,58 +30,63 @@ struct PaneFilesHostView: View {
     let onCursorChanged: (FileItem?) -> Void
 
     var body: some View {
-        if pane.activeViewMode == .table {
-            FileTableViewRepresentable(
-                pane: pane,
-                scale: scale,
-                isActivePanel: isActivePanel,
-                focusToken: focusToken,
-                theme: theme,
-                rightClickMode: rightClickMode,
-                navigationShortcuts: navigationShortcuts,
-                goUpOnBackspace: goUpOnBackspace,
-                onSwitchPanel: onSwitchPanel,
-                onActivatePanel: onSyncFirstResponder,
-                onToggleHidden: onToggleHidden,
-                onRequestMaskDialog: onRequestMaskDialog,
-                onCopy: onCopy,
-                onMove: onMove,
-                onCreateDirectory: onCreateDirectory,
-                onDelete: onDelete,
-                onRenameItem: onRenameItem,
-                onDropURLs: onDropURLs,
-                onOpenLister: onOpenLister,
-                onEditFile: onEditFile,
-                onOpenQuickLook: onOpenQuickLook,
-                onCursorChanged: onCursorChanged
-            )
-        } else {
-            FileCollectionViewRepresentable(
-                pane: pane,
-                viewMode: pane.activeViewMode,
-                scale: scale,
-                iconsSize: iconsViewSize,
-                briefColumnWidth: briefColumnWidth,
-                isActivePanel: isActivePanel,
-                focusToken: focusToken,
-                theme: theme,
-                rightClickMode: rightClickMode,
-                navigationShortcuts: navigationShortcuts,
-                goUpOnBackspace: goUpOnBackspace,
-                onSwitchPanel: onSwitchPanel,
-                onActivatePanel: onActivatePanel,
-                onSyncFirstResponder: onSyncFirstResponder,
-                onToggleHidden: onToggleHidden,
-                onRequestMaskDialog: onRequestMaskDialog,
-                onCopy: onCopy,
-                onMove: onMove,
-                onCreateDirectory: onCreateDirectory,
-                onDelete: onDelete,
-                onOpenLister: onOpenLister,
-                onEditFile: onEditFile,
-                onOpenQuickLook: onOpenQuickLook,
-                onCursorChanged: onCursorChanged
-            )
+        Group {
+            if pane.activeViewMode == .table {
+                FileTableViewRepresentable(
+                    pane: pane,
+                    scale: scale,
+                    isActivePanel: isActivePanel,
+                    focusToken: focusToken,
+                    theme: theme,
+                    rightClickMode: rightClickMode,
+                    navigationShortcuts: navigationShortcuts,
+                    goUpOnBackspace: goUpOnBackspace,
+                    onSwitchPanel: onSwitchPanel,
+                    onActivatePanel: onSyncFirstResponder,
+                    onToggleHidden: onToggleHidden,
+                    onRequestMaskDialog: onRequestMaskDialog,
+                    onCopy: onCopy,
+                    onMove: onMove,
+                    onCreateDirectory: onCreateDirectory,
+                    onDelete: onDelete,
+                    onRenameItem: onRenameItem,
+                    onDropURLs: onDropURLs,
+                    onOpenLister: onOpenLister,
+                    onEditFile: onEditFile,
+                    onOpenQuickLook: onOpenQuickLook,
+                    onCursorChanged: onCursorChanged
+                )
+            } else {
+                FileCollectionViewRepresentable(
+                    pane: pane,
+                    viewMode: pane.activeViewMode,
+                    scale: scale,
+                    iconsSize: iconsViewSize,
+                    briefColumnWidth: briefColumnWidth,
+                    isActivePanel: isActivePanel,
+                    focusToken: focusToken,
+                    theme: theme,
+                    rightClickMode: rightClickMode,
+                    navigationShortcuts: navigationShortcuts,
+                    goUpOnBackspace: goUpOnBackspace,
+                    onSwitchPanel: onSwitchPanel,
+                    onActivatePanel: onActivatePanel,
+                    onSyncFirstResponder: onSyncFirstResponder,
+                    onToggleHidden: onToggleHidden,
+                    onRequestMaskDialog: onRequestMaskDialog,
+                    onCopy: onCopy,
+                    onMove: onMove,
+                    onCreateDirectory: onCreateDirectory,
+                    onDelete: onDelete,
+                    onOpenLister: onOpenLister,
+                    onEditFile: onEditFile,
+                    onOpenQuickLook: onOpenQuickLook,
+                    onCursorChanged: onCursorChanged
+                )
+            }
+        }
+        .overlay {
+            PaneLoadingOverlayView(pane: pane)
         }
     }
 }

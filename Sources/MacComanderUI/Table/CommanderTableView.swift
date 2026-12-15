@@ -1,5 +1,6 @@
 import AppKit
 import CoreModels
+import UniformTypeIdentifiers
 
 /// Кэш системных иконок для плавного скролла больших списков файлов.
 @MainActor
@@ -7,6 +8,7 @@ final class FileIconCache {
     static let shared = FileIconCache()
 
     private var byExtension: [String: NSImage] = [:]
+    private var byAppPath: [String: NSImage] = [:]
     private var folderIcon: NSImage?
     private var symlinkBadgeIcon: NSImage?
 
@@ -21,7 +23,15 @@ final class FileIconCache {
                 base = image
             }
         } else if item.fileExtension == "app", case .local(let url) = item.location {
-            base = NSWorkspace.shared.icon(forFile: url.path)
+            if url.path.hasPrefix("/Volumes/") {
+                base = NSWorkspace.shared.icon(for: .applicationBundle)
+            } else if let cached = byAppPath[url.path] {
+                base = cached
+            } else {
+                let image = NSWorkspace.shared.icon(forFile: url.path)
+                byAppPath[url.path] = image
+                base = image
+            }
         } else if item.isSymlink {
             if let cached = symlinkBadgeIcon {
                 base = cached
@@ -31,15 +41,16 @@ final class FileIconCache {
                 base = image
             }
         } else {
-            let extKey = item.fileExtension.isEmpty ? "__plain__" : item.fileExtension
+            let extKey = item.fileExtension.isEmpty ? "__plain__" : item.fileExtension.lowercased()
             if let cached = byExtension[extKey] {
                 base = cached
-            } else if case .local(let url) = item.location {
-                let image = NSWorkspace.shared.icon(forFile: url.path)
-                byExtension[extKey] = image
-                base = image
             } else {
-                let image = NSWorkspace.shared.icon(for: .data)
+                let image: NSImage
+                if !item.fileExtension.isEmpty, let utType = UTType(filenameExtension: item.fileExtension) {
+                    image = NSWorkspace.shared.icon(for: utType)
+                } else {
+                    image = NSWorkspace.shared.icon(for: .data)
+                }
                 byExtension[extKey] = image
                 base = image
             }
