@@ -5,9 +5,26 @@ import Foundation
 
 /// Воркер фоновых файловых операций (копирование 1 МБ блоками, F6, F7, F8, Shift+F6).
 public struct FileOperationsWorker: Sendable {
+    public static let trashUnsupportedErrorPrefix = "Том не поддерживает Корзину:"
+
     private let copyEngine = FileCopyEngine()
 
     public init() {}
+
+    /// Определяет ошибку неподдержки Корзины (характерно для сетевых томов SMB/FTP и части внешних ФС).
+    public static func isTrashUnsupportedError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFeatureUnsupportedError {
+            return true
+        }
+        if nsError.domain == NSPOSIXErrorDomain && (nsError.code == Int(ENOTSUP) || nsError.code == Int(EXDEV)) {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+            return isTrashUnsupportedError(underlying)
+        }
+        return false
+    }
 
     /// Копирует список элементов в целевую директорию с разрешением конфликтов и фильтром по маске.
     public func copyItems(
@@ -122,7 +139,14 @@ public struct FileOperationsWorker: Sendable {
             let target = url.standardizedFileURL
             if moveToTrash {
                 var resultingURL: NSURL?
-                try fm.trashItem(at: target, resultingItemURL: &resultingURL)
+                do {
+                    try fm.trashItem(at: target, resultingItemURL: &resultingURL)
+                } catch {
+                    if Self.isTrashUnsupportedError(error) {
+                        throw VFSError.ioError("\(Self.trashUnsupportedErrorPrefix) \(target.lastPathComponent)")
+                    }
+                    throw error
+                }
             } else {
                 try fm.removeItem(at: target)
             }

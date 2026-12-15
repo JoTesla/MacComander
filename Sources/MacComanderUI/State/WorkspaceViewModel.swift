@@ -12,7 +12,7 @@ public final class WorkspaceViewModel: ObservableObject {
     @Published public private(set) var panelFocusToken: UInt64 = 1
     @Published public var showTerminal: Bool = false
     @Published public var isSearchPresented: Bool = false
-    @Published public private(set) var volumes: [VolumeEntry] = []
+    @Published public internal(set) var volumes: [VolumeEntry] = []
     @Published public var lastNotification: String = "Готово к работе"
     @Published public private(set) var notificationToken: UInt64 = 0
     @Published public var terminalSyncURL: URL?

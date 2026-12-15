@@ -22,6 +22,7 @@ public struct QuickFilterBarView: View {
                     TextField("Быстрый фильтр...", text: $pane.quickFilterText)
                         .textFieldStyle(.plain)
                         .font(.system(size: max(11, scale.fontSize - 1)))
+                        .frame(minWidth: 0, maxWidth: .infinity)
                         .onSubmit {
                             onDismiss()
                         }
@@ -33,6 +34,7 @@ public struct QuickFilterBarView: View {
                     Text("\(matchedCount) / \(pane.totalFileCount)")
                         .font(.system(size: max(10, scale.fontSize - 2)).monospacedDigit())
                         .foregroundStyle(Color.secondary)
+                        .lineLimit(1)
                     Button {
                         pane.clearQuickFilter()
                         onDismiss()

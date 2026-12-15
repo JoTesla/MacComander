@@ -136,4 +136,59 @@ struct ToolbarLayoutTests {
         #expect(ToolbarAdaptiveLayoutPlanner.fanOffset(index: 0, count: 4, segmentStep: 48, isExpanded: false) == 144)
         #expect(ToolbarAdaptiveLayoutPlanner.fanOffset(index: 0, count: 4, segmentStep: 48, isExpanded: true) == 0)
     }
+
+    @MainActor
+    @Test("HSplitView не расширяет левую панель при очень длинном пути в крошках и длинном statusMessage")
+    func longBreadcrumbPathDoesNotExpandLeftPaneInHSplitView() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("MC-SplitWidth-\(UUID().uuidString)")
+        let longSubdir = root
+            .appendingPathComponent("VeryLongDirectorySegment_One_Two_Three_Four")
+            .appendingPathComponent("Another_Ultra_Long_Directory_Name_With_Many_Words_For_Testing_ScrollView_Clamp")
+        let shortSubdir = root.appendingPathComponent("Short")
+        try fm.createDirectory(at: longSubdir, withIntermediateDirectories: true)
+        try fm.createDirectory(at: shortSubdir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+
+        let suiteName = "MC-SplitTest-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let workspace = WorkspaceViewModel(defaults: defaults, loadInitialData: false, restoreTabsOnLaunch: false)
+        _ = workspace.leftPane.navigate(to: longSubdir)
+        _ = workspace.rightPane.navigate(to: shortSubdir)
+        workspace.leftPane.statusMessage = String(repeating: "Очень длинное сообщение ошибки удаления ", count: 3)
+
+        let windowWidth: CGFloat = 1100
+        let window = NSWindow(
+            contentRect: NSRect(x: -10000, y: -10000, width: windowWidth, height: 620),
+            styleMask: [.titled, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = NSHostingView(rootView: WorkspaceRootView(interfaceScale: .constant(.standard), workspace: workspace))
+        window.orderBack(nil)
+        window.layoutIfNeeded()
+        window.displayIfNeeded()
+        try await Task.sleep(for: .milliseconds(100))
+
+        let tables = Self.findTables(in: try #require(window.contentView))
+        try #require(tables.count == 2)
+        let sorted = tables.sorted { $0.convert(NSPoint.zero, to: nil).x < $1.convert(NSPoint.zero, to: nil).x }
+        let leftWidth = sorted[0].enclosingScrollView?.frame.width ?? sorted[0].frame.width
+        let rightWidth = sorted[1].enclosingScrollView?.frame.width ?? sorted[1].frame.width
+
+        #expect(leftWidth <= windowWidth * 0.62)
+        #expect(rightWidth >= windowWidth * 0.35)
+    }
+
+    @MainActor
+    private static func findTables(in view: NSView) -> [CommanderTableView] {
+        var result: [CommanderTableView] = []
+        if let table = view as? CommanderTableView { result.append(table) }
+        for subview in view.subviews { result.append(contentsOf: findTables(in: subview)) }
+        return result
+    }
 }

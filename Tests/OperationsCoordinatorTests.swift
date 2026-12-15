@@ -1,5 +1,7 @@
+import CoreFileSystem
 import CoreModels
 import CoreOperations
+import Darwin
 import Foundation
 import Testing
 @testable import MacComanderUI
@@ -139,6 +141,7 @@ struct OperationsCoordinatorTests {
         workspace.leftPane.cursorID = item1.id
 
         let coordinator = OperationsCoordinator(workspace: workspace)
+        let tokenBefore = workspace.notificationToken
         coordinator.requestDelete(permanent: true)
         #expect(coordinator.activeDialog == .delete(permanent: true))
         coordinator.confirmDelete(permanent: true)
@@ -153,6 +156,60 @@ struct OperationsCoordinatorTests {
         #expect(!FileManager.default.fileExists(atPath: f1.path))
         #expect(FileManager.default.fileExists(atPath: f2.path))
         #expect(workspace.leftPane.cursorID == item2.id)
+        #expect(workspace.notificationToken > tokenBefore)
+    }
+
+    @Test("Сетевой том переключает F8 в безвозвратное удаление с предупреждением, а локальный — в Корзину")
+    @MainActor
+    func networkVolumeDeleteSwitchesToPermanentWithWarning() throws {
+        let suiteName = "MacComanderNetDel.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let netRoot = URL(fileURLWithPath: "/Volumes/AAA")
+        let netFile = URL(fileURLWithPath: "/Volumes/AAA/Videos/canvas-bottom.png")
+        let localFile = URL(fileURLWithPath: "/Users/test/local.txt")
+        let volumes = [
+            VolumeEntry(url: netRoot, name: "AAA", kind: .network, availableBytes: 0, totalBytes: 1_000_000_000, isEjectable: true)
+        ]
+
+        #expect(OperationsCoordinator.isOnNetworkVolume(netFile, volumes: volumes))
+        #expect(!OperationsCoordinator.isOnNetworkVolume(localFile, volumes: volumes))
+
+        let workspace = WorkspaceViewModel(defaults: defaults, loadInitialData: false)
+        workspace.volumes = volumes
+        let coordinator = OperationsCoordinator(workspace: workspace)
+
+        let netItem = FileItem(name: "canvas-bottom.png", isDirectory: false, size: 10, location: .local(netFile))
+        workspace.leftPane.replaceItemsForTesting([netItem])
+        workspace.leftPane.cursorID = netItem.id
+
+        coordinator.requestDelete(permanent: false)
+        #expect(coordinator.activeDialog == .delete(permanent: true))
+        #expect(coordinator.deleteTrashUnsupported == true)
+        coordinator.dismissDialog()
+        #expect(coordinator.deleteTrashUnsupported == false)
+
+        let localItem = FileItem(name: "local.txt", isDirectory: false, size: 10, location: .local(localFile))
+        workspace.leftPane.replaceItemsForTesting([localItem])
+        workspace.leftPane.cursorID = localItem.id
+
+        coordinator.requestDelete(permanent: false)
+        #expect(coordinator.activeDialog == .delete(permanent: false))
+        #expect(coordinator.deleteTrashUnsupported == false)
+    }
+
+    @Test("FileOperationsWorker распознаёт ошибки неподдержки Корзины")
+    func trashUnsupportedErrorDetection() {
+        let cocoaErr = NSError(domain: NSCocoaErrorDomain, code: NSFeatureUnsupportedError)
+        let posixErr = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOTSUP))
+        let wrappedErr = NSError(domain: "TestDomain", code: 1, userInfo: [NSUnderlyingErrorKey: cocoaErr])
+        let unrelatedErr = NSError(domain: NSPOSIXErrorDomain, code: Int(EACCES))
+
+        #expect(FileOperationsWorker.isTrashUnsupportedError(cocoaErr))
+        #expect(FileOperationsWorker.isTrashUnsupportedError(posixErr))
+        #expect(FileOperationsWorker.isTrashUnsupportedError(wrappedErr))
+        #expect(!FileOperationsWorker.isTrashUnsupportedError(unrelatedErr))
     }
 
     @Test("Отмена задачи при открытом окне конфликта завершает continuation")

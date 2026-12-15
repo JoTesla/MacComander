@@ -82,9 +82,9 @@ public struct WorkspaceRootView: View {
 
                 HSplitView {
                     panelCard(side: .left, pane: workspace.leftPane)
-                        .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(minWidth: 280, idealWidth: 500, maxWidth: .infinity, maxHeight: .infinity)
                     panelCard(side: .right, pane: workspace.rightPane)
-                        .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(minWidth: 280, idealWidth: 500, maxWidth: .infinity, maxHeight: .infinity)
                 }
 
                 OperationProgressBannerView(
@@ -234,6 +234,7 @@ public struct WorkspaceRootView: View {
             }
             PaneStatusBarView(pane: pane, scale: interfaceScale)
         }
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
         .surfaceCard(isActive: isActive)
         .contentShape(Rectangle())
         .onTapGesture {

@@ -77,13 +77,13 @@ extension OperationsCoordinator {
                 work.cancel()
             }
             errorMessage = nil
-            workspace.lastNotification = "Скопировано объектов (VFS): \(items.filter { !$0.isParentEntry }.count)"
+            workspace.postNotification("Скопировано объектов (VFS): \(items.filter { !$0.isParentEntry }.count)")
             destinationPane.reload(preservingSelection: true)
         } catch is CancellationError {
-            workspace.lastNotification = "Операция VFS отменена"
+            workspace.postNotification("Операция VFS отменена")
         } catch {
             errorMessage = error.localizedDescription
-            workspace.lastNotification = "Ошибка VFS: \(error.localizedDescription)"
+            workspace.postNotification("Ошибка VFS: \(error.localizedDescription)")
         }
     }
 

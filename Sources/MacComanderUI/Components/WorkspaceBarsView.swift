@@ -241,22 +241,29 @@ public struct PaneStatusBarView: View {
     @Environment(\.appTheme) private var appTheme
 
     public var body: some View {
-        HStack {
+        HStack(spacing: 8) {
             let selectedSize = ByteCountFormatter.string(fromByteCount: pane.selectedBytes, countStyle: .file)
             Text("Выбрано \(pane.selectedCount) из \(pane.totalFileCount) файлов (\(selectedSize))")
                 .lineLimit(1)
-            Spacer()
+                .truncationMode(.tail)
+                .frame(minWidth: 0, alignment: .leading)
+            Spacer(minLength: 4)
             if !pane.statusMessage.isEmpty {
                 Text(pane.statusMessage)
                     .foregroundStyle(Color.orange)
                     .lineLimit(1)
-                Spacer()
+                    .truncationMode(.middle)
+                    .frame(minWidth: 0)
+                Spacer(minLength: 4)
             }
             let free = ByteCountFormatter.string(fromByteCount: pane.diskSpace.availableBytes, countStyle: .file)
             let total = ByteCountFormatter.string(fromByteCount: pane.diskSpace.totalBytes, countStyle: .file)
             Text("Свободно: \(free) из \(total)")
                 .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(minWidth: 0, alignment: .trailing)
         }
+        .frame(minWidth: 0, maxWidth: .infinity)
         .font(.system(size: max(10, scale.fontSize - 2)).monospacedDigit())
         .foregroundStyle(appTheme.resolvedSecondaryText)
         .padding(.horizontal, 12)

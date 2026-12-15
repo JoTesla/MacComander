@@ -61,6 +61,8 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         scrollView.hasHorizontalScroller = false
         scrollView.drawsBackground = false
         scrollView.borderType = .noBorder
+        scrollView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        scrollView.setContentHuggingPriority(.defaultLow, for: .horizontal)
 
         let tableView = CommanderTableView()
         tableView.backgroundColor = .clear

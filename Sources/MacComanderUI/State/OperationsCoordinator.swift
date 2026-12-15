@@ -17,6 +17,7 @@ public final class OperationsCoordinator: ObservableObject {
     @Published public var renameConflictInput: String = ""
     @Published public var renameValidationError: String?
     @Published public var errorMessage: String?
+    @Published public var deleteTrashUnsupported: Bool = false
 
     private weak var workspace: WorkspaceViewModel?
     private var conflictContinuation: CheckedContinuation<ConflictAction, Error>?
@@ -69,14 +70,18 @@ public final class OperationsCoordinator: ObservableObject {
         guard let workspace else { return }
         let items = selectedOrCursorItems(in: workspace.activePane)
         guard !items.isEmpty else { return }
+        let urls = localURLs(from: items)
+        let needsPermanentFallback = !permanent && urls.contains { Self.isOnNetworkVolume($0, volumes: workspace.volumes) }
         targetItems = items
         errorMessage = nil
-        activeDialog = .delete(permanent: permanent)
+        deleteTrashUnsupported = needsPermanentFallback
+        activeDialog = .delete(permanent: permanent || needsPermanentFallback)
     }
 
     public func dismissDialog() {
         activeDialog = nil
         targetItems = []
+        deleteTrashUnsupported = false
     }
 
     // MARK: - Выполнение операций в фоне через очередь
@@ -114,7 +119,7 @@ public final class OperationsCoordinator: ObservableObject {
             _ = try worker.createDirectory(named: name, in: parentURL)
             dismissDialog()
             workspace.activePane.reload(preservingSelection: true)
-            workspace.lastNotification = "Создан каталог: \(name)"
+            workspace.postNotification("Создан каталог: \(name)")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -141,19 +146,29 @@ public final class OperationsCoordinator: ObservableObject {
             guard let self else { return }
             let opID = await self.queueManager.enqueue(request)
             let status = await self.queueManager.waitForOperation(id: opID)
-            pane.cursorID = nextCursor
-            pane.selectedIDs.subtract(deletedIDs)
-            pane.reload(preservingSelection: true)
             switch status {
             case .completed:
-                workspace.lastNotification = permanent
-                    ? "Удалено безвозвратно: \(urls.count)"
-                    : "Перемещено в Корзину: \(urls.count)"
+                pane.cursorID = nextCursor
+                pane.selectedIDs.subtract(deletedIDs)
+                pane.reload(preservingSelection: true)
+                workspace.postNotification(
+                    permanent ? "Удалено безвозвратно: \(urls.count)" : "Перемещено в Корзину: \(urls.count)"
+                )
             case .failed(let message):
-                self.errorMessage = message
-                workspace.lastNotification = "Ошибка удаления: \(message)"
+                pane.reload(preservingSelection: true)
+                if !permanent && message.contains(FileOperationsWorker.trashUnsupportedErrorPrefix) {
+                    self.targetItems = itemsToDelete
+                    self.deleteTrashUnsupported = true
+                    self.errorMessage = nil
+                    self.activeDialog = .delete(permanent: true)
+                    workspace.postNotification("Том не поддерживает Корзину — подтвердите безвозвратное удаление")
+                } else {
+                    self.errorMessage = message
+                    workspace.postNotification("Ошибка удаления: \(message)")
+                }
             case .cancelled:
-                workspace.lastNotification = "Удаление отменено"
+                pane.reload(preservingSelection: true)
+                workspace.postNotification("Удаление отменено")
             case .queued, .running:
                 break
             }

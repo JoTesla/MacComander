@@ -97,12 +97,19 @@ public struct OperationDialogsView: View {
     }
 
     private func deleteContent(permanent: Bool) -> some View {
-        let title = permanent ? "Удалить безвозвратно (Shift+F8)?" : "Переместить в Корзину (F8)?"
+        let title = coordinator.deleteTrashUnsupported
+            ? "Удалить безвозвратно?"
+            : (permanent ? "Удалить безвозвратно (Shift+F8)?" : "Переместить в Корзину (F8)?")
         let buttonTitle = permanent ? "Удалить навсегда" : "В Корзину"
         return Group {
             Text(title)
                 .font(.headline)
                 .foregroundStyle(permanent ? Color.red : Color.primary)
+            if coordinator.deleteTrashUnsupported {
+                Text("Сетевой или внешний том не поддерживает Корзину. Файлы будут удалены немедленно без возможности восстановления.")
+                    .font(.caption)
+                    .foregroundStyle(Color.orange)
+            }
             Text("Будет затронуто объектов: \(coordinator.targetItems.count)")
                 .font(.subheadline)
             if coordinator.targetItems.count <= 5 {
@@ -111,6 +118,8 @@ public struct OperationDialogsView: View {
                         Text("• \(item.name)")
                             .font(.caption)
                             .foregroundStyle(Color.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                     }
                 }
             }

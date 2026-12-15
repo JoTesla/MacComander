@@ -85,6 +85,7 @@ struct PaneFilesHostView: View {
                 )
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
         .overlay {
             PaneLoadingOverlayView(pane: pane)
         }

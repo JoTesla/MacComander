@@ -1,3 +1,4 @@
+import CoreFileSystem
 import CoreModels
 import Foundation
 
@@ -51,5 +52,17 @@ extension OperationsCoordinator {
             return before.id
         }
         return remaining.first?.id
+    }
+
+    /// Проверяет, находится ли путь на примонтированном сетевом томе.
+    public static func isOnNetworkVolume(_ url: URL, volumes: [VolumeEntry]) -> Bool {
+        let targetPath = url.standardizedFileURL.path
+        for volume in volumes where volume.kind == .network {
+            let rootPath = volume.url.standardizedFileURL.path
+            if targetPath == rootPath || targetPath.hasPrefix(rootPath == "/" ? "/" : rootPath + "/") {
+                return true
+            }
+        }
+        return false
     }
 }

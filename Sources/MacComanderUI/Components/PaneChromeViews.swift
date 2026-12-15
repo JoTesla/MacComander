@@ -36,6 +36,7 @@ public struct TabBarView: View {
                     }
                 }
             }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             Button {
                 onActivatePanel()
                 pane.addTab(viewMode: defaultNewTabViewMode)
@@ -176,6 +177,7 @@ public struct BreadcrumbsBarView: View {
                 TextField("Путь...", text: $editState.draftPath)
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: max(11, scale.fontSize - 1)))
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                     .onSubmit {
                         let expanded = (editState.draftPath as NSString).expandingTildeInPath
                         pane.navigate(to: URL(fileURLWithPath: expanded))
@@ -204,6 +206,8 @@ public struct BreadcrumbsBarView: View {
                         }
                     }
                 }
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .clipped()
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 2) {
@@ -218,14 +222,14 @@ public struct BreadcrumbsBarView: View {
                         }
                     }
                 }
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .clipped()
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) {
                     editState.draftPath = pane.currentURL.path
                     editState.isEditing = true
                 }
             }
-
-            Spacer(minLength: 4)
 
             if case .remote = pane.currentLocation {
                 Button {
