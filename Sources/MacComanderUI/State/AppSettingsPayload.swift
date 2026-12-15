@@ -19,6 +19,9 @@ struct AppSettingsPayload: Codable {
     var hiddenBuiltinThemeIDs: [String]? = nil
     var rightClickMode: RightClickMode? = nil
     var goUpOnBackspace: Bool
+    var updateCheckInterval: UpdateCheckInterval
+    var updateInstallMode: UpdateInstallMode
+    var showUpdateNotifications: Bool
 
     init(
         showTabCloseButtons: Bool,
@@ -36,7 +39,10 @@ struct AppSettingsPayload: Codable {
         customThemes: [AppColorTheme],
         hiddenBuiltinThemeIDs: [String]? = nil,
         rightClickMode: RightClickMode? = nil,
-        goUpOnBackspace: Bool = false
+        goUpOnBackspace: Bool = false,
+        updateCheckInterval: UpdateCheckInterval = .hourly,
+        updateInstallMode: UpdateInstallMode = .manual,
+        showUpdateNotifications: Bool = true
     ) {
         self.showTabCloseButtons = showTabCloseButtons
         self.showPathInTabTitle = showPathInTabTitle
@@ -54,6 +60,9 @@ struct AppSettingsPayload: Codable {
         self.hiddenBuiltinThemeIDs = hiddenBuiltinThemeIDs
         self.rightClickMode = rightClickMode
         self.goUpOnBackspace = goUpOnBackspace
+        self.updateCheckInterval = updateCheckInterval
+        self.updateInstallMode = updateInstallMode
+        self.showUpdateNotifications = showUpdateNotifications
     }
 
     init(from decoder: Decoder) throws {
@@ -76,5 +85,8 @@ struct AppSettingsPayload: Codable {
         hiddenBuiltinThemeIDs = try c.decodeIfPresent([String].self, forKey: .hiddenBuiltinThemeIDs)
         rightClickMode = try c.decodeIfPresent(RightClickMode.self, forKey: .rightClickMode)
         goUpOnBackspace = try c.decodeIfPresent(Bool.self, forKey: .goUpOnBackspace) ?? false
+        updateCheckInterval = try c.decodeIfPresent(UpdateCheckInterval.self, forKey: .updateCheckInterval) ?? .hourly
+        updateInstallMode = try c.decodeIfPresent(UpdateInstallMode.self, forKey: .updateInstallMode) ?? .manual
+        showUpdateNotifications = try c.decodeIfPresent(Bool.self, forKey: .showUpdateNotifications) ?? true
     }
 }

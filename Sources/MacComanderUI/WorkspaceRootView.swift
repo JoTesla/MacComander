@@ -138,6 +138,7 @@ public struct WorkspaceRootView: View {
             maskSelectionSheet
         }
         .workspaceToolSheets(workspace: workspace, tools: tools, operations: operations)
+        .workspaceUpdateOverlay(updater: settings.updater, onOpenSettings: { openSettings() })
     }
 
     private func panelCard(side: PanelSide, pane: FilePaneViewModel) -> some View {

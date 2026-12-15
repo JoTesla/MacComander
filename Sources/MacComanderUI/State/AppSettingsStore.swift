@@ -2,7 +2,7 @@ import CoreModels
 import Foundation
 import SwiftUI
 
-/// Централизованное хранилище настроек MacComander (вкладки, хоткеи, цветовые темы).
+/// Централизованное хранилище настроек MacComander (вкладки, хоткеи, цветовые темы, автообновления).
 @MainActor
 public final class AppSettingsStore: ObservableObject {
     public static let defaultStorageKey = "com.maccomander.settings.v1"
@@ -37,8 +37,12 @@ public final class AppSettingsStore: ObservableObject {
     @Published public var hiddenBuiltinThemeIDs: Set<String> { didSet { save() } }
     @Published public var rightClickMode: RightClickMode { didSet { save() } }
     @Published public var goUpOnBackspace: Bool { didSet { save() } }
+    @Published public var updateCheckInterval: UpdateCheckInterval { didSet { save(); updater.handleSettingsChanged() } }
+    @Published public var updateInstallMode: UpdateInstallMode { didSet { save(); updater.handleSettingsChanged() } }
+    @Published public var showUpdateNotifications: Bool { didSet { save(); updater.handleSettingsChanged() } }
     @Published public internal(set) var previewTheme: AppColorTheme?
 
+    public let updater: AppUpdateCoordinator
     private let defaults: UserDefaults
     private let storageKey: String
     private var isBootstrapping = true
@@ -55,9 +59,14 @@ public final class AppSettingsStore: ObservableObject {
         )
     }
 
-    public init(defaults: UserDefaults = .standard, storageKey: String = AppSettingsStore.defaultStorageKey) {
+    public init(
+        defaults: UserDefaults = .standard,
+        storageKey: String = AppSettingsStore.defaultStorageKey,
+        updater: AppUpdateCoordinator? = nil
+    ) {
         self.defaults = defaults
         self.storageKey = storageKey
+        self.updater = updater ?? AppUpdateCoordinator(defaults: defaults)
         self.showTabCloseButtons = true
         self.showPathInTabTitle = true
         self.hideDSStoreFiles = true
@@ -74,7 +83,11 @@ public final class AppSettingsStore: ObservableObject {
         self.hiddenBuiltinThemeIDs = []
         self.rightClickMode = .contextMenu
         self.goUpOnBackspace = false
+        self.updateCheckInterval = .hourly
+        self.updateInstallMode = .manual
+        self.showUpdateNotifications = true
         load()
+        self.updater.attachSettings(self)
         isBootstrapping = false
     }
 
@@ -131,6 +144,9 @@ public final class AppSettingsStore: ObservableObject {
         hiddenBuiltinThemeIDs = Set((payload.hiddenBuiltinThemeIDs ?? []).map(Self.migrateBuiltinThemeID))
         rightClickMode = payload.rightClickMode ?? .contextMenu
         goUpOnBackspace = payload.goUpOnBackspace
+        updateCheckInterval = payload.updateCheckInterval
+        updateInstallMode = payload.updateInstallMode
+        showUpdateNotifications = payload.showUpdateNotifications
         activeThemeID = Self.migrateBuiltinThemeID(payload.activeThemeID)
     }
 
@@ -166,7 +182,10 @@ public final class AppSettingsStore: ObservableObject {
             customThemes: customThemes,
             hiddenBuiltinThemeIDs: hiddenBuiltinThemeIDs.isEmpty ? nil : Array(hiddenBuiltinThemeIDs).sorted(),
             rightClickMode: rightClickMode,
-            goUpOnBackspace: goUpOnBackspace
+            goUpOnBackspace: goUpOnBackspace,
+            updateCheckInterval: updateCheckInterval,
+            updateInstallMode: updateInstallMode,
+            showUpdateNotifications: showUpdateNotifications
         )
         if let data = try? JSONEncoder().encode(payload) {
             defaults.set(data, forKey: storageKey)

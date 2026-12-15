@@ -1,0 +1,144 @@
+import CoreModels
+import SwiftUI
+
+/// Оверлей уведомления об обновлении, индикатора загрузки и диалога подтверждения автообновления.
+struct WorkspaceUpdateOverlayModifier: ViewModifier {
+    @ObservedObject var updater: AppUpdateCoordinator
+    let onOpenSettings: () -> Void
+    @Environment(\.appTheme) private var appTheme
+
+    func body(content: Content) -> some View {
+        let promptBinding = Binding<Bool>(
+            get: { updater.isAutoInstallPromptVisible },
+            set: { newValue in if !newValue { updater.deferAutoInstallPrompt() } }
+        )
+
+        return content
+            .onAppear {
+                updater.startSchedulerIfNeeded()
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if updater.state.isInstallingOrDownloading {
+                    progressCard
+                        .padding(.bottom, 52)
+                        .padding(.trailing, 14)
+                } else if updater.isBannerVisible, let release = updater.availableRelease {
+                    bannerCard(release: release)
+                        .padding(.bottom, 52)
+                        .padding(.trailing, 14)
+                }
+            }
+            .alert("Обнаружено новое обновление", isPresented: promptBinding) {
+                Button("Установить сейчас") {
+                    updater.installAvailableUpdate()
+                }
+                Button("Позже", role: .cancel) {
+                    updater.deferAutoInstallPrompt()
+                }
+            } message: {
+                Text("Обнаружено новое обновление MacComander v\(updater.availableRelease?.version.description ?? ""). Хотите установить его сейчас?")
+            }
+    }
+
+    private func bannerCard(release: AppReleaseInfo) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.system(size: 20))
+                .foregroundStyle(appTheme.resolvedAccentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Доступно обновление v\(release.version.description)")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(appTheme.resolvedPrimaryText)
+                Text("Текущая версия: v\(updater.currentVersion.description)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
+            }
+            Button("Установить") {
+                updater.installAvailableUpdate()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+
+            Button("Настройки") {
+                onOpenSettings()
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            Button {
+                updater.dismissBanner()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
+            }
+            .buttonStyle(.plain)
+            .help("Скрыть уведомление")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(cardBackground)
+    }
+
+    private var progressCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                Text(progressTitle)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(appTheme.resolvedPrimaryText)
+                Spacer(minLength: 8)
+                if case .downloading = updater.state {
+                    Button("Отменить") {
+                        updater.cancelUpdate()
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.system(size: 11))
+                }
+            }
+            if case .downloading(_, let progress) = updater.state {
+                ProgressView(value: progress, total: 1.0)
+                    .progressViewStyle(.linear)
+            }
+        }
+        .frame(width: 280)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(cardBackground)
+    }
+
+    private var progressTitle: String {
+        switch updater.state {
+        case .downloading(let rel, let progress):
+            return "Загрузка v\(rel.version.description): \(Int((progress * 100).rounded()))%"
+        case .verifying:
+            return "Проверка подписи и SHA-256..."
+        case .installing:
+            return "Установка обновления..."
+        case .relaunching:
+            return "Перезапуск приложения..."
+        default:
+            return "Обновление..."
+        }
+    }
+
+    private var cardBackground: some View {
+        let fill = appTheme.isAdaptiveSystemDefault ? Color(nsColor: .windowBackgroundColor) : appTheme.elevatedBackground.swiftUIColor
+        let border = appTheme.isAdaptiveSystemDefault ? Color.primary.opacity(0.16) : appTheme.borderColor.swiftUIColor
+        return RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(fill)
+            .shadow(color: Color.black.opacity(0.24), radius: 10, x: 0, y: 4)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(border, lineWidth: 1)
+            )
+    }
+}
+
+public extension View {
+    /// Подключает оверлей автообновлений и планировщик проверок к корневому окну.
+    func workspaceUpdateOverlay(updater: AppUpdateCoordinator, onOpenSettings: @escaping () -> Void) -> some View {
+        modifier(WorkspaceUpdateOverlayModifier(updater: updater, onOpenSettings: onOpenSettings))
+    }
+}

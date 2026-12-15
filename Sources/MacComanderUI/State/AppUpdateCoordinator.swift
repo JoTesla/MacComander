@@ -1,0 +1,239 @@
+import AppKit
+import CoreModels
+import CoreNetwork
+import Foundation
+
+/// Координатор проверки, уведомлений, загрузки и установки обновлений MacComander.
+@MainActor
+public final class AppUpdateCoordinator: ObservableObject {
+    private static let lastCheckedKey = "com.maccomander.updater.lastCheckedAt"
+
+    @Published public private(set) var state: AppUpdateState = .idle
+    @Published public private(set) var availableRelease: AppReleaseInfo?
+    @Published public private(set) var lastCheckedAt: Date?
+    @Published public var isBannerVisible = false
+    @Published public var isAutoInstallPromptVisible = false
+
+    public var hasAvailableUpdate: Bool { availableRelease != nil }
+    public let currentVersion: SemanticVersion
+
+    private weak var settings: AppSettingsStore?
+    private let client: GitHubReleaseClient
+    private let installer: AppUpdateInstaller
+    private let targetAppURLProvider: @Sendable () -> URL
+    private let onTerminateApp: @MainActor () -> Void
+    private let nowProvider: @Sendable () -> Date
+    private let defaults: UserDefaults
+
+    private var schedulerTask: Task<Void, Never>?
+    private var installTask: Task<Void, Never>?
+    private var schedulerStarted = false
+    private var activeScheduledInterval: UpdateCheckInterval = .hourly
+    private var dismissedBannerVersion: SemanticVersion?
+    private var promptedVersion: SemanticVersion?
+
+    public init(
+        currentVersion: SemanticVersion = AppUpdateCoordinator.readBundleVersion(),
+        client: GitHubReleaseClient = GitHubReleaseClient(),
+        installer: AppUpdateInstaller = AppUpdateInstaller(),
+        targetAppURLProvider: @escaping @Sendable () -> URL = { Bundle.main.bundleURL },
+        onTerminateApp: @escaping @MainActor () -> Void = { NSApp.terminate(nil) },
+        nowProvider: @escaping @Sendable () -> Date = { Date() },
+        defaults: UserDefaults = .standard
+    ) {
+        self.currentVersion = currentVersion
+        self.client = client
+        self.installer = installer
+        self.targetAppURLProvider = targetAppURLProvider
+        self.onTerminateApp = onTerminateApp
+        self.nowProvider = nowProvider
+        self.defaults = defaults
+        if let ts = defaults.object(forKey: Self.lastCheckedKey) as? Double, ts > 0 {
+            self.lastCheckedAt = Date(timeIntervalSince1970: ts)
+        }
+    }
+
+    deinit {
+        schedulerTask?.cancel()
+        installTask?.cancel()
+    }
+
+    public func attachSettings(_ settings: AppSettingsStore) {
+        self.settings = settings
+        self.activeScheduledInterval = settings.updateCheckInterval
+    }
+
+    /// Идемпотентно запускает фоновый планировщик периодических проверок.
+    public func startSchedulerIfNeeded() {
+        guard !schedulerStarted else { return }
+        schedulerStarted = true
+        restartSchedulerLoop(initialDelaySeconds: 3)
+    }
+
+    /// Реагирует на изменение настроек интервала, режима установки и флага уведомлений.
+    public func handleSettingsChanged() {
+        guard let settings else { return }
+        if schedulerStarted && settings.updateCheckInterval != activeScheduledInterval {
+            restartSchedulerLoop(initialDelaySeconds: nil)
+        }
+        if availableRelease != nil {
+            if settings.updateInstallMode == .manual && !settings.showUpdateNotifications {
+                isBannerVisible = false
+                isAutoInstallPromptVisible = false
+            } else if settings.updateInstallMode == .automatic {
+                isBannerVisible = false
+            }
+        }
+    }
+
+    /// Проверяет GitHub Releases на наличие более новой стабильной версии.
+    public func checkForUpdates(userInitiated: Bool) async {
+        guard !state.isBusy else { return }
+        state = .checking
+        do {
+            let release = try await client.fetchLatestRelease()
+            let now = nowProvider()
+            lastCheckedAt = now
+            defaults.set(now.timeIntervalSince1970, forKey: Self.lastCheckedKey)
+
+            if release.version > currentVersion {
+                availableRelease = release
+                state = .available(release)
+                presentAvailabilityUI(for: release, userInitiated: userInitiated)
+            } else {
+                availableRelease = nil
+                isBannerVisible = false
+                isAutoInstallPromptVisible = false
+                state = .upToDate(checkedAt: now)
+            }
+        } catch is CancellationError {
+            state = availableRelease.map { .available($0) } ?? .idle
+        } catch {
+            if userInitiated {
+                state = .failed(message: error.localizedDescription)
+            } else {
+                state = availableRelease.map { .available($0) } ?? .idle
+            }
+        }
+    }
+
+    public func dismissBanner() {
+        dismissedBannerVersion = availableRelease?.version
+        isBannerVisible = false
+    }
+
+    public func deferAutoInstallPrompt() {
+        promptedVersion = availableRelease?.version
+        isAutoInstallPromptVisible = false
+    }
+
+    /// Запускает скачивание, верификацию и замену приложения для доступного релиза.
+    public func installAvailableUpdate() {
+        guard let release = availableRelease, !state.isInstallingOrDownloading else { return }
+        isBannerVisible = false
+        isAutoInstallPromptVisible = false
+        installTask?.cancel()
+        installTask = Task { [weak self] in
+            await self?.performInstall(of: release)
+        }
+    }
+
+    /// Ожидает завершения текущей установки (вспомогательно для детерминированных тестов).
+    public func waitForInstallCompletion() async {
+        await installTask?.value
+    }
+
+    public func cancelUpdate() {
+        installTask?.cancel()
+        installTask = nil
+        state = availableRelease.map { .available($0) } ?? .idle
+    }
+
+    public static func readBundleVersion(bundle: Bundle = .main) -> SemanticVersion {
+        if let raw = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+           let parsed = SemanticVersion(string: raw) {
+            return parsed
+        }
+        return SemanticVersion(major: 1, minor: 1, patch: 0)
+    }
+
+    private func presentAvailabilityUI(for release: AppReleaseInfo, userInitiated: Bool) {
+        let mode = settings?.updateInstallMode ?? .manual
+        let showNotifications = settings?.showUpdateNotifications ?? true
+        switch mode {
+        case .automatic:
+            isBannerVisible = false
+            if userInitiated || promptedVersion != release.version {
+                promptedVersion = release.version
+                isAutoInstallPromptVisible = true
+            }
+        case .manual:
+            isAutoInstallPromptVisible = false
+            if showNotifications && (userInitiated || dismissedBannerVersion != release.version) {
+                isBannerVisible = true
+            } else {
+                isBannerVisible = false
+            }
+        }
+    }
+
+    private func performInstall(of release: AppReleaseInfo) async {
+        let stagingDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MacComander-Update-\(UUID().uuidString)")
+        do {
+            let targetApp = targetAppURLProvider()
+            try installer.validateInstallTarget(targetApp)
+
+            state = .downloading(release: release, progress: 0)
+            let dmgURL = try await client.downloadAndVerifyDMG(for: release, in: stagingDir) { [weak self] progress in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if case .downloading(let rel, _) = self.state {
+                        self.state = .downloading(release: rel, progress: progress)
+                    }
+                }
+            }
+
+            try Task.checkCancellation()
+            state = .verifying(release: release)
+            let stagedApp = try await installer.extractVerifiedApp(from: dmgURL, stagingDir: stagingDir)
+
+            try Task.checkCancellation()
+            state = .installing(release: release)
+            try installer.scheduleReplaceAndRelaunch(stagingApp: stagedApp, targetApp: targetApp, stagingDir: stagingDir)
+
+            state = .relaunching(release: release)
+            onTerminateApp()
+        } catch is CancellationError {
+            try? FileManager.default.removeItem(at: stagingDir)
+            state = availableRelease.map { .available($0) } ?? .idle
+        } catch {
+            try? FileManager.default.removeItem(at: stagingDir)
+            state = .failed(message: error.localizedDescription)
+        }
+    }
+
+    private func restartSchedulerLoop(initialDelaySeconds: TimeInterval?) {
+        schedulerTask?.cancel()
+        let interval = settings?.updateCheckInterval ?? .hourly
+        activeScheduledInterval = interval
+        let lastChecked = self.lastCheckedAt
+        let now = nowProvider()
+
+        schedulerTask = Task { [weak self] in
+            if let initialDelay = initialDelaySeconds {
+                let elapsed = lastChecked.map { now.timeIntervalSince($0) } ?? interval.timeInterval
+                let waitSeconds = elapsed >= interval.timeInterval ? initialDelay : max(initialDelay, interval.timeInterval - elapsed)
+                try? await Task.sleep(for: .seconds(waitSeconds))
+                if Task.isCancelled { return }
+                await self?.checkForUpdates(userInitiated: false)
+            }
+            while !Task.isCancelled {
+                let currentInterval = self?.settings?.updateCheckInterval.timeInterval ?? interval.timeInterval
+                try? await Task.sleep(for: .seconds(currentInterval))
+                if Task.isCancelled { break }
+                await self?.checkForUpdates(userInitiated: false)
+            }
+        }
+    }
+}

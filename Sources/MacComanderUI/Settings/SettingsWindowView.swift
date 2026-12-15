@@ -6,6 +6,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     case interface = "Интерфейс"
     case shortcuts = "Горячие клавиши"
     case themes = "Цветовые схемы"
+    case updates = "Обновления"
 
     var id: String { rawValue }
     var symbolName: String {
@@ -13,6 +14,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .interface: return "slider.horizontal.3"
         case .shortcuts: return "keyboard"
         case .themes: return "paintpalette"
+        case .updates: return "arrow.down.circle"
         }
     }
 }
@@ -26,10 +28,12 @@ private final class ShortcutRecordingState: ObservableObject {
 /// Окно настроек MacComander (`Cmd+,`): Интерфейс, Горячие клавиши и Цветовые схемы.
 public struct SettingsWindowView: View {
     @ObservedObject private var settings: AppSettingsStore
+    @ObservedObject private var updater: AppUpdateCoordinator
     @StateObject private var recorder = ShortcutRecordingState()
 
     public init(settings: AppSettingsStore) {
         self.settings = settings
+        self._updater = ObservedObject(wrappedValue: settings.updater)
     }
 
     public var body: some View {
@@ -47,6 +51,8 @@ public struct SettingsWindowView: View {
                     shortcutsSection(theme: theme)
                 case .themes:
                     ThemeSettingsSectionView(settings: settings)
+                case .updates:
+                    UpdateSettingsSectionView(settings: settings, updater: updater)
                 }
             }
             .padding(16)
@@ -70,8 +76,16 @@ public struct SettingsWindowView: View {
                     recorder.selectedTab = tab
                 } label: {
                     VStack(spacing: 3) {
-                        Image(systemName: tab.symbolName)
-                            .font(.system(size: 16, weight: .medium))
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: tab.symbolName)
+                                .font(.system(size: 16, weight: .medium))
+                            if tab == .updates && updater.hasAvailableUpdate {
+                                Circle()
+                                    .fill(Color.red)
+                                    .frame(width: 8, height: 8)
+                                    .offset(x: 5, y: -2)
+                            }
+                        }
                         Text(tab.rawValue)
                             .font(.caption.weight(isSelected ? .semibold : .regular))
                     }
