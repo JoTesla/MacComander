@@ -4,21 +4,49 @@ import SwiftUI
 
 /// Захват нажатия клавиш с модификаторами через AppKit `NSView` для переназначения хоткеев.
 struct ShortcutCaptureField: NSViewRepresentable {
+    var allowModifierlessSpecialKeys: Bool = false
     let onCaptured: (KeyShortcutSpec?) -> Void
+
+    static func captureSpec(
+        keyCode: UInt16,
+        charactersIgnoringModifiers: String?,
+        modifierFlags: NSEvent.ModifierFlags,
+        allowModifierlessSpecialKeys: Bool
+    ) -> KeyShortcutSpec? {
+        guard let canonicalKey = KeyShortcutSpec.canonicalKey(
+            forKeyCode: keyCode,
+            charactersIgnoringModifiers: charactersIgnoringModifiers
+        ) else { return nil }
+        let flags = modifierFlags.intersection([.command, .shift, .option, .control])
+        let hasPrimaryMod = flags.contains(.command) || flags.contains(.control) || flags.contains(.option)
+        guard hasPrimaryMod || (allowModifierlessSpecialKeys && KeyShortcutSpec.isModifierlessSpecialKey(canonicalKey)) else {
+            return nil
+        }
+        return KeyShortcutSpec(
+            key: canonicalKey,
+            command: flags.contains(.command),
+            shift: flags.contains(.shift),
+            option: flags.contains(.option),
+            control: flags.contains(.control)
+        )
+    }
 
     func makeNSView(context: Context) -> CaptureView {
         let view = CaptureView()
+        view.allowModifierlessSpecialKeys = allowModifierlessSpecialKeys
         view.onCaptured = onCaptured
         DispatchQueue.main.async { view.window?.makeFirstResponder(view) }
         return view
     }
 
     func updateNSView(_ nsView: CaptureView, context: Context) {
+        nsView.allowModifierlessSpecialKeys = allowModifierlessSpecialKeys
         nsView.onCaptured = onCaptured
     }
 
     @MainActor
     final class CaptureView: NSView {
+        var allowModifierlessSpecialKeys = false
         var onCaptured: ((KeyShortcutSpec?) -> Void)?
 
         override var acceptsFirstResponder: Bool { true }
@@ -44,24 +72,38 @@ struct ShortcutCaptureField: NSViewRepresentable {
         }
 
         override func keyDown(with event: NSEvent) {
-            if event.keyCode == 53 { // Esc
+            if event.keyCode == 53 {
                 onCaptured?(nil)
                 return
             }
-            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            guard let chars = event.charactersIgnoringModifiers?.lowercased(),
-                  chars.count == 1,
-                  flags.contains(.command) || flags.contains(.control) || flags.contains(.option) else {
-                return
+            if let spec = ShortcutCaptureField.captureSpec(
+                keyCode: event.keyCode,
+                charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+                modifierFlags: event.modifierFlags,
+                allowModifierlessSpecialKeys: allowModifierlessSpecialKeys
+            ) {
+                onCaptured?(spec)
             }
-            let spec = KeyShortcutSpec(
-                key: chars,
-                command: flags.contains(.command),
-                shift: flags.contains(.shift),
-                option: flags.contains(.option),
-                control: flags.contains(.control)
-            )
-            onCaptured?(spec)
+        }
+
+        override func performKeyEquivalent(with event: NSEvent) -> Bool {
+            guard window?.firstResponder === self, event.type == .keyDown else {
+                return super.performKeyEquivalent(with: event)
+            }
+            if event.keyCode == 53 {
+                onCaptured?(nil)
+                return true
+            }
+            if let spec = ShortcutCaptureField.captureSpec(
+                keyCode: event.keyCode,
+                charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+                modifierFlags: event.modifierFlags,
+                allowModifierlessSpecialKeys: allowModifierlessSpecialKeys
+            ) {
+                onCaptured?(spec)
+                return true
+            }
+            return super.performKeyEquivalent(with: event)
         }
     }
 }

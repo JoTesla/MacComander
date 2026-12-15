@@ -178,25 +178,27 @@ public struct SettingsWindowView: View {
         let conflicts = settings.shortcutConflicts()
         return VStack(alignment: .leading, spacing: 12) {
             Form {
-                Section("Команды вкладок") {
-                    ForEach(ShortcutAction.allCases) { action in
-                        HStack {
-                            Text(action.title)
-                            Spacer()
-                            if recorder.recordingAction == action {
-                                ShortcutCaptureField { spec in
-                                    if let spec {
-                                        settings.setShortcut(spec, for: action)
+                ForEach(ShortcutCategory.allCases) { category in
+                    Section(category.title) {
+                        ForEach(ShortcutAction.actions(in: category)) { action in
+                            HStack {
+                                Text(action.title)
+                                Spacer()
+                                if recorder.recordingAction == action {
+                                    ShortcutCaptureField(allowModifierlessSpecialKeys: action.allowsModifierlessSpecialKey) { spec in
+                                        if let spec {
+                                            settings.setShortcut(spec, for: action)
+                                        }
+                                        recorder.recordingAction = nil
                                     }
-                                    recorder.recordingAction = nil
+                                    .frame(width: 140, height: 24)
+                                } else {
+                                    Button(settings.shortcut(for: action).displayString) {
+                                        recorder.recordingAction = action
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .font(.system(.body, design: .monospaced))
                                 }
-                                .frame(width: 140, height: 24)
-                            } else {
-                                Button(settings.shortcut(for: action).displayString) {
-                                    recorder.recordingAction = action
-                                }
-                                .buttonStyle(.bordered)
-                                .font(.system(.body, design: .monospaced))
                             }
                         }
                     }

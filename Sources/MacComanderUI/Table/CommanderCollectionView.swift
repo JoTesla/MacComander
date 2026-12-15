@@ -5,6 +5,7 @@ import CoreModels
 public final class CommanderCollectionView: NSCollectionView {
     var viewMode: PaneViewMode = .icons
     var rightClickMode: RightClickMode = .contextMenu
+    var navigationShortcuts: NavigationShortcuts = .defaults
     var itemCountProvider: () -> Int = { 0 }
     var currentCursorIndexProvider: () -> Int? = { nil }
     var onMoveCursorIndex: ((Int) -> Void)?
@@ -75,6 +76,46 @@ public final class CommanderCollectionView: NSCollectionView {
             default: return nil
             }
         }
+    }
+
+    public static func navigationTargetIndex(
+        from currentIndex: Int?, count: Int, command: NavigationCommand, mode: PaneViewMode,
+        viewportSize: CGSize, itemSize: CGSize, lineSpacing: CGFloat, interitemSpacing: CGFloat, insets: CGFloat = 16
+    ) -> Int? {
+        guard count > 0 else { return nil }
+        let clamped = min(max(0, currentIndex ?? 0), count - 1)
+        switch command {
+        case .scrollToTop: return 0
+        case .scrollToBottom: return count - 1
+        case .pageUp, .pageDown:
+            let pageStep: Int
+            if mode == .brief {
+                let stepH = max(1, itemSize.height + interitemSpacing)
+                let stepW = max(1, itemSize.width + lineSpacing)
+                let rows = max(1, Int(floor((max(itemSize.height, viewportSize.height - insets) + interitemSpacing) / stepH)))
+                let cols = max(1, Int(floor((max(itemSize.width, viewportSize.width - insets) + lineSpacing) / stepW)))
+                pageStep = max(1, rows * cols - 1)
+            } else {
+                let stepW = max(1, itemSize.width + interitemSpacing)
+                let stepH = max(1, itemSize.height + lineSpacing)
+                let cols = max(1, Int(floor((max(itemSize.width, viewportSize.width - insets) + interitemSpacing) / stepW)))
+                let rows = max(1, Int(floor((max(itemSize.height, viewportSize.height - insets) + lineSpacing) / stepH)))
+                pageStep = max(1, cols * max(1, rows - 1))
+            }
+            return command == .pageUp ? max(0, clamped - pageStep) : min(count - 1, clamped + pageStep)
+        }
+    }
+
+    private func applyNavigationCommand(_ command: NavigationCommand, extendSelection: Bool) {
+        guard let flow = collectionViewLayout as? NSCollectionViewFlowLayout else { return }
+        let viewport = enclosingScrollView?.contentView.bounds.size ?? bounds.size
+        guard let next = Self.navigationTargetIndex(
+            from: currentCursorIndexProvider(), count: itemCountProvider(),
+            command: command, mode: viewMode, viewportSize: viewport,
+            itemSize: flow.itemSize, lineSpacing: flow.minimumLineSpacing, interitemSpacing: flow.minimumInteritemSpacing
+        ) else { return }
+        if extendSelection { onShiftMoveCursorIndex?(next) } else { onClearShiftAnchor?(); onMoveCursorIndex?(next) }
+        scrollToItems(at: [IndexPath(item: next, section: 0)], scrollPosition: [.nearestHorizontalEdge, .nearestVerticalEdge])
     }
 
     func syncPanelFocus(isActive: Bool, focusToken: UInt64) {
@@ -171,7 +212,20 @@ public final class CommanderCollectionView: NSCollectionView {
         )
     }
 
+    public override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if window?.firstResponder === self, event.type == .keyDown, event.modifierFlags.contains(.command),
+           let nav = navigationShortcuts.match(keyCode: event.keyCode, charactersIgnoringModifiers: event.charactersIgnoringModifiers, modifierFlags: event.modifierFlags) {
+            applyNavigationCommand(nav.command, extendSelection: nav.extendSelection)
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
     public override func keyDown(with event: NSEvent) {
+        if let nav = navigationShortcuts.match(keyCode: event.keyCode, charactersIgnoringModifiers: event.charactersIgnoringModifiers, modifierFlags: event.modifierFlags) {
+            applyNavigationCommand(nav.command, extendSelection: nav.extendSelection)
+            return
+        }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         if flags.contains(.command), let chars = event.charactersIgnoringModifiers?.lowercased() {
             if chars == "a" { onSelectAll?(); return }

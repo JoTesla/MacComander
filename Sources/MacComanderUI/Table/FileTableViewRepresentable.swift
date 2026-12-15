@@ -10,6 +10,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
     let focusToken: UInt64
     let theme: AppColorTheme
     let rightClickMode: RightClickMode
+    let navigationShortcuts: NavigationShortcuts
     let onSwitchPanel: () -> Void
     let onActivatePanel: () -> Void
     let onToggleHidden: () -> Void
@@ -28,6 +29,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
     public init(
         pane: FilePaneViewModel, scale: InterfaceScale, isActivePanel: Bool, focusToken: UInt64,
         theme: AppColorTheme = .macComanderAdaptive, rightClickMode: RightClickMode = .contextMenu,
+        navigationShortcuts: NavigationShortcuts = .defaults,
         onSwitchPanel: @escaping () -> Void, onActivatePanel: @escaping () -> Void,
         onToggleHidden: @escaping () -> Void, onRequestMaskDialog: @escaping (Bool) -> Void,
         onCopy: @escaping () -> Void = {}, onMove: @escaping () -> Void = {},
@@ -38,7 +40,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         onOpenQuickLook: @escaping () -> Void = {}, onCursorChanged: @escaping (FileItem?) -> Void = { _ in }
     ) {
         self.pane = pane; self.scale = scale; self.isActivePanel = isActivePanel; self.focusToken = focusToken
-        self.theme = theme; self.rightClickMode = rightClickMode
+        self.theme = theme; self.rightClickMode = rightClickMode; self.navigationShortcuts = navigationShortcuts
         self.onSwitchPanel = onSwitchPanel; self.onActivatePanel = onActivatePanel
         self.onToggleHidden = onToggleHidden; self.onRequestMaskDialog = onRequestMaskDialog
         self.onCopy = onCopy; self.onMove = onMove; self.onCreateDirectory = onCreateDirectory
@@ -89,6 +91,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             tableView.rowHeight = scale.rowHeight
         }
         tableView.rightClickMode = rightClickMode
+        tableView.navigationShortcuts = navigationShortcuts
         if !context.coordinator.isEditingName {
             let signature = Coordinator.RenderSignature(
                 itemIDs: pane.visibleItems.map(\.id),

@@ -9,6 +9,7 @@ struct PaneFilesHostView: View {
     let focusToken: UInt64
     let theme: AppColorTheme
     let rightClickMode: RightClickMode
+    var navigationShortcuts: NavigationShortcuts = .defaults
     let iconsViewSize: Int
     let briefColumnWidth: Int
     let onSwitchPanel: () -> Void
@@ -36,6 +37,7 @@ struct PaneFilesHostView: View {
                 focusToken: focusToken,
                 theme: theme,
                 rightClickMode: rightClickMode,
+                navigationShortcuts: navigationShortcuts,
                 onSwitchPanel: onSwitchPanel,
                 onActivatePanel: onSyncFirstResponder,
                 onToggleHidden: onToggleHidden,
@@ -62,6 +64,7 @@ struct PaneFilesHostView: View {
                 focusToken: focusToken,
                 theme: theme,
                 rightClickMode: rightClickMode,
+                navigationShortcuts: navigationShortcuts,
                 onSwitchPanel: onSwitchPanel,
                 onActivatePanel: onActivatePanel,
                 onSyncFirstResponder: onSyncFirstResponder,

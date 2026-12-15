@@ -2,72 +2,6 @@ import CoreModels
 import Foundation
 import SwiftUI
 
-/// Описание пользовательского клавиатурного сочетания.
-public struct KeyShortcutSpec: Codable, Sendable, Equatable, Hashable {
-    public var key: String
-    public var command: Bool
-    public var shift: Bool
-    public var option: Bool
-    public var control: Bool
-
-    public init(key: String, command: Bool = true, shift: Bool = false, option: Bool = false, control: Bool = false) {
-        self.key = key.lowercased()
-        self.command = command
-        self.shift = shift
-        self.option = option
-        self.control = control
-    }
-
-    public var displayString: String {
-        var result = ""
-        if control { result += "⌃" }
-        if option { result += "⌥" }
-        if shift { result += "⇧" }
-        if command { result += "⌘" }
-        result += key.uppercased()
-        return result
-    }
-
-    public var swiftUIKeyEquivalent: KeyEquivalent {
-        let char = key.first ?? "t"
-        return KeyEquivalent(char)
-    }
-
-    public var swiftUIModifiers: EventModifiers {
-        var mods: EventModifiers = []
-        if command { mods.insert(.command) }
-        if shift { mods.insert(.shift) }
-        if option { mods.insert(.option) }
-        if control { mods.insert(.control) }
-        return mods
-    }
-}
-
-/// Действия меню с настраиваемыми горячими клавишами.
-public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiable {
-    case newTab
-    case closeTab
-    case duplicateTab
-
-    public var id: String { rawValue }
-
-    public var title: String {
-        switch self {
-        case .newTab: return "Новая вкладка"
-        case .closeTab: return "Закрыть вкладку"
-        case .duplicateTab: return "Дублировать вкладку"
-        }
-    }
-
-    public var defaultShortcut: KeyShortcutSpec {
-        switch self {
-        case .newTab: return KeyShortcutSpec(key: "t", command: true)
-        case .closeTab: return KeyShortcutSpec(key: "w", command: true)
-        case .duplicateTab: return KeyShortcutSpec(key: "d", command: true)
-        }
-    }
-}
-
 /// Централизованное хранилище настроек MacComander (вкладки, хоткеи, цветовые темы).
 @MainActor
 public final class AppSettingsStore: ObservableObject {
@@ -111,6 +45,14 @@ public final class AppSettingsStore: ObservableObject {
     public var newTabShortcut: KeyShortcutSpec { shortcut(for: .newTab) }
     public var closeTabShortcut: KeyShortcutSpec { shortcut(for: .closeTab) }
     public var duplicateTabShortcut: KeyShortcutSpec { shortcut(for: .duplicateTab) }
+    public var navigationShortcuts: NavigationShortcuts {
+        NavigationShortcuts(
+            scrollToTop: shortcut(for: .scrollToTop),
+            scrollToBottom: shortcut(for: .scrollToBottom),
+            pageUp: shortcut(for: .pageUp),
+            pageDown: shortcut(for: .pageDown)
+        )
+    }
 
     public init(defaults: UserDefaults = .standard, storageKey: String = AppSettingsStore.defaultStorageKey) {
         self.defaults = defaults

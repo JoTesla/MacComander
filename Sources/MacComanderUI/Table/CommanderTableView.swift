@@ -54,6 +54,7 @@ final class FileIconCache {
 /// Кастомный `NSTableView` с двухпанельными горячими клавишами.
 final class CommanderTableView: NSTableView {
     var rightClickMode: RightClickMode = .contextMenu
+    var navigationShortcuts: NavigationShortcuts = .defaults
     var onSwitchPanel: (() -> Void)?
     var onToggleSelectCurrent: (() -> Void)?
     var onToggleSelectAndMoveDown: (() -> Void)?
@@ -183,6 +184,13 @@ final class CommanderTableView: NSTableView {
 
     override func rightMouseDown(with event: NSEvent) {
         if !handleRightMouseDown(event) { super.rightMouseDown(with: event) }
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if window?.firstResponder === self, handleNavigationKeyEquivalent(event) {
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
     }
 
     override func keyDown(with event: NSEvent) {

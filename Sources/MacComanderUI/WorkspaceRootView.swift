@@ -175,6 +175,7 @@ public struct WorkspaceRootView: View {
                 focusToken: workspace.panelFocusToken,
                 theme: settings.activeTheme,
                 rightClickMode: settings.rightClickMode,
+                navigationShortcuts: settings.navigationShortcuts,
                 iconsViewSize: settings.iconsViewSize,
                 briefColumnWidth: settings.briefColumnWidth,
                 onSwitchPanel: { workspace.switchActivePanel() },

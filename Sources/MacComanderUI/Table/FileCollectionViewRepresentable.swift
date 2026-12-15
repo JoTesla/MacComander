@@ -12,7 +12,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
     let isActivePanel: Bool
     let focusToken: UInt64
     let theme: AppColorTheme
-    let rightClickMode: RightClickMode
+    let rightClickMode: RightClickMode; let navigationShortcuts: NavigationShortcuts
     let onSwitchPanel: () -> Void
     let onActivatePanel: () -> Void
     let onSyncFirstResponder: () -> Void
@@ -36,7 +36,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         isActivePanel: Bool,
         focusToken: UInt64,
         theme: AppColorTheme,
-        rightClickMode: RightClickMode = .contextMenu,
+        rightClickMode: RightClickMode = .contextMenu, navigationShortcuts: NavigationShortcuts = .defaults,
         onSwitchPanel: @escaping () -> Void,
         onActivatePanel: @escaping () -> Void,
         onSyncFirstResponder: @escaping () -> Void,
@@ -54,7 +54,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         self.pane = pane; self.viewMode = viewMode; self.scale = scale
         self.iconsSize = iconsSize; self.briefColumnWidth = briefColumnWidth
         self.isActivePanel = isActivePanel; self.focusToken = focusToken
-        self.theme = theme; self.rightClickMode = rightClickMode
+        self.theme = theme; self.rightClickMode = rightClickMode; self.navigationShortcuts = navigationShortcuts
         self.onSwitchPanel = onSwitchPanel; self.onActivatePanel = onActivatePanel
         self.onSyncFirstResponder = onSyncFirstResponder; self.onToggleHidden = onToggleHidden
         self.onRequestMaskDialog = onRequestMaskDialog
@@ -93,7 +93,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         context.coordinator.parent = self
         guard let cv = context.coordinator.collectionView else { return }
         cv.viewMode = viewMode
-        cv.rightClickMode = rightClickMode
+        cv.rightClickMode = rightClickMode; cv.navigationShortcuts = navigationShortcuts
         nsView.hasVerticalScroller = viewMode == .icons
         nsView.hasHorizontalScroller = viewMode == .brief
         let appearance = theme.preferredNSAppearance

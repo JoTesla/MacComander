@@ -75,22 +75,22 @@ extension CommanderTableView {
     }
 
     func handleTableKeyDown(_ event: NSEvent) -> Bool {
+        if let nav = navigationShortcuts.match(
+            keyCode: event.keyCode,
+            charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+            modifierFlags: event.modifierFlags
+        ) {
+            applyNavigationCommand(nav.command, extendSelection: nav.extendSelection)
+            return true
+        }
+
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let pureMods = flags.intersection([.command, .option, .control, .shift])
 
-        if [126, 125, 115, 119, 116, 121].contains(event.keyCode) {
+        if [126, 125].contains(event.keyCode) {
             if pureMods == [.shift], numberOfRows > 0 {
                 let current = selectedRow >= 0 ? selectedRow : 0
-                let pageStep = max(1, Int(visibleRect.height / max(1, rowHeight)) - 1)
-                let target: Int
-                switch event.keyCode {
-                case 126: target = max(0, current - 1)
-                case 125: target = min(numberOfRows - 1, current + 1)
-                case 115: target = 0
-                case 119: target = numberOfRows - 1
-                case 116: target = max(0, current - pageStep)
-                default: target = min(numberOfRows - 1, current + pageStep)
-                }
+                let target = event.keyCode == 126 ? max(0, current - 1) : min(numberOfRows - 1, current + 1)
                 onShiftSelectToRow?(target)
                 selectRowIndexes(IndexSet(integer: target), byExtendingSelection: false)
                 scrollRowToVisible(target)
@@ -145,5 +145,50 @@ extension CommanderTableView {
             }
         }
         return true
+    }
+
+    func handleNavigationKeyEquivalent(_ event: NSEvent) -> Bool {
+        guard event.type == .keyDown,
+              event.modifierFlags.contains(.command),
+              let nav = navigationShortcuts.match(
+                  keyCode: event.keyCode,
+                  charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+                  modifierFlags: event.modifierFlags
+              ) else {
+            return false
+        }
+        applyNavigationCommand(nav.command, extendSelection: nav.extendSelection)
+        return true
+    }
+
+    private func applyNavigationCommand(_ command: NavigationCommand, extendSelection: Bool) {
+        guard numberOfRows > 0 else { return }
+        let current = selectedRow >= 0 ? selectedRow : 0
+        let rowStep = max(1, rowHeight + intercellSpacing.height)
+        let rowsPerPage = max(1, Int(floor(visibleRect.height / rowStep)))
+        let pageStep = max(1, rowsPerPage - 1)
+        let target: Int
+        switch command {
+        case .scrollToTop: target = 0
+        case .scrollToBottom: target = numberOfRows - 1
+        case .pageUp: target = max(0, current - pageStep)
+        case .pageDown: target = min(numberOfRows - 1, current + pageStep)
+        }
+        if extendSelection {
+            onShiftSelectToRow?(target)
+        } else {
+            onClearShiftAnchor?()
+        }
+        selectRowIndexes(IndexSet(integer: target), byExtendingSelection: false)
+        if (command == .pageUp || command == .pageDown), let scrollView = enclosingScrollView {
+            let clipView = scrollView.contentView
+            let minY = -clipView.contentInsets.top
+            let maxY = max(minY, frame.height - clipView.bounds.height)
+            let delta = CGFloat(pageStep) * rowStep * (command == .pageDown ? 1 : -1)
+            let targetY = min(max(clipView.bounds.origin.y + delta, minY), maxY)
+            clipView.scroll(to: NSPoint(x: clipView.bounds.origin.x, y: targetY))
+            scrollView.reflectScrolledClipView(clipView)
+        }
+        scrollRowToVisible(target)
     }
 }
