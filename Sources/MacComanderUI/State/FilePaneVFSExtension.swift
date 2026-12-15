@@ -113,6 +113,7 @@ extension FilePaneViewModel {
         }
 
         let includeHidden = showHiddenFiles
+        let hideDSStore = hideDSStoreFiles
         let descriptor = sortDescriptor
         let archiver = archiveProvider
         let netProvider = networkProvider
@@ -134,7 +135,8 @@ extension FilePaneViewModel {
                     return
                 }
                 guard !Task.isCancelled, let self else { return }
-                let sorted = descriptor.sort(loaded)
+                let filtered = Self.excludingDSStore(loaded, hideDSStore: hideDSStore)
+                let sorted = descriptor.sort(filtered)
                 self.items = sorted
                 if preservingSelection {
                     self.selectedIDs.formIntersection(Set(sorted.map(\.id)))

@@ -116,4 +116,75 @@ struct SettingsHeaderAndTabTitleTests {
         #expect(TabAndTerminalTitleFormatter.terminalHeaderSubtitle(for: syncURL, isRemotePanelActive: false, homeDirectory: home) == "Локально · ~/Projects")
         #expect(TabAndTerminalTitleFormatter.terminalHeaderSubtitle(for: syncURL, isRemotePanelActive: true, homeDirectory: home) == "Локальный Mac · ~/Projects (активная панель на сервере)")
     }
+
+    @Test("AppSettingsStore: настройка hideDSStoreFiles сохраняется и мигрирует со значением по умолчанию true")
+    @MainActor
+    func appSettingsStorePersistsHideDSStoreFiles() throws {
+        let suiteName = "MC-DSStore-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = AppSettingsStore(defaults: defaults, storageKey: "test.settings")
+        #expect(store.hideDSStoreFiles)
+
+        store.hideDSStoreFiles = false
+        let reloaded = AppSettingsStore(defaults: defaults, storageKey: "test.settings")
+        #expect(!reloaded.hideDSStoreFiles)
+
+        let legacyJSON = """
+        {
+          "showTabCloseButtons": true,
+          "closeTabOnMiddleClick": true,
+          "restoreTabsOnLaunch": true,
+          "showToolbarButtonLabels": true,
+          "fastTooltipDelayMs": 250,
+          "defaultPaneViewMode": "table",
+          "iconsViewSize": 72,
+          "briefColumnWidth": 190,
+          "shortcuts": {},
+          "activeThemeID": "builtin.maccomander-adaptive",
+          "customThemes": []
+        }
+        """
+        defaults.set(Data(legacyJSON.utf8), forKey: "legacy.settings")
+        let migrated = AppSettingsStore(defaults: defaults, storageKey: "legacy.settings")
+        #expect(migrated.hideDSStoreFiles)
+    }
+
+    @Test("FilePaneViewModel: скрывает .DS_Store при включённом отображении скрытых файлов и показывает при отключении")
+    @MainActor
+    func filePaneFiltersDSStoreWhenHiddenFilesShown() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("mc-dsstore-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        try Data("hi".utf8).write(to: dir.appendingPathComponent("README.md"))
+        try Data("*.log".utf8).write(to: dir.appendingPathComponent(".gitignore"))
+        try Data([1, 2, 3]).write(to: dir.appendingPathComponent(".DS_Store"))
+
+        let pane = FilePaneViewModel(initialURL: dir, showHiddenFiles: true)
+        #expect(pane.hideDSStoreFiles)
+
+        pane.reload()
+        for _ in 0..<40 {
+            if !pane.isLoading && pane.items.contains(where: { $0.name == "README.md" }) { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+
+        let hiddenNames = pane.visibleItems.map(\.name)
+        #expect(hiddenNames.contains("README.md"))
+        #expect(hiddenNames.contains(".gitignore"))
+        #expect(!hiddenNames.contains(".DS_Store"))
+        #expect(!pane.items.contains(where: { $0.name == ".DS_Store" }))
+
+        pane.hideDSStoreFiles = false
+        pane.reload()
+        for _ in 0..<40 {
+            if !pane.isLoading && pane.items.contains(where: { $0.name == ".DS_Store" }) { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+
+        #expect(pane.visibleItems.contains(where: { $0.name == ".DS_Store" }))
+    }
 }

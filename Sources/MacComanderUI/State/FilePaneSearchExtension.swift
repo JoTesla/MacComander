@@ -4,13 +4,20 @@ import Foundation
 
 /// Поддержка быстрого фильтра и виртуальных вкладок результатов поиска (`Feed to listbox`).
 extension FilePaneViewModel {
+    /// Исключает служебные файлы `.DS_Store`, если в настройках включено их скрытие.
+    static func excludingDSStore(_ items: [FileItem], hideDSStore: Bool) -> [FileItem] {
+        guard hideDSStore else { return items }
+        return items.filter { $0.name.caseInsensitiveCompare(".DS_Store") != .orderedSame }
+    }
+
     /// Элементы, видимые с учётом активного быстрого фильтра (`..` всегда сохраняется первым).
     public var visibleItems: [FileItem] {
+        let base = Self.excludingDSStore(items, hideDSStore: hideDSStoreFiles)
         let query = quickFilterText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
-            return items
+            return base
         }
-        return items.filter { item in
+        return base.filter { item in
             item.isParentEntry || item.name.localizedCaseInsensitiveContains(query)
         }
     }

@@ -201,6 +201,16 @@ public final class WorkspaceViewModel: ObservableObject {
         persistSession()
     }
 
+    /// Обновляет политику скрытия `.DS_Store` и при необходимости перечитывает открытые панели.
+    public func setHideDSStoreFiles(_ hide: Bool) {
+        let changed = leftPane.hideDSStoreFiles != hide || rightPane.hideDSStoreFiles != hide
+        leftPane.hideDSStoreFiles = hide
+        rightPane.hideDSStoreFiles = hide
+        guard changed else { return }
+        if leftPane.showHiddenFiles { leftPane.reload(preservingSelection: true) }
+        if rightPane.showHiddenFiles { rightPane.reload(preservingSelection: true) }
+    }
+
     public func toggleTerminal() {
         showTerminal.toggle()
         if showTerminal {

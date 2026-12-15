@@ -13,6 +13,7 @@ public final class FilePaneViewModel: ObservableObject {
     @Published public var selectedIDs: Set<FileItem.ID> = []
     @Published public var cursorID: FileItem.ID?
     @Published public var showHiddenFiles: Bool
+    @Published public var hideDSStoreFiles: Bool = true
     @Published public internal(set) var isLoading = false
     @Published public var statusMessage: String = ""
     @Published public var quickFilterText: String = ""
@@ -108,6 +109,7 @@ public final class FilePaneViewModel: ObservableObject {
         }
         let targetURL = currentURL
         let includeHidden = showHiddenFiles
+        let hideDSStore = hideDSStoreFiles
         let descriptor = sortDescriptor
         let reader = fileReader
 
@@ -120,7 +122,8 @@ public final class FilePaneViewModel: ObservableObject {
             do {
                 let loaded = try await reader.readDirectory(at: targetURL, includeHidden: includeHidden)
                 guard !Task.isCancelled, let self else { return }
-                let sorted = descriptor.sort(loaded)
+                let filtered = Self.excludingDSStore(loaded, hideDSStore: hideDSStore)
+                let sorted = descriptor.sort(filtered)
                 self.items = sorted
                 if preservingSelection {
                     self.selectedIDs.formIntersection(Set(sorted.map(\.id)))

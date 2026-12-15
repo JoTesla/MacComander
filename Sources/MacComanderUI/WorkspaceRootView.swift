@@ -132,9 +132,8 @@ public struct WorkspaceRootView: View {
         .environment(\.interfaceScale, interfaceScale)
         .applyMacComanderTheme(settings.activeTheme, applyWindowBackground: false)
         .environment(\.fastTooltipDelayMs, settings.fastTooltipDelayMs)
-        .onAppear {
-            operations.attach(workspace: workspace)
-        }
+        .onAppear { operations.attach(workspace: workspace); workspace.setHideDSStoreFiles(settings.hideDSStoreFiles) }
+        .onChange(of: settings.hideDSStoreFiles) { _, hide in workspace.setHideDSStoreFiles(hide) }
         .sheet(isPresented: $maskDialog.isPresented) {
             maskSelectionSheet
         }
