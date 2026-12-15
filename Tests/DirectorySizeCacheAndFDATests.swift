@@ -221,4 +221,63 @@ struct DirectorySizeCacheAndFDATests {
         #expect(FullDiskAccessService.checkStatus(probePaths: [probeFile.path]) == .granted)
         #expect(FullDiskAccessService.checkStatus(probePaths: [tempDir.appendingPathComponent("missing.db").path]) == .notGranted)
     }
+
+    @Test("FullDiskAccessService проверяет пользовательские FDA-каталоги и безопасные зонды по умолчанию")
+    func fullDiskAccessServiceDirectoryProbesAndDefaults() throws {
+        let probes = FullDiskAccessService.defaultProbes(homeDirectory: "/Users/demo")
+        #expect(probes.contains(.file("/Library/Application Support/com.apple.TCC/TCC.db")))
+        #expect(probes.contains(.file("/Users/demo/Library/Application Support/com.apple.TCC/TCC.db")))
+        #expect(probes.contains(.file("/Users/demo/Library/Safari/Bookmarks.plist")))
+        #expect(probes.contains(.directory("/Users/demo/Library/Safari")))
+        #expect(probes.contains(.directory("/Users/demo/Library/Mail")))
+        #expect(probes.contains(.directory("/Users/demo/Library/Messages")))
+
+        let joinedPaths = probes.map { probe -> String in
+            switch probe {
+            case .file(let path), .directory(let path): return path
+            }
+        }.joined(separator: "\n")
+        #expect(!joinedPaths.contains("Desktop"))
+        #expect(!joinedPaths.contains("Documents"))
+        #expect(!joinedPaths.contains("Downloads"))
+
+        let tempDir = try makeTempDir("MC-FDA-Dir")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        #expect(FullDiskAccessService.checkStatus(probes: [.directory(tempDir.path)]) == .granted)
+        #expect(
+            FullDiskAccessService.checkStatus(
+                probes: [
+                    .file(tempDir.appendingPathComponent("missing.db").path),
+                    .directory(tempDir.appendingPathComponent("missing-dir").path)
+                ]
+            ) == .notGranted
+        )
+        #expect(
+            FullDiskAccessService.checkStatus(
+                probes: [
+                    .file(tempDir.appendingPathComponent("missing.db").path),
+                    .directory(tempDir.path)
+                ]
+            ) == .granted
+        )
+    }
+
+    @Test("FullDiskAccessService.resetSystemPermissionEntry вызывает tccutil и учитывает код возврата")
+    func resetSystemPermissionEntryCallsTCCUtil() {
+        var recordedExecutable: String?
+        var recordedArguments: [String]?
+
+        let ok = FullDiskAccessService.resetSystemPermissionEntry(bundleIdentifier: "com.maccomander.app") { exec, args in
+            recordedExecutable = exec
+            recordedArguments = args
+            return 0
+        }
+        #expect(ok == true)
+        #expect(recordedExecutable == "/usr/bin/tccutil")
+        #expect(recordedArguments == ["reset", "SystemPolicyAllFiles", "com.maccomander.app"])
+
+        let failed = FullDiskAccessService.resetSystemPermissionEntry(bundleIdentifier: "com.maccomander.app") { _, _ in 1 }
+        #expect(failed == false)
+    }
 }

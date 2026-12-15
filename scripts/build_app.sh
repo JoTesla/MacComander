@@ -7,6 +7,7 @@ cd "$ROOT_DIR"
 APP_NAME="MacComander"
 APP_VERSION="${APP_VERSION:-1.3.0}"
 APP_BUILD="${APP_BUILD:-1}"
+CODESIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
 DIST_DIR="$ROOT_DIR/dist"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 CONTENTS_DIR="$APP_BUNDLE/Contents"
@@ -71,8 +72,8 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
 </plist>
 PLIST
 
-echo "Подпись бандла ad-hoc..."
-codesign --force --deep -s - "$APP_BUNDLE"
+echo "Подпись бандла ($CODESIGN_IDENTITY)..."
+codesign --force --deep -s "$CODESIGN_IDENTITY" "$APP_BUNDLE"
 codesign --verify --deep --strict "$APP_BUNDLE"
 
 echo "Готово: $APP_BUNDLE"
