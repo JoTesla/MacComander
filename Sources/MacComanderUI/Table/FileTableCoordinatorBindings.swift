@@ -58,19 +58,32 @@ extension FileTableViewRepresentable.Coordinator {
             )
             return FileContextMenuBuilder.makeMenu(pane: self.parent.pane, targetRow: row, callbacks: callbacks)
         }
-        tableView.onToggleSelectAndMoveDown = { [weak self] in
-            guard let self, let tv = self.tableView, self.parent.pane.visibleItems.indices.contains(tv.selectedRow) else { return }
-            let row = tv.selectedRow
-            let item = self.parent.pane.visibleItems[row]
-            self.parent.pane.toggleSelection(for: item)
-            if item.isDirectory && !item.isParentEntry {
-                self.parent.pane.calculateSizeForItem(item)
-            }
-            let nextRow = min(row + 1, self.parent.pane.visibleItems.count - 1)
-            if nextRow != row {
-                tv.selectRowIndexes(IndexSet(integer: nextRow), byExtendingSelection: false)
-                tv.scrollRowToVisible(nextRow)
-            }
+        tableView.onToggleSelectCurrent = { [weak self] in
+            self?.toggleSelectionAtCurrentRow(moveDown: false)
         }
+        tableView.onToggleSelectAndMoveDown = { [weak self] in
+            self?.toggleSelectionAtCurrentRow(moveDown: true)
+        }
+    }
+
+    private func toggleSelectionAtCurrentRow(moveDown: Bool) {
+        guard let tv = tableView, parent.pane.visibleItems.indices.contains(tv.selectedRow) else { return }
+        let row = tv.selectedRow
+        let item = parent.pane.visibleItems[row]
+        parent.pane.cursorID = item.id
+        parent.pane.toggleSelection(for: item)
+        if item.isDirectory && !item.isParentEntry {
+            parent.pane.calculateSizeForItem(item)
+        }
+        guard moveDown else { return }
+        let nextRow = min(row + 1, parent.pane.visibleItems.count - 1)
+        guard nextRow != row else { return }
+        let nextItem = parent.pane.visibleItems[nextRow]
+        parent.pane.cursorID = nextItem.id
+        isProgrammaticSelection = true
+        tv.selectRowIndexes(IndexSet(integer: nextRow), byExtendingSelection: false)
+        isProgrammaticSelection = false
+        tv.scrollRowToVisible(nextRow)
+        parent.onCursorChanged(nextItem)
     }
 }

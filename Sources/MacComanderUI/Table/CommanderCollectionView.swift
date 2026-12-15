@@ -15,6 +15,7 @@ public final class CommanderCollectionView: NSCollectionView {
     var onSwitchPanel: (() -> Void)?
     var onFocusChanged: (() -> Void)?
     var onOpenSelectedRow: (() -> Void)?
+    var onToggleSelectCurrent: (() -> Void)?
     var onToggleSelectAndMoveDown: (() -> Void)?
     var onGoUp: (() -> Void)?
     var onSelectAll: (() -> Void)?
@@ -209,7 +210,7 @@ public final class CommanderCollectionView: NSCollectionView {
         case 48:
             if event.modifierFlags.intersection([.command, .control, .option]).isEmpty { onSwitchPanel?() } else { super.keyDown(with: event) }
         case 49:
-            if flags.contains(.shift) { onOpenQuickLook?() } else { onToggleSelectAndMoveDown?() }
+            if flags.contains(.shift) { onOpenQuickLook?() } else { onToggleSelectCurrent?() }
         case 114: onToggleSelectAndMoveDown?()
         case 36, 76: onOpenSelectedRow?()
         case 51:

@@ -2,6 +2,7 @@ import AppKit
 import CoreModels
 import Foundation
 @testable import MacComanderUI
+import SwiftUI
 import Testing
 
 @Suite("Selection and Right Click Tests")
@@ -126,5 +127,105 @@ struct SelectionAndRightClickTests {
         let emptyTitles = emptyMenu.items.map(\.title)
         #expect(emptyTitles.contains("Новая папка (F7)"))
         #expect(emptyTitles.contains("Выделить всё (Cmd+A)"))
+    }
+
+    @Test("Space сохраняет курсор на строке, Insert сдвигает вниз, Shift+Down не сбрасывает в начало")
+    @MainActor
+    func spaceAndInsertKeepCursorInTable() async throws {
+        let fm = FileManager.default
+        let tempDir = fm.temporaryDirectory.appendingPathComponent("MC-SpaceCursor-\(UUID().uuidString)")
+        try fm.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: tempDir) }
+
+        let subDir = tempDir.appendingPathComponent("folderA")
+        try fm.createDirectory(at: subDir, withIntermediateDirectories: true)
+        try Data("inside".utf8).write(to: subDir.appendingPathComponent("inside.txt"))
+        for name in ["alpha.txt", "beta.txt", "delta.txt", "gamma.txt"] {
+            try Data(name.utf8).write(to: tempDir.appendingPathComponent(name))
+        }
+
+        let suiteName = "MC-SpaceCursor-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let workspace = WorkspaceViewModel(defaults: defaults, loadInitialData: false)
+        _ = workspace.leftPane.navigate(to: tempDir)
+        for _ in 0..<40 {
+            if workspace.leftPane.visibleItems.count >= 6 { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        try #require(workspace.leftPane.visibleItems.count >= 6)
+
+        let window = NSWindow(
+            contentRect: NSRect(x: -10000, y: -10000, width: 1000, height: 600),
+            styleMask: [.titled, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = NSHostingView(rootView: WorkspaceRootView(interfaceScale: .constant(.standard), workspace: workspace))
+        window.orderBack(nil)
+        window.layoutIfNeeded()
+        window.displayIfNeeded()
+        try await Task.sleep(for: .milliseconds(80))
+
+        let tables = Self.findTables(in: try #require(window.contentView))
+        try #require(tables.count == 2)
+        let leftTable = tables.sorted { $0.convert(NSPoint.zero, to: nil).x < $1.convert(NSPoint.zero, to: nil).x }[0]
+        window.makeFirstResponder(leftTable)
+
+        let targetRow = 3
+        let targetItem = workspace.leftPane.visibleItems[targetRow]
+        leftTable.selectRowIndexes(IndexSet(integer: targetRow), byExtendingSelection: false)
+        workspace.leftPane.cursorID = targetItem.id
+        try await Task.sleep(for: .milliseconds(50))
+
+        let spaceEvent = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [],
+            timestamp: 0, windowNumber: window.windowNumber, context: nil,
+            characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49
+        ))
+        leftTable.keyDown(with: spaceEvent)
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(80))
+
+        #expect(workspace.leftPane.selectedIDs.contains(targetItem.id))
+        #expect(leftTable.selectedRow == targetRow)
+        #expect(workspace.leftPane.cursorID == targetItem.id)
+
+        let insertEvent = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function],
+            timestamp: 0, windowNumber: window.windowNumber, context: nil,
+            characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 114
+        ))
+        leftTable.keyDown(with: insertEvent)
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(80))
+
+        #expect(!workspace.leftPane.selectedIDs.contains(targetItem.id))
+        #expect(leftTable.selectedRow == targetRow + 1)
+        #expect(workspace.leftPane.cursorID == workspace.leftPane.visibleItems[targetRow + 1].id)
+
+        let shiftDownEvent = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.shift, .numericPad, .function],
+            timestamp: 0, windowNumber: window.windowNumber, context: nil,
+            characters: String(UnicodeScalar(NSDownArrowFunctionKey)!),
+            charactersIgnoringModifiers: String(UnicodeScalar(NSDownArrowFunctionKey)!),
+            isARepeat: false, keyCode: 125
+        ))
+        leftTable.keyDown(with: shiftDownEvent)
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(80))
+
+        #expect(leftTable.selectedRow == targetRow + 2)
+    }
+
+    @MainActor
+    private static func findTables(in view: NSView) -> [CommanderTableView] {
+        var result: [CommanderTableView] = []
+        if let table = view as? CommanderTableView { result.append(table) }
+        for subview in view.subviews { result.append(contentsOf: findTables(in: subview)) }
+        return result
     }
 }

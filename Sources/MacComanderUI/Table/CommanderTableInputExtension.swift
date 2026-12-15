@@ -117,7 +117,7 @@ extension CommanderTableView {
                 return false
             }
         case 49:
-            if flags.contains(.shift) { onOpenQuickLook?() } else { onToggleSelectAndMoveDown?() }
+            if flags.contains(.shift) { onOpenQuickLook?() } else { onToggleSelectCurrent?() }
         case 114: onToggleSelectAndMoveDown?()
         case 36, 76: onOpenSelectedRow?()
         case 51:

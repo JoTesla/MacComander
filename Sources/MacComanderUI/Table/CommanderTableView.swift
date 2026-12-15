@@ -55,6 +55,7 @@ final class FileIconCache {
 final class CommanderTableView: NSTableView {
     var rightClickMode: RightClickMode = .contextMenu
     var onSwitchPanel: (() -> Void)?
+    var onToggleSelectCurrent: (() -> Void)?
     var onToggleSelectAndMoveDown: (() -> Void)?
     var onShiftSelectToRow: ((Int) -> Void)?
     var onCmdClickRow: ((Int) -> Void)?

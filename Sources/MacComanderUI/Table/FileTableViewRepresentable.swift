@@ -92,6 +92,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         if !context.coordinator.isEditingName {
             let signature = Coordinator.RenderSignature(
                 itemIDs: pane.visibleItems.map(\.id),
+                itemSizes: pane.visibleItems.map(\.size),
                 selectedIDs: pane.selectedIDs,
                 quickFilterText: pane.quickFilterText,
                 scale: scale,
@@ -99,7 +100,9 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             )
             if context.coordinator.lastSignature != signature {
                 context.coordinator.lastSignature = signature
+                context.coordinator.isProgrammaticSelection = true
                 tableView.reloadData()
+                context.coordinator.isProgrammaticSelection = false
             }
             if let cursorID = pane.cursorID,
                let row = pane.visibleItems.firstIndex(where: { $0.id == cursorID }) {
@@ -121,6 +124,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
     public final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate {
         struct RenderSignature: Equatable {
             let itemIDs: [String]
+            let itemSizes: [Int64?]
             let selectedIDs: Set<String>
             let quickFilterText: String
             let scale: InterfaceScale
