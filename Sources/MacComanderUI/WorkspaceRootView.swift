@@ -98,7 +98,7 @@ public struct WorkspaceRootView: View {
                         syncURL: workspace.terminalSyncURL,
                         scale: interfaceScale,
                         isRemotePanelActive: workspace.activePane.isRemoteLocation,
-                        onClose: { workspace.showTerminal = false }
+                        onClose: { if workspace.showTerminal { workspace.toggleTerminal() } }
                     )
                 }
 

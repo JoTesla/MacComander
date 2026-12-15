@@ -228,6 +228,8 @@ public final class WorkspaceViewModel: ObservableObject {
         showTerminal.toggle()
         if showTerminal {
             terminalSyncURL = activePane.currentURL
+        } else {
+            panelFocusToken &+= 1
         }
     }
 
