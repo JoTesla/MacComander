@@ -241,6 +241,13 @@ public final class WorkspaceViewModel: ObservableObject {
         _ = activePane.navigate(to: url)
     }
 
+    /// Открывает указанный том в заданной панели и переносит на неё фокус клавиатуры.
+    public func openDrive(_ url: URL, in side: PanelSide) {
+        let targetPane = side == .left ? leftPane : rightPane
+        _ = targetPane.navigate(to: url)
+        requestTableFocus(for: side)
+    }
+
     /// Публикует уведомление в интерфейс и обновляет токен для показа баннера.
     public func postNotification(_ message: String) {
         lastNotification = message

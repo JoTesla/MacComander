@@ -50,6 +50,8 @@ public final class AppSettingsStore: ObservableObject {
     public var newTabShortcut: KeyShortcutSpec { shortcut(for: .newTab) }
     public var closeTabShortcut: KeyShortcutSpec { shortcut(for: .closeTab) }
     public var duplicateTabShortcut: KeyShortcutSpec { shortcut(for: .duplicateTab) }
+    public var selectLeftDriveShortcut: KeyShortcutSpec { shortcut(for: .selectLeftDrive) }
+    public var selectRightDriveShortcut: KeyShortcutSpec { shortcut(for: .selectRightDrive) }
     public var navigationShortcuts: NavigationShortcuts {
         NavigationShortcuts(
             scrollToTop: shortcut(for: .scrollToTop),

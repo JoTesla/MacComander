@@ -1,35 +1,49 @@
 import AppKit
+import CoreModels
 import SwiftUI
 
-/// Действия глобальных функциональных клавиш главного окна MacComander.
+/// Действия глобальных функциональных и системных клавиш главного окна MacComander.
 public enum WorkspaceFunctionKeyAction: Equatable, Sendable {
     case editFile
     case toggleTerminal
     case compareDirectories
+    case selectLeftDrive
+    case selectRightDrive
 }
 
-/// Локальный монитор функциональных клавиш (`F4`, `F9`, `Shift+F2`) уровня главного окна.
+/// Локальный монитор клавиш (`F4`, `F9`, `Shift+F2`, выбор дисков `Ctrl+F1/F2`) уровня главного окна.
 public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
     public let onEditFile: () -> Void
     public let onToggleTerminal: () -> Void
     public let onCompareDirectories: () -> Void
+    public let leftDriveShortcut: KeyShortcutSpec
+    public let rightDriveShortcut: KeyShortcutSpec
+    public let onSelectDrive: (PanelSide) -> Void
 
     public init(
         onEditFile: @escaping () -> Void,
         onToggleTerminal: @escaping () -> Void,
-        onCompareDirectories: @escaping () -> Void
+        onCompareDirectories: @escaping () -> Void,
+        leftDriveShortcut: KeyShortcutSpec = ShortcutAction.selectLeftDrive.defaultShortcut,
+        rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut,
+        onSelectDrive: @escaping (PanelSide) -> Void = { _ in }
     ) {
         self.onEditFile = onEditFile
         self.onToggleTerminal = onToggleTerminal
         self.onCompareDirectories = onCompareDirectories
+        self.leftDriveShortcut = leftDriveShortcut
+        self.rightDriveShortcut = rightDriveShortcut
+        self.onSelectDrive = onSelectDrive
     }
 
-    /// Классифицирует нажатие функциональной клавиши с учётом модификаторов и фокуса текстового поля.
+    /// Классифицирует нажатие функциональной или хоткей-клавиши с учётом модификаторов и фокуса текста.
     public nonisolated static func classify(
         keyCode: UInt16,
         charactersIgnoringModifiers: String?,
         modifierFlags: NSEvent.ModifierFlags,
-        isTextInputFocused: Bool
+        isTextInputFocused: Bool,
+        leftDriveShortcut: KeyShortcutSpec = ShortcutAction.selectLeftDrive.defaultShortcut,
+        rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut
     ) -> WorkspaceFunctionKeyAction? {
         let relevantModifiers = modifierFlags.intersection([.command, .option, .control, .shift])
         let scalar = charactersIgnoringModifiers?.unicodeScalars.first?.value
@@ -38,6 +52,21 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
             return .toggleTerminal
         }
         guard !isTextInputFocused else { return nil }
+
+        if leftDriveShortcut.matches(
+            keyCode: keyCode,
+            charactersIgnoringModifiers: charactersIgnoringModifiers,
+            modifierFlags: modifierFlags
+        ) {
+            return .selectLeftDrive
+        }
+        if rightDriveShortcut.matches(
+            keyCode: keyCode,
+            charactersIgnoringModifiers: charactersIgnoringModifiers,
+            modifierFlags: modifierFlags
+        ) {
+            return .selectRightDrive
+        }
 
         if relevantModifiers.isEmpty && (keyCode == 118 || scalar == UInt32(NSF4FunctionKey)) {
             return .editFile
@@ -62,6 +91,9 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         view.onEditFile = onEditFile
         view.onToggleTerminal = onToggleTerminal
         view.onCompareDirectories = onCompareDirectories
+        view.leftDriveShortcut = leftDriveShortcut
+        view.rightDriveShortcut = rightDriveShortcut
+        view.onSelectDrive = onSelectDrive
     }
 
     @MainActor
@@ -69,6 +101,9 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         var onEditFile: (() -> Void)?
         var onToggleTerminal: (() -> Void)?
         var onCompareDirectories: (() -> Void)?
+        var leftDriveShortcut: KeyShortcutSpec = ShortcutAction.selectLeftDrive.defaultShortcut
+        var rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut
+        var onSelectDrive: ((PanelSide) -> Void)?
         private nonisolated(unsafe) var eventMonitor: Any?
 
         public override func viewDidMoveToWindow() {
@@ -88,7 +123,9 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
                     keyCode: event.keyCode,
                     charactersIgnoringModifiers: event.charactersIgnoringModifiers,
                     modifierFlags: event.modifierFlags,
-                    isTextInputFocused: isTextInputFocused
+                    isTextInputFocused: isTextInputFocused,
+                    leftDriveShortcut: self.leftDriveShortcut,
+                    rightDriveShortcut: self.rightDriveShortcut
                 ) else {
                     return event
                 }
@@ -99,6 +136,10 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
                     self.onToggleTerminal?()
                 case .compareDirectories:
                     self.onCompareDirectories?()
+                case .selectLeftDrive:
+                    self.onSelectDrive?(.left)
+                case .selectRightDrive:
+                    self.onSelectDrive?(.right)
                 }
                 return nil
             }

@@ -126,6 +126,7 @@ public struct KeyShortcutSpec: Codable, Sendable, Equatable, Hashable {
 public enum ShortcutCategory: String, CaseIterable, Sendable, Identifiable {
     case tabs
     case navigation
+    case drives
 
     public var id: String { rawValue }
 
@@ -133,6 +134,7 @@ public enum ShortcutCategory: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .tabs: return "Команды вкладок"
         case .navigation: return "Навигация по списку"
+        case .drives: return "Выбор дисков"
         }
     }
 }
@@ -146,6 +148,8 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
     case scrollToBottom
     case pageUp
     case pageDown
+    case selectLeftDrive
+    case selectRightDrive
 
     public var id: String { rawValue }
 
@@ -153,6 +157,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         switch self {
         case .newTab, .closeTab, .duplicateTab: return .tabs
         case .scrollToTop, .scrollToBottom, .pageUp, .pageDown: return .navigation
+        case .selectLeftDrive, .selectRightDrive: return .drives
         }
     }
 
@@ -171,6 +176,8 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         case .scrollToBottom: return "В конец списка"
         case .pageUp: return "Страница вверх"
         case .pageDown: return "Страница вниз"
+        case .selectLeftDrive: return "Выбор диска для левой панели"
+        case .selectRightDrive: return "Выбор диска для правой панели"
         }
     }
 
@@ -183,6 +190,8 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         case .scrollToBottom: return KeyShortcutSpec(key: "end", command: false)
         case .pageUp: return KeyShortcutSpec(key: "pageup", command: false)
         case .pageDown: return KeyShortcutSpec(key: "pagedown", command: false)
+        case .selectLeftDrive: return KeyShortcutSpec(key: "f1", command: false, control: true)
+        case .selectRightDrive: return KeyShortcutSpec(key: "f2", command: false, control: true)
         }
     }
 }

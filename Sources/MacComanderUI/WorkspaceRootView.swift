@@ -19,6 +19,7 @@ public struct WorkspaceRootView: View {
     @ObservedObject private var settings: AppSettingsStore
     @StateObject private var operations = OperationsCoordinator()
     @StateObject private var maskDialog = MaskDialogState()
+    @StateObject private var driveAnchors = PanelDriveMenuAnchors()
 
     public init(
         interfaceScale: Binding<InterfaceScale>,
@@ -82,16 +83,14 @@ public struct WorkspaceRootView: View {
 
                 HSplitView {
                     panelCard(side: .left, pane: workspace.leftPane)
+                        .background(PanelDriveAnchorView(side: .left, anchors: driveAnchors))
                         .frame(minWidth: 280, idealWidth: 500, maxWidth: .infinity, maxHeight: .infinity)
                     panelCard(side: .right, pane: workspace.rightPane)
+                        .background(PanelDriveAnchorView(side: .right, anchors: driveAnchors))
                         .frame(minWidth: 280, idealWidth: 500, maxWidth: .infinity, maxHeight: .infinity)
                 }
 
-                OperationProgressBannerView(
-                    store: operations.progressStore,
-                    scale: interfaceScale,
-                    onCancel: { operations.cancelOperation(id: $0) }
-                )
+                OperationProgressBannerView(store: operations.progressStore, scale: interfaceScale, onCancel: { operations.cancelOperation(id: $0) })
 
                 if workspace.showTerminal {
                     EmbeddedTerminalView(
@@ -115,13 +114,14 @@ public struct WorkspaceRootView: View {
             }
             .padding(interfaceScale.padding + 2)
         }
-        .background(
-            WorkspaceFunctionKeyMonitor(
-                onEditFile: triggerExternalEditor,
-                onToggleTerminal: { workspace.toggleTerminal() },
-                onCompareDirectories: triggerCompareDirectories
-            )
-        )
+        .background(WorkspaceFunctionKeyMonitor(
+            onEditFile: triggerExternalEditor,
+            onToggleTerminal: { workspace.toggleTerminal() },
+            onCompareDirectories: triggerCompareDirectories,
+            leftDriveShortcut: settings.selectLeftDriveShortcut,
+            rightDriveShortcut: settings.selectRightDriveShortcut,
+            onSelectDrive: { PanelDrivePickerPresenter.present(for: $0, workspace: workspace, tools: tools, anchors: driveAnchors) }
+        ))
         .overlay(alignment: .bottom) {
             WorkspaceNotificationBanner(
                 message: workspace.lastNotification,
