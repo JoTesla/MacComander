@@ -265,18 +265,28 @@ struct MacComanderApp: App {
 }
 
 private struct MainWindowMarker: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async {
-            guard let window = view.window else { return }
+    func makeNSView(context: Context) -> HostView {
+        HostView()
+    }
+    func updateNSView(_ nsView: HostView, context: Context) {}
+
+    @MainActor
+    final class HostView: NSView {
+        private let persistence = WindowFramePersistence()
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else {
+                persistence.detach()
+                return
+            }
             window.identifier = NSUserInterfaceItemIdentifier("MacComanderMainWindow")
             window.isOpaque = false
             window.backgroundColor = .clear
             window.titlebarAppearsTransparent = true
             window.isMovableByWindowBackground = true
             window.minSize = NSSize(width: 900, height: 560)
+            persistence.attach(to: window)
         }
-        return view
     }
-    func updateNSView(_ nsView: NSView, context: Context) {}
 }
