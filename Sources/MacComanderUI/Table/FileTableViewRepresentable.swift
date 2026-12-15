@@ -11,6 +11,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
     let theme: AppColorTheme
     let rightClickMode: RightClickMode
     let navigationShortcuts: NavigationShortcuts
+    let goUpOnBackspace: Bool
     let onSwitchPanel: () -> Void
     let onActivatePanel: () -> Void
     let onToggleHidden: () -> Void
@@ -30,6 +31,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         pane: FilePaneViewModel, scale: InterfaceScale, isActivePanel: Bool, focusToken: UInt64,
         theme: AppColorTheme = .macComanderAdaptive, rightClickMode: RightClickMode = .contextMenu,
         navigationShortcuts: NavigationShortcuts = .defaults,
+        goUpOnBackspace: Bool = false,
         onSwitchPanel: @escaping () -> Void, onActivatePanel: @escaping () -> Void,
         onToggleHidden: @escaping () -> Void, onRequestMaskDialog: @escaping (Bool) -> Void,
         onCopy: @escaping () -> Void = {}, onMove: @escaping () -> Void = {},
@@ -40,7 +42,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         onOpenQuickLook: @escaping () -> Void = {}, onCursorChanged: @escaping (FileItem?) -> Void = { _ in }
     ) {
         self.pane = pane; self.scale = scale; self.isActivePanel = isActivePanel; self.focusToken = focusToken
-        self.theme = theme; self.rightClickMode = rightClickMode; self.navigationShortcuts = navigationShortcuts
+        self.theme = theme; self.rightClickMode = rightClickMode; self.navigationShortcuts = navigationShortcuts; self.goUpOnBackspace = goUpOnBackspace
         self.onSwitchPanel = onSwitchPanel; self.onActivatePanel = onActivatePanel
         self.onToggleHidden = onToggleHidden; self.onRequestMaskDialog = onRequestMaskDialog
         self.onCopy = onCopy; self.onMove = onMove; self.onCreateDirectory = onCreateDirectory

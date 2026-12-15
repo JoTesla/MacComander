@@ -18,6 +18,7 @@ struct AppSettingsPayload: Codable {
     var customThemes: [AppColorTheme]
     var hiddenBuiltinThemeIDs: [String]? = nil
     var rightClickMode: RightClickMode? = nil
+    var goUpOnBackspace: Bool
 
     init(
         showTabCloseButtons: Bool,
@@ -34,7 +35,8 @@ struct AppSettingsPayload: Codable {
         activeThemeID: String,
         customThemes: [AppColorTheme],
         hiddenBuiltinThemeIDs: [String]? = nil,
-        rightClickMode: RightClickMode? = nil
+        rightClickMode: RightClickMode? = nil,
+        goUpOnBackspace: Bool = false
     ) {
         self.showTabCloseButtons = showTabCloseButtons
         self.showPathInTabTitle = showPathInTabTitle
@@ -51,6 +53,7 @@ struct AppSettingsPayload: Codable {
         self.customThemes = customThemes
         self.hiddenBuiltinThemeIDs = hiddenBuiltinThemeIDs
         self.rightClickMode = rightClickMode
+        self.goUpOnBackspace = goUpOnBackspace
     }
 
     init(from decoder: Decoder) throws {
@@ -72,5 +75,6 @@ struct AppSettingsPayload: Codable {
         customThemes = try c.decodeIfPresent([AppColorTheme].self, forKey: .customThemes) ?? []
         hiddenBuiltinThemeIDs = try c.decodeIfPresent([String].self, forKey: .hiddenBuiltinThemeIDs)
         rightClickMode = try c.decodeIfPresent(RightClickMode.self, forKey: .rightClickMode)
+        goUpOnBackspace = try c.decodeIfPresent(Bool.self, forKey: .goUpOnBackspace) ?? false
     }
 }

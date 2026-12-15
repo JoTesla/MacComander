@@ -12,7 +12,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
     let isActivePanel: Bool
     let focusToken: UInt64
     let theme: AppColorTheme
-    let rightClickMode: RightClickMode; let navigationShortcuts: NavigationShortcuts
+    let rightClickMode: RightClickMode; let navigationShortcuts: NavigationShortcuts; let goUpOnBackspace: Bool
     let onSwitchPanel: () -> Void
     let onActivatePanel: () -> Void
     let onSyncFirstResponder: () -> Void
@@ -36,7 +36,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         isActivePanel: Bool,
         focusToken: UInt64,
         theme: AppColorTheme,
-        rightClickMode: RightClickMode = .contextMenu, navigationShortcuts: NavigationShortcuts = .defaults,
+        rightClickMode: RightClickMode = .contextMenu, navigationShortcuts: NavigationShortcuts = .defaults, goUpOnBackspace: Bool = false,
         onSwitchPanel: @escaping () -> Void,
         onActivatePanel: @escaping () -> Void,
         onSyncFirstResponder: @escaping () -> Void,
@@ -54,7 +54,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         self.pane = pane; self.viewMode = viewMode; self.scale = scale
         self.iconsSize = iconsSize; self.briefColumnWidth = briefColumnWidth
         self.isActivePanel = isActivePanel; self.focusToken = focusToken
-        self.theme = theme; self.rightClickMode = rightClickMode; self.navigationShortcuts = navigationShortcuts
+        self.theme = theme; self.rightClickMode = rightClickMode; self.navigationShortcuts = navigationShortcuts; self.goUpOnBackspace = goUpOnBackspace
         self.onSwitchPanel = onSwitchPanel; self.onActivatePanel = onActivatePanel
         self.onSyncFirstResponder = onSyncFirstResponder; self.onToggleHidden = onToggleHidden
         self.onRequestMaskDialog = onRequestMaskDialog
@@ -192,7 +192,7 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
         cv.onOpenSelectedRow = { [weak coordinator] in coordinator?.openCurrentCursorItem() }
         cv.onToggleSelectCurrent = { [weak coordinator] in coordinator?.toggleSelect(moveDown: false) }
         cv.onToggleSelectAndMoveDown = { [weak coordinator] in coordinator?.toggleSelect(moveDown: true) }
-        cv.onGoUp = { [weak coordinator] in coordinator?.parent.pane.goUp() }
+        cv.onGoUp = { [weak coordinator] in guard let c = coordinator else { return }; c.parent.pane.handleBackspace(allowGoUp: c.parent.goUpOnBackspace) }
         cv.onSelectAll = { [weak coordinator] in coordinator?.parent.pane.selectAll() }
         cv.onInvertSelection = { [weak coordinator] in coordinator?.parent.pane.invertSelection() }
         cv.onRequestMaskSelect = onRequestMaskDialog

@@ -153,6 +153,12 @@ public struct SettingsWindowView: View {
             Section("Скрытые файлы") {
                 Toggle("Не показывать служебные файлы .DS_Store при отображении скрытых", isOn: $settings.hideDSStoreFiles)
             }
+            Section("Навигация клавиатурой") {
+                Toggle("Переходить на уровень вверх по Backspace", isOn: $settings.goUpOnBackspace)
+                Text("При активном быстром фильтре Backspace всегда стирает последний символ, не выходя из папки.")
+                    .font(.caption)
+                    .foregroundStyle(theme.resolvedSecondaryText)
+            }
             Section("Управление мышью") {
                 Picker("Правая кнопка мыши", selection: $settings.rightClickMode) {
                     ForEach(RightClickMode.allCases) { mode in

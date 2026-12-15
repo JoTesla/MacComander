@@ -8,7 +8,10 @@ extension FileTableViewRepresentable.Coordinator {
         tableView.onToggleHidden = { [weak self] in self?.parent.onToggleHidden() }
         tableView.onSelectAll = { [weak self] in self?.parent.pane.selectAll() }
         tableView.onInvertSelection = { [weak self] in self?.parent.pane.invertSelection() }
-        tableView.onGoUp = { [weak self] in self?.parent.pane.goUp() }
+        tableView.onGoUp = { [weak self] in
+            guard let self else { return }
+            self.parent.pane.handleBackspace(allowGoUp: self.parent.goUpOnBackspace)
+        }
         tableView.onRequestMaskSelect = { [weak self] isSelect in self?.parent.onRequestMaskDialog(isSelect) }
         tableView.onCopy = { [weak self] in self?.parent.onCopy() }
         tableView.onMove = { [weak self] in self?.parent.onMove() }

@@ -1,5 +1,7 @@
+import AppKit
 import CoreModels
 import Foundation
+import SwiftUI
 import Testing
 @testable import MacComanderUI
 
@@ -98,5 +100,148 @@ struct SearchAndQuickFilterTests {
             try await Task.sleep(for: .milliseconds(25))
         }
         #expect(workspace.leftPane.items.contains(where: { $0.name == "real_dir_file.txt" }))
+    }
+
+    @Test("FilePaneViewModel: Backspace удаляет символ фильтра и уважает настройку goUpOnBackspace")
+    @MainActor
+    func quickFilterBackspaceDeletesCharacterAndRespectsSetting() async throws {
+        let parent = try makeTempDir().resolvingSymlinksInPath()
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let child = parent.appendingPathComponent("child")
+        try FileManager.default.createDirectory(at: child, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: child.appendingPathComponent("alpha.txt"))
+
+        let pane = FilePaneViewModel(initialURL: child)
+        _ = pane.navigate(to: child)
+        for _ in 0..<40 {
+            if pane.visibleItems.contains(where: { $0.name == "alpha.txt" }) { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+
+        pane.appendQuickFilterCharacter("ab")
+        pane.handleBackspace(allowGoUp: true)
+        #expect(pane.quickFilterText == "a")
+        #expect(pane.isQuickFilterVisible)
+        #expect(pane.currentURL.resolvingSymlinksInPath().path == child.path)
+
+        pane.handleBackspace(allowGoUp: true)
+        #expect(pane.quickFilterText.isEmpty)
+        #expect(!pane.isQuickFilterVisible)
+        #expect(pane.currentURL.resolvingSymlinksInPath().path == child.path)
+
+        pane.handleBackspace(allowGoUp: false)
+        #expect(pane.currentURL.resolvingSymlinksInPath().path == child.path)
+
+        pane.handleBackspace(allowGoUp: true)
+        #expect(pane.currentURL.resolvingSymlinksInPath().path == parent.path)
+    }
+
+    @Test("AppSettingsStore: goUpOnBackspace по умолчанию выключен и сохраняется")
+    @MainActor
+    func goUpOnBackspaceSettingDefaultAndPersistence() throws {
+        let suiteName = "MC-BackspaceSetting-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = AppSettingsStore(defaults: defaults, storageKey: "test.backspace")
+        #expect(store.goUpOnBackspace == false)
+
+        store.goUpOnBackspace = true
+        let reloaded = AppSettingsStore(defaults: defaults, storageKey: "test.backspace")
+        #expect(reloaded.goUpOnBackspace == true)
+
+        defaults.set(Data(#"{"showTabCloseButtons":true}"#.utf8), forKey: "test.backspace.legacy")
+        let migrated = AppSettingsStore(defaults: defaults, storageKey: "test.backspace.legacy")
+        #expect(migrated.goUpOnBackspace == false)
+    }
+
+    @Test("NSWindow: плашка быстрого фильтра появляется сразу при наборе, а Backspace стирает символы")
+    @MainActor
+    func quickFilterBarAppearsImmediatelyAndBackspaceEditsInWindow() async throws {
+        let parent = try makeTempDir().resolvingSymlinksInPath()
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let child = parent.appendingPathComponent("child")
+        try FileManager.default.createDirectory(at: child, withIntermediateDirectories: true)
+        try Data("r".utf8).write(to: child.appendingPathComponent("report.txt"))
+        try Data("n".utf8).write(to: child.appendingPathComponent("notes.txt"))
+
+        let suiteName = "MC-QFWindow-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = AppSettingsStore(defaults: defaults, storageKey: "test.qf.window")
+        let workspace = WorkspaceViewModel(defaults: defaults, loadInitialData: false)
+        _ = workspace.leftPane.navigate(to: child)
+        for _ in 0..<40 {
+            if workspace.leftPane.visibleItems.count >= 3 { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        try #require(workspace.leftPane.visibleItems.count >= 3)
+
+        let window = NSWindow(
+            contentRect: NSRect(x: -10000, y: -10000, width: 960, height: 500),
+            styleMask: [.titled, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let contentView = NSHostingView(
+            rootView: WorkspaceRootView(interfaceScale: .constant(.standard), workspace: workspace, settings: settings)
+        )
+        window.contentView = contentView
+        window.orderBack(nil)
+        window.layoutIfNeeded()
+        window.displayIfNeeded()
+        try await Task.sleep(for: .milliseconds(80))
+
+        let tables = Self.findViews(CommanderTableView.self, in: contentView)
+        try #require(tables.count == 2)
+        let leftTable = tables.sorted { $0.convert(NSPoint.zero, to: nil).x < $1.convert(NSPoint.zero, to: nil).x }[0]
+        window.makeFirstResponder(leftTable)
+
+        func sendKey(keyCode: UInt16, chars: String) async throws {
+            let ev = try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [],
+                timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: keyCode
+            ))
+            leftTable.keyDown(with: ev)
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(60))
+        }
+
+        try await sendKey(keyCode: 15, chars: "r")
+        try await sendKey(keyCode: 14, chars: "e")
+        #expect(workspace.leftPane.quickFilterText == "re")
+        #expect(workspace.leftPane.isQuickFilterVisible)
+        let renderedFields = Self.findViews(NSTextField.self, in: contentView)
+        #expect(renderedFields.contains { $0.stringValue == "re" })
+
+        try await sendKey(keyCode: 51, chars: "\u{7F}") // Backspace -> "r"
+        #expect(workspace.leftPane.quickFilterText == "r")
+        #expect(workspace.leftPane.currentURL.resolvingSymlinksInPath().path == child.path)
+
+        try await sendKey(keyCode: 51, chars: "\u{7F}") // Backspace -> ""
+        #expect(workspace.leftPane.quickFilterText.isEmpty)
+        #expect(!workspace.leftPane.isQuickFilterVisible)
+        #expect(workspace.leftPane.currentURL.resolvingSymlinksInPath().path == child.path)
+
+        try await sendKey(keyCode: 51, chars: "\u{7F}") // Выключено по умолчанию: не выходит
+        #expect(workspace.leftPane.currentURL.resolvingSymlinksInPath().path == child.path)
+
+        settings.goUpOnBackspace = true
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(80))
+        try await sendKey(keyCode: 51, chars: "\u{7F}") // Включено: выходит на уровень вверх
+        #expect(workspace.leftPane.currentURL.resolvingSymlinksInPath().path == parent.path)
+    }
+
+    @MainActor
+    private static func findViews<T: NSView>(_ type: T.Type, in view: NSView) -> [T] {
+        var result: [T] = []
+        if let typed = view as? T { result.append(typed) }
+        for subview in view.subviews { result.append(contentsOf: findViews(type, in: subview)) }
+        return result
     }
 }

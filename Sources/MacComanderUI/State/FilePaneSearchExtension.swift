@@ -93,6 +93,27 @@ extension FilePaneViewModel {
         isQuickFilterVisible = true
     }
 
+    public func deleteLastQuickFilterCharacter() {
+        if !quickFilterText.isEmpty {
+            quickFilterText.removeLast()
+            if quickFilterText.isEmpty {
+                isQuickFilterVisible = false
+            }
+        } else if isQuickFilterVisible {
+            isQuickFilterVisible = false
+        }
+    }
+
+    public func handleBackspace(allowGoUp: Bool) {
+        if isQuickFilterVisible || !quickFilterText.isEmpty {
+            deleteLastQuickFilterCharacter()
+            return
+        }
+        if allowGoUp {
+            goUp()
+        }
+    }
+
     public func removeSearchResultsStorage(for tab: PaneTabState) {
         if let sid = tab.searchResultsID {
             searchResultsByTabID.removeValue(forKey: sid)

@@ -36,6 +36,7 @@ public final class AppSettingsStore: ObservableObject {
     @Published public var customThemes: [AppColorTheme] { didSet { save() } }
     @Published public var hiddenBuiltinThemeIDs: Set<String> { didSet { save() } }
     @Published public var rightClickMode: RightClickMode { didSet { save() } }
+    @Published public var goUpOnBackspace: Bool { didSet { save() } }
     @Published public internal(set) var previewTheme: AppColorTheme?
 
     private let defaults: UserDefaults
@@ -72,6 +73,7 @@ public final class AppSettingsStore: ObservableObject {
         self.customThemes = []
         self.hiddenBuiltinThemeIDs = []
         self.rightClickMode = .contextMenu
+        self.goUpOnBackspace = false
         load()
         isBootstrapping = false
     }
@@ -128,6 +130,7 @@ public final class AppSettingsStore: ObservableObject {
         customThemes = payload.customThemes
         hiddenBuiltinThemeIDs = Set((payload.hiddenBuiltinThemeIDs ?? []).map(Self.migrateBuiltinThemeID))
         rightClickMode = payload.rightClickMode ?? .contextMenu
+        goUpOnBackspace = payload.goUpOnBackspace
         activeThemeID = Self.migrateBuiltinThemeID(payload.activeThemeID)
     }
 
@@ -162,7 +165,8 @@ public final class AppSettingsStore: ObservableObject {
             activeThemeID: activeThemeID,
             customThemes: customThemes,
             hiddenBuiltinThemeIDs: hiddenBuiltinThemeIDs.isEmpty ? nil : Array(hiddenBuiltinThemeIDs).sorted(),
-            rightClickMode: rightClickMode
+            rightClickMode: rightClickMode,
+            goUpOnBackspace: goUpOnBackspace
         )
         if let data = try? JSONEncoder().encode(payload) {
             defaults.set(data, forKey: storageKey)

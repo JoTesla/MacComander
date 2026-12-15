@@ -176,6 +176,7 @@ public struct WorkspaceRootView: View {
                 theme: settings.activeTheme,
                 rightClickMode: settings.rightClickMode,
                 navigationShortcuts: settings.navigationShortcuts,
+                goUpOnBackspace: settings.goUpOnBackspace,
                 iconsViewSize: settings.iconsViewSize,
                 briefColumnWidth: settings.briefColumnWidth,
                 onSwitchPanel: { workspace.switchActivePanel() },
@@ -228,11 +229,8 @@ public struct WorkspaceRootView: View {
                 }
             )
             Divider()
-            if pane.isQuickFilterVisible || !pane.quickFilterText.isEmpty {
-                QuickFilterBarView(pane: pane, scale: interfaceScale) {
-                    workspace.requestTableFocus(for: side)
-                }
-                Divider()
+            QuickFilterBarView(pane: pane, scale: interfaceScale) {
+                workspace.requestTableFocus(for: side)
             }
             PaneStatusBarView(pane: pane, scale: interfaceScale)
         }
