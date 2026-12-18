@@ -264,4 +264,33 @@ struct AppAutoUpdateTests {
         #expect(!sameCoord.hasAvailableUpdate)
         if case .upToDate = sameCoord.state {} else { Issue.record("Expected .upToDate state") }
     }
+
+    @Test("ReleaseNotesFormatter очищает markdown и формирует список Что нового для баннера и алерта")
+    func releaseNotesFormatterBehavior() {
+        let raw = """
+        ## Что нового в MacComander v1.3.3
+
+        - Курсор остаётся на папке при выходе вверх.
+        * Добавлена страница «О программе».
+        • Пункт 3
+          Пункт 4
+        """
+        let lines = ReleaseNotesFormatter.cleanedLines(from: raw)
+        #expect(lines == ["Курсор остаётся на папке при выходе вверх.", "Добавлена страница «О программе».", "Пункт 3", "Пункт 4"])
+
+        func makeInfo(notes: String) -> AppReleaseInfo {
+            AppReleaseInfo(
+                tagName: "v1.3.3", version: SemanticVersion(major: 1, minor: 3, patch: 3),
+                name: "MacComander v1.3.3", notes: notes, publishedAt: nil,
+                htmlURL: URL(string: "https://example.com/releases/v1.3.3")!,
+                dmgDownloadURL: URL(string: "https://example.com/MacComander.dmg")!,
+                dmgFileName: "MacComander.dmg", dmgSize: 1024, checksumsDownloadURL: nil
+            )
+        }
+        let msg = ReleaseNotesFormatter.alertMessage(for: makeInfo(notes: (1...10).map { "- Исправление \($0)" }.joined(separator: "\n")))
+        #expect(msg.contains("Что нового в MacComander v1.3.3") && msg.contains("• Исправление 8") && !msg.contains("• Исправление 9"))
+
+        let fallbackMsg = ReleaseNotesFormatter.alertMessage(for: makeInfo(notes: "\n  \n"))
+        #expect(fallbackMsg.contains("Обнаружено новое обновление MacComander v1.3.3"))
+    }
 }

@@ -3,6 +3,7 @@
 ## Общая информация
 - **Проект:** MacComander — нативный двухпанельный файловый менеджер для macOS (стиль Pearcleaner + функционал Total Commander).
 - **Контур Mem0 (`{company}`):** `maccomander` (`maccomander_codebase`, `maccomander_tests`, `maccomander_eval`, `maccomander_agent`).
+- **Профиль рисков проекта:** [.agents/risk-profile.md](./.agents/risk-profile.md) (обязателен к чтению при старте задачи).
 - **Целевая платформа и стек:**
   - `macOS 15.0+` (Apple Silicon / Intel), Swift `6.4+`, `swift-tools-version: 6.0`.
   - **Только Swift Package Manager (`Package.swift`)**. Категорически запрещено создавать `.xcodeproj`, `.xcworkspace` и вызывать `xcodebuild`.
@@ -45,6 +46,7 @@
   3. Собрать и проверить релизный бандл и DMG (`APP_VERSION=X.Y.Z ./scripts/build_app.sh`, `codesign --verify --deep --strict dist/MacComander.app`, `./scripts/package_dmg.sh`).
   4. На ветке `main` создать аннотированный тег `git tag -a vX.Y.Z -m "Релиз MacComander vX.Y.Z: <краткое описание на русском>"` (без эмодзи и без `Co-authored-by`) и отправить `git push origin vX.Y.Z`.
   5. Сразу после этого напрямую опубликовать собранный `dist/MacComander.dmg` и `dist/SHA256SUMS.txt` в GitHub Releases через `gh release create vX.Y.Z ...` и проверить через `gh release view vX.Y.Z`, что файлы появились на странице проекта (затем вернуться на `develop`).
+- **Формат заметок о релизе (GitHub Releases):** писать исключительно для конечного пользователя простым русским языком — короткие пункты маркированного списка (по 1 простому предложению, ~5–8 слов в пункте) о новых возможностях и исправленных ошибках, объясняющие, почему стоит установить обновление. Категорически запрещено упоминать названия файлов, классов, методов, внутренние коды задач (`MC-...`), технический жаргон и тесты.
 - **Правило папки `dist/` и локального DMG:**
   - После каждого вызова `./scripts/build_app.sh` обязательно сразу запускать `./scripts/package_dmg.sh`, чтобы локальный `dist/MacComander.dmg` всегда соответствовал актуальной сборке.
   - В папке `dist/` должны храниться ТОЛЬКО `MacComander.app`, `MacComander.dmg` и `SHA256SUMS.txt` (запрещено оставлять версионированные копии вроде `MacComander-X.Y.Z.dmg` в `dist/`).

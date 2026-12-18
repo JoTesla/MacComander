@@ -66,7 +66,11 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
                     updater.deferAutoInstallPrompt()
                 }
             } message: {
-                Text("Обнаружено новое обновление MacComander v\(updater.availableRelease?.version.description ?? ""). Хотите установить его сейчас?")
+                if let release = updater.availableRelease {
+                    Text(ReleaseNotesFormatter.alertMessage(for: release))
+                } else {
+                    Text("Обнаружено новое обновление MacComander. Хотите установить его сейчас?")
+                }
             }
     }
 
@@ -166,44 +170,60 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
     }
 
     private func bannerCard(release: AppReleaseInfo) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "arrow.down.circle.fill")
-                .font(.system(size: 20))
-                .foregroundStyle(appTheme.resolvedAccentColor)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Доступно обновление v\(release.version.description)")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(appTheme.resolvedPrimaryText)
-                Text("Текущая версия: v\(updater.currentVersion.description)")
-                    .font(.system(size: 11))
-                    .foregroundStyle(appTheme.resolvedSecondaryText)
-            }
-            Button("Установить") {
-                updater.installAvailableUpdate()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-
-            Button("Настройки") {
-                if let openPermissions = updater.onRequestOpenPermissionsSettings {
-                    openPermissions()
-                } else {
-                    onOpenSettings()
+        let hasNotes = !ReleaseNotesFormatter.cleanedLines(from: release.notes).isEmpty
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(appTheme.resolvedAccentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Доступно обновление v\(release.version.description)")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(appTheme.resolvedPrimaryText)
+                    Text("Текущая версия: v\(updater.currentVersion.description)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(appTheme.resolvedSecondaryText)
                 }
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+                Spacer(minLength: 8)
+                Button("Установить") {
+                    updater.installAvailableUpdate()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
 
-            Button {
-                updater.dismissBanner()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(appTheme.resolvedSecondaryText)
+                Button("Настройки") {
+                    if let openUpdates = updater.onRequestOpenUpdatesSettings {
+                        openUpdates()
+                    } else {
+                        onOpenSettings()
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                Button {
+                    updater.dismissBanner()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(appTheme.resolvedSecondaryText)
+                }
+                .buttonStyle(.plain)
+                .help("Скрыть уведомление")
             }
-            .buttonStyle(.plain)
-            .help("Скрыть уведомление")
+
+            if hasNotes {
+                Divider().opacity(0.35)
+                ReleaseNotesListView(
+                    notes: release.notes,
+                    theme: appTheme,
+                    maxHeight: 110,
+                    fontSize: 11.5,
+                    selectable: false
+                )
+            }
         }
+        .frame(maxWidth: hasNotes ? 460 : nil, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(cardBackground)
