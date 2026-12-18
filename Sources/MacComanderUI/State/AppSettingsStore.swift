@@ -1,3 +1,4 @@
+import Combine
 import CoreModels
 import Foundation
 import SwiftUI
@@ -35,6 +36,43 @@ public final class AppSettingsStore: ObservableObject {
     @Published public var activeThemeID: String { didSet { if previewTheme != nil { previewTheme = nil }; save() } }
     @Published public var customThemes: [AppColorTheme] { didSet { save() } }
     @Published public var hiddenBuiltinThemeIDs: Set<String> { didSet { save() } }
+    @Published public var themeRotationOnLaunch: Bool {
+        didSet {
+            if !isBootstrapping && themeRotationOnLaunch && followSystemAppearance {
+                followSystemAppearance = false
+            }
+            save()
+        }
+    }
+    @Published public var themeRotationMode: ThemeRotationMode { didSet { save() } }
+    @Published public var followSystemAppearance: Bool {
+        didSet {
+            guard !isBootstrapping else { return }
+            if followSystemAppearance && themeRotationOnLaunch {
+                themeRotationOnLaunch = false
+            }
+            if followSystemAppearance {
+                applySystemAppearanceTheme(isSystemDark: systemIsDarkProvider())
+            }
+            save()
+        }
+    }
+    @Published public var lightAppearanceThemeID: String {
+        didSet {
+            if !isBootstrapping && followSystemAppearance && !systemIsDarkProvider() {
+                applySystemAppearanceTheme(isSystemDark: false)
+            }
+            save()
+        }
+    }
+    @Published public var darkAppearanceThemeID: String {
+        didSet {
+            if !isBootstrapping && followSystemAppearance && systemIsDarkProvider() {
+                applySystemAppearanceTheme(isSystemDark: true)
+            }
+            save()
+        }
+    }
     @Published public var rightClickMode: RightClickMode { didSet { save() } }
     @Published public var goUpOnBackspace: Bool { didSet { save() } }
     @Published public var updateCheckInterval: UpdateCheckInterval { didSet { save(); updater.handleSettingsChanged() } }
@@ -45,6 +83,8 @@ public final class AppSettingsStore: ObservableObject {
     @Published public internal(set) var previewTheme: AppColorTheme?
 
     public let updater: AppUpdateCoordinator
+    internal let systemIsDarkProvider: @MainActor () -> Bool
+    private var systemAppearanceCancellable: AnyCancellable?
     private let defaults: UserDefaults
     private let storageKey: String
     private var isBootstrapping = true
@@ -66,11 +106,13 @@ public final class AppSettingsStore: ObservableObject {
     public init(
         defaults: UserDefaults = .standard,
         storageKey: String = AppSettingsStore.defaultStorageKey,
-        updater: AppUpdateCoordinator? = nil
+        updater: AppUpdateCoordinator? = nil,
+        systemIsDarkProvider: (@MainActor () -> Bool)? = nil
     ) {
         self.defaults = defaults
         self.storageKey = storageKey
         self.updater = updater ?? AppUpdateCoordinator(defaults: defaults)
+        self.systemIsDarkProvider = systemIsDarkProvider ?? { SystemAppearanceObserver.shared.isSystemDark }
         self.showTabCloseButtons = true
         self.showPathInTabTitle = true
         self.hideDSStoreFiles = true
@@ -85,6 +127,11 @@ public final class AppSettingsStore: ObservableObject {
         self.activeThemeID = AppColorTheme.macComanderAdaptive.id
         self.customThemes = []
         self.hiddenBuiltinThemeIDs = []
+        self.themeRotationOnLaunch = false
+        self.themeRotationMode = .sequential
+        self.followSystemAppearance = false
+        self.lightAppearanceThemeID = AppColorTheme.macComanderAdaptive.id
+        self.darkAppearanceThemeID = AppColorTheme.macComanderDarkGraphite.id
         self.rightClickMode = .contextMenu
         self.goUpOnBackspace = false
         self.updateCheckInterval = .hourly
@@ -94,6 +141,14 @@ public final class AppSettingsStore: ObservableObject {
         load()
         self.updater.attachSettings(self)
         isBootstrapping = false
+        if systemIsDarkProvider == nil {
+            self.systemAppearanceCancellable = SystemAppearanceObserver.shared.$isSystemDark
+                .dropFirst()
+                .sink { [weak self] isDark in
+                    guard let self, self.followSystemAppearance else { return }
+                    self.applySystemAppearanceTheme(isSystemDark: isDark)
+                }
+        }
     }
 
     public func shortcut(for action: ShortcutAction) -> KeyShortcutSpec {
@@ -153,7 +208,17 @@ public final class AppSettingsStore: ObservableObject {
         updateInstallMode = payload.updateInstallMode
         showUpdateNotifications = payload.showUpdateNotifications
         updateNotificationDelivery = payload.updateNotificationDelivery
+        themeRotationOnLaunch = payload.themeRotationOnLaunch
+        themeRotationMode = payload.themeRotationMode
+        followSystemAppearance = payload.followSystemAppearance
+        if let lightID = payload.lightAppearanceThemeID {
+            lightAppearanceThemeID = Self.migrateBuiltinThemeID(lightID)
+        }
+        if let darkID = payload.darkAppearanceThemeID {
+            darkAppearanceThemeID = Self.migrateBuiltinThemeID(darkID)
+        }
         activeThemeID = Self.migrateBuiltinThemeID(payload.activeThemeID)
+        normalizeThemeSelections()
     }
 
     private static func migrateBuiltinThemeID(_ id: String) -> String {
@@ -192,7 +257,12 @@ public final class AppSettingsStore: ObservableObject {
             updateCheckInterval: updateCheckInterval,
             updateInstallMode: updateInstallMode,
             showUpdateNotifications: showUpdateNotifications,
-            updateNotificationDelivery: updateNotificationDelivery
+            updateNotificationDelivery: updateNotificationDelivery,
+            themeRotationOnLaunch: themeRotationOnLaunch,
+            themeRotationMode: themeRotationMode,
+            followSystemAppearance: followSystemAppearance,
+            lightAppearanceThemeID: lightAppearanceThemeID,
+            darkAppearanceThemeID: darkAppearanceThemeID
         )
         if let data = try? JSONEncoder().encode(payload) {
             defaults.set(data, forKey: storageKey)

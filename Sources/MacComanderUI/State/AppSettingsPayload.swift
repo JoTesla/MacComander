@@ -23,6 +23,11 @@ struct AppSettingsPayload: Codable {
     var updateInstallMode: UpdateInstallMode
     var showUpdateNotifications: Bool
     var updateNotificationDelivery: UpdateNotificationDelivery
+    var themeRotationOnLaunch: Bool
+    var themeRotationMode: ThemeRotationMode
+    var followSystemAppearance: Bool
+    var lightAppearanceThemeID: String?
+    var darkAppearanceThemeID: String?
 
     init(
         showTabCloseButtons: Bool,
@@ -44,7 +49,12 @@ struct AppSettingsPayload: Codable {
         updateCheckInterval: UpdateCheckInterval = .hourly,
         updateInstallMode: UpdateInstallMode = .manual,
         showUpdateNotifications: Bool = true,
-        updateNotificationDelivery: UpdateNotificationDelivery = .inApp
+        updateNotificationDelivery: UpdateNotificationDelivery = .inApp,
+        themeRotationOnLaunch: Bool = false,
+        themeRotationMode: ThemeRotationMode = .sequential,
+        followSystemAppearance: Bool = false,
+        lightAppearanceThemeID: String? = nil,
+        darkAppearanceThemeID: String? = nil
     ) {
         self.showTabCloseButtons = showTabCloseButtons
         self.showPathInTabTitle = showPathInTabTitle
@@ -66,6 +76,11 @@ struct AppSettingsPayload: Codable {
         self.updateInstallMode = updateInstallMode
         self.showUpdateNotifications = showUpdateNotifications
         self.updateNotificationDelivery = updateNotificationDelivery
+        self.themeRotationOnLaunch = themeRotationOnLaunch
+        self.themeRotationMode = themeRotationMode
+        self.followSystemAppearance = followSystemAppearance
+        self.lightAppearanceThemeID = lightAppearanceThemeID
+        self.darkAppearanceThemeID = darkAppearanceThemeID
     }
 
     init(from decoder: Decoder) throws {
@@ -92,5 +107,10 @@ struct AppSettingsPayload: Codable {
         updateInstallMode = try c.decodeIfPresent(UpdateInstallMode.self, forKey: .updateInstallMode) ?? .manual
         showUpdateNotifications = try c.decodeIfPresent(Bool.self, forKey: .showUpdateNotifications) ?? true
         updateNotificationDelivery = try c.decodeIfPresent(UpdateNotificationDelivery.self, forKey: .updateNotificationDelivery) ?? .inApp
+        themeRotationOnLaunch = try c.decodeIfPresent(Bool.self, forKey: .themeRotationOnLaunch) ?? false
+        themeRotationMode = try c.decodeIfPresent(ThemeRotationMode.self, forKey: .themeRotationMode) ?? .sequential
+        followSystemAppearance = try c.decodeIfPresent(Bool.self, forKey: .followSystemAppearance) ?? false
+        lightAppearanceThemeID = try c.decodeIfPresent(String.self, forKey: .lightAppearanceThemeID)
+        darkAppearanceThemeID = try c.decodeIfPresent(String.self, forKey: .darkAppearanceThemeID)
     }
 }

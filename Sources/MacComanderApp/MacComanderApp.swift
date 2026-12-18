@@ -44,6 +44,7 @@ struct MacComanderApp: App {
     init() {
         Self.migrateLegacyInterfaceScaleIfNeeded()
         let store = AppSettingsStore()
+        store.applyStartupThemePolicy()
         _settings = StateObject(wrappedValue: store)
         _workspace = StateObject(wrappedValue: WorkspaceViewModel(restoreTabsOnLaunch: store.restoreTabsOnLaunch))
     }

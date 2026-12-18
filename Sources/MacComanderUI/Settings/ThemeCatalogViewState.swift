@@ -4,9 +4,27 @@ import os
 
 private let themeCacheLogger = Logger(subsystem: "com.maccomander.app", category: "themes")
 
+/// Подвкладка раздела «Цветовые схемы» в окне настроек.
+enum ThemeSettingsSubTab: String, CaseIterable, Identifiable {
+    case collection
+    case automation
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .collection:
+            return "Темы и каталог"
+        case .automation:
+            return "Настройки"
+        }
+    }
+}
+
 /// Состояние каталога, локального кэша и временного предпросмотра тем в окне настроек.
 @MainActor
 final class ThemeCatalogViewState: ObservableObject {
+    @Published var selectedSubTab: ThemeSettingsSubTab = .collection
     @Published var selectedCatalog: ThemeCatalogSource = .iterm2GitHub
     @Published var searchQuery = ""
     @Published var catalogItems: [ThemeCatalogItem] = []

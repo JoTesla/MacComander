@@ -15,12 +15,34 @@ struct ThemeSettingsSectionView: View {
 
     var body: some View {
         let theme = settings.activeTheme
-        HStack(spacing: 14) {
-            installedColumn(theme: theme)
-                .frame(minWidth: 230, maxWidth: 255)
+        VStack(spacing: 12) {
+            Picker("", selection: $vm.selectedSubTab) {
+                ForEach(ThemeSettingsSubTab.allCases) { tab in
+                    Text(tab.title).tag(tab)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: 320)
+
             Divider()
-            onlineCatalogColumn(theme: theme)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            switch vm.selectedSubTab {
+            case .collection:
+                HStack(spacing: 14) {
+                    InstalledThemesColumnView(
+                        settings: settings,
+                        vm: vm,
+                        onImport: openLocalThemePicker
+                    )
+                    .frame(minWidth: 230, maxWidth: 255)
+                    Divider()
+                    onlineCatalogColumn(theme: theme)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            case .automation:
+                ThemeAutomationSettingsView(settings: settings)
+            }
         }
         .foregroundStyle(theme.resolvedPrimaryText)
         .onAppear {
@@ -29,68 +51,18 @@ struct ThemeSettingsSectionView: View {
         .onChange(of: vm.selectedCatalog) { _, newValue in
             vm.switchCatalog(to: newValue)
         }
+        .onChange(of: vm.selectedSubTab) { _, newTab in
+            if newTab == .automation {
+                vm.activePreviewCatalogID = nil
+                settings.cancelThemePreview()
+            }
+        }
         .onDisappear {
             vm.cancelAllTasks()
             vm.previewingID = nil
             vm.installingID = nil
             vm.activePreviewCatalogID = nil
             settings.cancelThemePreview()
-        }
-    }
-
-    private func installedColumn(theme: AppColorTheme) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Установленные темы").font(.headline)
-                Spacer()
-                Button("Импорт...") { openLocalThemePicker() }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-            }
-
-            List {
-                ForEach(settings.allThemes) { item in
-                    let isSelected = settings.previewTheme == nil && settings.activeThemeID == item.id
-                    InstalledThemeRow(
-                        item: item,
-                        activeTheme: theme,
-                        isSelected: isSelected,
-                        canDelete: settings.canDeleteTheme(item),
-                        onSelect: {
-                            vm.activePreviewCatalogID = nil
-                            settings.activeThemeID = item.id
-                        },
-                        onDelete: {
-                            settings.removeTheme(id: item.id)
-                            vm.isError = false
-                            vm.statusMessage = "Удалена тема «\(item.name)»"
-                        }
-                    )
-                }
-            }
-            .listStyle(.inset)
-            .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
-            )
-
-            if !settings.hiddenBuiltinThemeIDs.isEmpty {
-                Button("Восстановить базовые темы") {
-                    settings.restoreDefaultThemes()
-                    vm.isError = false
-                    vm.statusMessage = "Базовые темы восстановлены"
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
-
-            if !vm.statusMessage.isEmpty {
-                Text(vm.statusMessage)
-                    .font(.caption)
-                    .foregroundStyle(vm.isError ? Color.red : theme.resolvedSecondaryText)
-                    .lineLimit(2)
-            }
         }
     }
 

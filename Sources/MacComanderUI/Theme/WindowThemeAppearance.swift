@@ -34,12 +34,32 @@ public final class SystemAppearanceObserver: ObservableObject {
     public static let shared = SystemAppearanceObserver()
 
     @Published public private(set) var isSystemDark: Bool
-    private nonisolated(unsafe) var observer: NSObjectProtocol?
+    private nonisolated(unsafe) var distributedObserver: NSObjectProtocol?
+    private nonisolated(unsafe) var wakeObserver: NSObjectProtocol?
+    private nonisolated(unsafe) var activeObserver: NSObjectProtocol?
 
     public init() {
         self.isSystemDark = Self.readSystemDarkMode()
-        self.observer = DistributedNotificationCenter.default().addObserver(
+        self.distributedObserver = DistributedNotificationCenter.default().addObserver(
             forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refresh()
+            }
+        }
+        self.wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refresh()
+            }
+        }
+        self.activeObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
             object: nil,
             queue: .main
         ) { [weak self] _ in
@@ -50,17 +70,29 @@ public final class SystemAppearanceObserver: ObservableObject {
     }
 
     deinit {
-        if let observer {
-            DistributedNotificationCenter.default().removeObserver(observer)
+        if let distributedObserver {
+            DistributedNotificationCenter.default().removeObserver(distributedObserver)
+        }
+        if let wakeObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
+        }
+        if let activeObserver {
+            NotificationCenter.default.removeObserver(activeObserver)
         }
     }
 
     public func refresh() {
-        isSystemDark = Self.readSystemDarkMode()
+        let updated = Self.readSystemDarkMode()
+        if isSystemDark != updated {
+            isSystemDark = updated
+        }
     }
 
     public static func readSystemDarkMode(defaults: UserDefaults = .standard) -> Bool {
-        defaults.string(forKey: "AppleInterfaceStyle")?.caseInsensitiveCompare("dark") == .orderedSame
+        let rawStyle = (defaults === UserDefaults.standard
+            ? defaults.persistentDomain(forName: UserDefaults.globalDomain)?["AppleInterfaceStyle"] as? String
+            : nil) ?? defaults.string(forKey: "AppleInterfaceStyle")
+        return rawStyle?.caseInsensitiveCompare("dark") == .orderedSame
     }
 
     public nonisolated static func resolvedColorScheme(for theme: AppColorTheme, isSystemDark: Bool) -> ColorScheme {

@@ -31,6 +31,11 @@ struct InstalledThemeRow: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Удалить тему")
+            } else {
+                Image(systemName: "lock")
+                    .font(.caption2)
+                    .foregroundStyle(activeTheme.resolvedSecondaryText.opacity(0.6))
+                    .help("Нельзя удалить последнюю оставшуюся тему")
             }
         }
         .listRowBackground(isSelected ? activeTheme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
@@ -164,5 +169,69 @@ struct ThemeSwatchView: View {
         .frame(width: 28, height: 14)
         .clipShape(RoundedRectangle(cornerRadius: 3))
         .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(borderColor.opacity(0.5), lineWidth: 0.5))
+    }
+}
+
+/// Левая колонка установленных тем с импортом, выбором и восстановлением встроенных.
+struct InstalledThemesColumnView: View {
+    @ObservedObject var settings: AppSettingsStore
+    @ObservedObject var vm: ThemeCatalogViewState
+    let onImport: () -> Void
+
+    var body: some View {
+        let theme = settings.activeTheme
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Установленные темы").font(.headline)
+                Spacer()
+                Button("Импорт...", action: onImport)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+
+            List {
+                ForEach(settings.allThemes) { item in
+                    let isSelected = settings.previewTheme == nil && settings.activeThemeID == item.id
+                    InstalledThemeRow(
+                        item: item,
+                        activeTheme: theme,
+                        isSelected: isSelected,
+                        canDelete: settings.canDeleteTheme(item),
+                        onSelect: {
+                            vm.activePreviewCatalogID = nil
+                            settings.activeThemeID = item.id
+                        },
+                        onDelete: {
+                            settings.removeTheme(id: item.id)
+                            vm.isError = false
+                            vm.statusMessage = "Удалена тема «\(item.name)»"
+                        }
+                    )
+                }
+            }
+            .listStyle(.inset)
+            .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
+            )
+
+            if !settings.hiddenBuiltinThemeIDs.isEmpty {
+                Button("Восстановить базовые темы") {
+                    settings.restoreDefaultThemes()
+                    vm.isError = false
+                    vm.statusMessage = "Базовые темы восстановлены"
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+
+            if !vm.statusMessage.isEmpty {
+                Text(vm.statusMessage)
+                    .font(.caption)
+                    .foregroundStyle(vm.isError ? Color.red : theme.resolvedSecondaryText)
+                    .lineLimit(2)
+            }
+        }
     }
 }

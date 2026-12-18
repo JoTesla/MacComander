@@ -152,7 +152,7 @@ struct ThemePreviewAndStylingTests {
         #expect(rowView.theme.preferredNSAppearance == nil)
     }
 
-    @Test("Удаление тем: базовая MacComander Adaptive защищена, остальные удаляются с откатом и сохранением")
+    @Test("Удаление тем: можно удалить любую тему, пока не останется последняя единственная")
     @MainActor
     func themeDeletionAndRestore() {
         let suiteName = "MC-ThemeDelete-\(UUID().uuidString)"
@@ -160,7 +160,7 @@ struct ThemePreviewAndStylingTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let store = AppSettingsStore(defaults: defaults, storageKey: "test.settings")
-        #expect(!store.canDeleteTheme(.macComanderAdaptive))
+        #expect(store.canDeleteTheme(.macComanderAdaptive))
         #expect(store.canDeleteTheme(.macComanderDarkGraphite))
         #expect(store.canDeleteTheme(.solarizedDark))
         #expect(store.canDeleteTheme(.oneDarkPro))
@@ -182,29 +182,35 @@ struct ThemePreviewAndStylingTests {
             syntax: AppColorTheme.oneDarkPro.syntax,
             terminal: AppColorTheme.oneDarkPro.terminal
         )
-        #expect(store.canDeleteTheme(custom))
-
-        store.removeTheme(id: AppColorTheme.macComanderAdaptive.id)
-        #expect(store.allThemes.contains(where: { $0.id == AppColorTheme.macComanderAdaptive.id }))
 
         store.installTheme(custom, activate: true)
+        #expect(store.canDeleteTheme(custom))
         #expect(store.activeThemeID == custom.id)
         store.removeTheme(id: custom.id)
         #expect(!store.customThemes.contains(custom))
         #expect(!store.allThemes.contains(custom))
-        #expect(store.activeThemeID == AppColorTheme.macComanderAdaptive.id)
+        #expect(store.allThemes.contains(where: { $0.id == store.activeThemeID }))
 
-        store.activeThemeID = AppColorTheme.solarizedDark.id
+        store.activeThemeID = AppColorTheme.macComanderAdaptive.id
+        store.removeTheme(id: AppColorTheme.macComanderAdaptive.id)
+        #expect(!store.allThemes.contains(where: { $0.id == AppColorTheme.macComanderAdaptive.id }))
+        #expect(store.activeThemeID == AppColorTheme.macComanderDarkGraphite.id)
+
         store.removeTheme(id: AppColorTheme.solarizedDark.id)
-        #expect(store.activeThemeID == AppColorTheme.macComanderAdaptive.id)
-        #expect(!store.allThemes.contains(where: { $0.id == AppColorTheme.solarizedDark.id }))
+        store.removeTheme(id: AppColorTheme.macComanderDarkGraphite.id)
+        #expect(store.allThemes.map(\.id) == [AppColorTheme.oneDarkPro.id])
+        #expect(!store.canDeleteTheme(.oneDarkPro))
+
+        store.removeTheme(id: AppColorTheme.oneDarkPro.id)
+        #expect(store.allThemes.map(\.id) == [AppColorTheme.oneDarkPro.id])
 
         let reloaded = AppSettingsStore(defaults: defaults, storageKey: "test.settings")
-        #expect(!reloaded.allThemes.contains(where: { $0.id == AppColorTheme.solarizedDark.id }))
-        #expect(reloaded.allThemes.contains(where: { $0.id == AppColorTheme.macComanderAdaptive.id }))
-        #expect(reloaded.activeThemeID == AppColorTheme.macComanderAdaptive.id)
+        #expect(reloaded.allThemes.map(\.id) == [AppColorTheme.oneDarkPro.id])
+        #expect(reloaded.activeThemeID == AppColorTheme.oneDarkPro.id)
+        #expect(!reloaded.canDeleteTheme(.oneDarkPro))
 
         reloaded.restoreDefaultThemes()
+        #expect(reloaded.allThemes.contains(where: { $0.id == AppColorTheme.macComanderAdaptive.id }))
         #expect(reloaded.allThemes.contains(where: { $0.id == AppColorTheme.solarizedDark.id }))
         #expect(reloaded.hiddenBuiltinThemeIDs.isEmpty)
     }
