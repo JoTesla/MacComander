@@ -70,6 +70,13 @@ struct MacComanderCommands: Commands {
             toolCommands
         }
 
+        CommandGroup(replacing: .appInfo) {
+            Button("О программе MacComander") {
+                settings.pendingSettingsTabSelection = "about"
+                openWindow(id: SettingsWindowPersistence.windowID)
+            }
+        }
+
         CommandGroup(replacing: .appSettings) {
             Button("Настройки…") {
                 openWindow(id: SettingsWindowPersistence.windowID)

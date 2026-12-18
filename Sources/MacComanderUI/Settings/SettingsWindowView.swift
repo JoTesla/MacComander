@@ -2,25 +2,6 @@ import AppKit
 import CoreModels
 import SwiftUI
 
-private enum SettingsTab: String, CaseIterable, Identifiable {
-    case interface = "Интерфейс"
-    case shortcuts = "Горячие клавиши"
-    case themes = "Цветовые схемы"
-    case updates = "Обновления"
-    case permissions = "Доступы"
-
-    var id: String { rawValue }
-    var symbolName: String {
-        switch self {
-        case .interface: return "slider.horizontal.3"
-        case .shortcuts: return "keyboard"
-        case .themes: return "paintpalette"
-        case .updates: return "arrow.down.circle"
-        case .permissions: return "lock.shield"
-        }
-    }
-}
-
 @MainActor
 private final class ShortcutRecordingState: ObservableObject {
     @Published var recordingAction: ShortcutAction?
@@ -60,6 +41,8 @@ public struct SettingsWindowView: View {
                     UpdateSettingsSectionView(settings: settings, updater: updater)
                 case .permissions:
                     PermissionsSettingsSectionView(settings: settings, updater: updater)
+                case .about:
+                    AboutSettingsSectionView(updater: updater, theme: theme)
                 }
             }
             .padding(16)
@@ -90,10 +73,11 @@ public struct SettingsWindowView: View {
     private func applyPendingTabSelection(_ requested: String?) {
         if requested == "updates" { recorder.selectedTab = .updates; settings.pendingSettingsTabSelection = nil }
         else if requested == "permissions" { recorder.selectedTab = .permissions; settings.pendingSettingsTabSelection = nil }
+        else if requested == "about" { recorder.selectedTab = .about; settings.pendingSettingsTabSelection = nil }
     }
 
     private func settingsTabBar(theme: AppColorTheme) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             Spacer()
             ForEach(SettingsTab.allCases) { tab in
                 let isSelected = recorder.selectedTab == tab
@@ -120,8 +104,10 @@ public struct SettingsWindowView: View {
                         }
                         Text(tab.rawValue)
                             .font(.caption.weight(isSelected ? .semibold : .regular))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .foregroundStyle(isSelected ? theme.resolvedAccentColor : (isHovered ? theme.resolvedPrimaryText : theme.resolvedSecondaryText))
                     .background(

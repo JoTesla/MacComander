@@ -1,0 +1,213 @@
+import AppKit
+import CoreModels
+import Foundation
+import SwiftUI
+
+enum SettingsTab: String, CaseIterable, Identifiable {
+    case interface = "Интерфейс"
+    case shortcuts = "Горячие клавиши"
+    case themes = "Цветовые схемы"
+    case updates = "Обновления"
+    case permissions = "Доступы"
+    case about = "О программе"
+
+    var id: String { rawValue }
+    var symbolName: String {
+        switch self {
+        case .interface: return "slider.horizontal.3"
+        case .shortcuts: return "keyboard"
+        case .themes: return "paintpalette"
+        case .updates: return "arrow.down.circle"
+        case .permissions: return "lock.shield"
+        case .about: return "info.circle"
+        }
+    }
+}
+
+/// Справочная информация о приложении, авторе и способах обратной связи.
+public struct AboutAppInfo: Sendable {
+    public static let appName = "MacComander"
+    public static let authorDisplay = "Joe Tamarovsky (JoTesla)"
+    public static let contactEmail = "jofagoth@gmail.com"
+    public static let licenseName = "MIT License"
+    public static let githubRepoURL = URL(string: "https://github.com/JoTesla/MacComander")!
+    public static let githubIssuesURL = URL(string: "https://github.com/JoTesla/MacComander/issues/new")!
+
+    public static func currentArchitecture() -> String {
+        #if arch(arm64)
+        return "arm64"
+        #elseif arch(x86_64)
+        return "x86_64"
+        #else
+        return "unknown"
+        #endif
+    }
+
+    public static func currentOSVersionString() -> String {
+        ProcessInfo.processInfo.operatingSystemVersionString
+    }
+
+    public static func diagnosticSummary(
+        appVersion: String,
+        osVersion: String = currentOSVersionString(),
+        architecture: String = currentArchitecture()
+    ) -> String {
+        "\(appName) v\(appVersion) (\(architecture)) • macOS \(osVersion)"
+    }
+
+    public static func mailtoURL(
+        appVersion: String,
+        osVersion: String = currentOSVersionString(),
+        architecture: String = currentArchitecture()
+    ) -> URL? {
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = contactEmail
+        let summary = diagnosticSummary(appVersion: appVersion, osVersion: osVersion, architecture: architecture)
+        let body = """
+        Опишите проблему или предложение:
+
+
+        ---
+        \(summary)
+        """
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: "\(appName) v\(appVersion) — Обратная связь"),
+            URLQueryItem(name: "body", value: body)
+        ]
+        return components.url
+    }
+}
+
+@MainActor
+private final class AboutCopyFeedbackState: ObservableObject {
+    @Published var copiedMessage: String?
+    private var clearTask: Task<Void, Never>?
+
+    func copyToPasteboard(_ value: String, feedback: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(value, forType: .string)
+        copiedMessage = feedback
+        clearTask?.cancel()
+        clearTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            self?.copiedMessage = nil
+        }
+    }
+}
+
+/// Вкладка «О программе»: версия, автор, контакты и быстрая отправка баг-репорта.
+struct AboutSettingsSectionView: View {
+    @ObservedObject var updater: AppUpdateCoordinator
+    let theme: AppColorTheme
+    @StateObject private var feedback = AboutCopyFeedbackState()
+
+    var body: some View {
+        let appVersion = updater.currentVersion.description
+        let summary = AboutAppInfo.diagnosticSummary(appVersion: appVersion)
+
+        Form {
+            Section {
+                HStack(spacing: 14) {
+                    Image(nsImage: NSApp.applicationIconImage)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 56, height: 56)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(AboutAppInfo.appName)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(theme.resolvedPrimaryText)
+                            Text("Версия \(appVersion)")
+                                .font(.subheadline)
+                                .foregroundStyle(theme.resolvedSecondaryText)
+                        }
+                        Text("Двухпанельный файловый менеджер для macOS в стиле Pearcleaner и Total Commander.")
+                            .font(.caption)
+                            .foregroundStyle(theme.resolvedSecondaryText)
+                        Text(AboutAppInfo.licenseName)
+                            .font(.caption2)
+                            .foregroundStyle(theme.resolvedSecondaryText)
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section("Автор и обратная связь") {
+                LabeledContent("Автор") {
+                    Text(AboutAppInfo.authorDisplay)
+                        .foregroundStyle(theme.resolvedPrimaryText)
+                        .textSelection(.enabled)
+                }
+
+                LabeledContent("Email для связи") {
+                    HStack(spacing: 8) {
+                        Text(AboutAppInfo.contactEmail)
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundStyle(theme.resolvedAccentColor)
+                            .textSelection(.enabled)
+                        Button("Скопировать") {
+                            feedback.copyToPasteboard(AboutAppInfo.contactEmail, feedback: "Email скопирован")
+                        }
+                        .controlSize(.small)
+                    }
+                }
+
+                Text("Нашли ошибку или хотите предложить улучшение? Можно создать заявку на GitHub или написать напрямую на email без регистрации.")
+                    .font(.caption)
+                    .foregroundStyle(theme.resolvedSecondaryText)
+
+                HStack(spacing: 10) {
+                    Button {
+                        if let url = AboutAppInfo.mailtoURL(appVersion: appVersion) {
+                            NSWorkspace.shared.open(url)
+                        }
+                    } label: {
+                        Label("Написать письмо", systemImage: "envelope")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(theme.resolvedAccentColor)
+
+                    Button {
+                        NSWorkspace.shared.open(AboutAppInfo.githubIssuesURL)
+                    } label: {
+                        Label("Сообщить об ошибке (GitHub)", systemImage: "exclamationmark.bubble")
+                    }
+
+                    Button {
+                        NSWorkspace.shared.open(AboutAppInfo.githubRepoURL)
+                    } label: {
+                        Label("GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+                    }
+                }
+
+                if let msg = feedback.copiedMessage {
+                    Text(msg)
+                        .font(.caption)
+                        .foregroundStyle(theme.resolvedAccentColor)
+                }
+            }
+
+            Section("Информация о системе") {
+                HStack(spacing: 10) {
+                    Text(summary)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(theme.resolvedSecondaryText)
+                        .textSelection(.enabled)
+                    Spacer()
+                    Button("Скопировать") {
+                        feedback.copyToPasteboard(summary, feedback: "Данные системы скопированы")
+                    }
+                    .controlSize(.small)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
+        .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
+    }
+}
