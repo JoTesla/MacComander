@@ -50,6 +50,7 @@ extension FilePaneViewModel {
             }
             selectedIDs.removeAll()
             cursorID = pendingCursorID
+            pendingNavigationCursorID = pendingCursorID
             cancelAllSizeCalculations()
             reloadVFSOrLocal(pendingCursorID: pendingCursorID)
             onSessionChanged?()
@@ -66,6 +67,7 @@ extension FilePaneViewModel {
         tabs[activeTabIndex].title = Self.displayTitle(for: location)
         selectedIDs.removeAll()
         cursorID = nil
+        pendingNavigationCursorID = pendingCursorID
         cancelAllSizeCalculations()
         reloadVFS(location: location, preservingSelection: false, pendingCursorID: pendingCursorID)
     }
@@ -80,6 +82,16 @@ extension FilePaneViewModel {
         return true
     }
 
+    /// Возвращается на уровень вверх в локальной ФС, сохраняя курсор на покинутой папке.
+    func navigateUpLocal() {
+        let current = currentURL.standardizedFileURL
+        let parent = current.deletingLastPathComponent().standardizedFileURL
+        guard parent.path != current.path else { return }
+        let childURL = parent.appendingPathComponent(current.lastPathComponent)
+        let expectedID = "\(VFSLocation.local(childURL).displayPath)#\(current.lastPathComponent)"
+        _ = navigate(to: parent, pendingCursorID: expectedID)
+    }
+
     /// Обрабатывает переход на уровень вверх (`..` / `Backspace`) для `.archive` и `.remote`.
     func navigateUpVFS() -> Bool {
         switch currentLocation {
@@ -90,15 +102,23 @@ extension FilePaneViewModel {
                 let archiveItemID = "\(VFSLocation.local(archiveURL.standardizedFileURL).displayPath)#\(archiveURL.lastPathComponent)"
                 openVFSLocation(.local(parentDir), pendingCursorID: archiveItemID)
             } else {
-                let parentInner = trimmed.split(separator: "/").dropLast().joined(separator: "/")
-                openVFSLocation(.archive(archiveURL: archiveURL, innerPath: parentInner))
+                let components = trimmed.split(separator: "/").map(String.init)
+                let folderName = components.last ?? trimmed
+                let childID = "\(VFSLocation.archive(archiveURL: archiveURL, innerPath: trimmed).displayPath)#\(folderName)"
+                let parentInner = components.dropLast().joined(separator: "/")
+                openVFSLocation(.archive(archiveURL: archiveURL, innerPath: parentInner), pendingCursorID: childID)
             }
             return true
         case .remote(let profileID, let path):
-            let normalized = path.hasSuffix("/") && path.count > 1 ? String(path.dropLast()) : path
-            guard normalized != "/" else { return true }
-            let parentPath = URL(fileURLWithPath: normalized).deletingLastPathComponent().path
-            openVFSLocation(.remote(profileID: profileID, path: parentPath.isEmpty ? "/" : parentPath))
+            let trimmed = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            guard !trimmed.isEmpty else { return true }
+            let components = trimmed.split(separator: "/").map(String.init)
+            let folderName = components.last ?? trimmed
+            let childPath = "/\(trimmed)"
+            let childID = "\(VFSLocation.remote(profileID: profileID, path: childPath).displayPath)#\(folderName)"
+            let parentComponents = components.dropLast()
+            let parentPath = parentComponents.isEmpty ? "/" : "/\(parentComponents.joined(separator: "/"))"
+            openVFSLocation(.remote(profileID: profileID, path: parentPath), pendingCursorID: childID)
             return true
         case .local, .searchResults:
             return false
@@ -145,8 +165,10 @@ extension FilePaneViewModel {
                 } else {
                     self.selectedIDs.removeAll()
                 }
-                if let pendingCursorID, sorted.contains(where: { $0.id == pendingCursorID }) {
-                    self.cursorID = pendingCursorID
+                let effectivePending = pendingCursorID ?? self.pendingNavigationCursorID
+                self.pendingNavigationCursorID = nil
+                if let effectivePending, sorted.contains(where: { $0.id == effectivePending }) {
+                    self.cursorID = effectivePending
                 } else if self.cursorID == nil || !sorted.contains(where: { $0.id == self.cursorID }) {
                     self.cursorID = sorted.first?.id
                 }

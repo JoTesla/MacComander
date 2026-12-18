@@ -114,6 +114,7 @@ struct VFSNavigationAndUITests {
         pane.openItem(parentEntry)
         try await waitUntilLoaded(pane) { pane.currentDisplayPath == "/" }
         #expect(pane.currentDisplayPath == "/")
+        #expect(pane.cursorID == docsDir.id)
 
         vm.deleteSelectedProfile()
         #expect(vm.profiles.isEmpty)
@@ -161,10 +162,11 @@ struct VFSNavigationAndUITests {
         try await waitUntilLoaded(workspace.leftPane) { workspace.leftPane.items.contains(where: { $0.name == "inside.txt" }) }
         #expect(workspace.leftPane.currentDisplayPath == "bundle.zip:/sub")
 
-        // Выход через ".." в корень архива
+        // Выход через ".." в корень архива с сохранением курсора на sub
         let parentInSub = try #require(workspace.leftPane.items.first(where: { $0.isParentEntry }))
         workspace.leftPane.openItem(parentInSub)
         try await waitUntilLoaded(workspace.leftPane) { workspace.leftPane.currentDisplayPath == "bundle.zip" && workspace.leftPane.items.contains(where: { $0.name == "top.txt" }) }
+        #expect(workspace.leftPane.cursorID == subItem.id)
 
         // F5 copyOut из корня архива в правую локальную панель
         let coordinator = OperationsCoordinator(workspace: workspace)

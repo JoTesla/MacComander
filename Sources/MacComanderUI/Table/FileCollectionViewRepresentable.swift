@@ -118,9 +118,16 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
             selectedIDs: pane.selectedIDs, calculatingSizeIDs: pane.calculatingSizeIDs,
             cursorID: pane.cursorID
         )
-        if context.coordinator.lastSignature != sig {
+        let prevSignature = context.coordinator.lastSignature
+        if prevSignature != sig {
             context.coordinator.lastSignature = sig
             cv.reloadData()
+            let shouldScroll = prevSignature?.cursorID != sig.cursorID || prevSignature?.itemIDs != sig.itemIDs
+            if shouldScroll,
+               let cursorID = pane.cursorID,
+               let idx = pane.visibleItems.firstIndex(where: { $0.id == cursorID }) {
+                cv.scrollToItems(at: [IndexPath(item: idx, section: 0)], scrollPosition: [.nearestHorizontalEdge, .nearestVerticalEdge])
+            }
         }
         cv.syncPanelFocus(isActive: isActivePanel, focusToken: focusToken)
     }

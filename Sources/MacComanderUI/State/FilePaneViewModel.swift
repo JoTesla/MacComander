@@ -25,6 +25,7 @@ public final class FilePaneViewModel: ObservableObject {
     var searchResultsByTabID: [UUID: [FileItem]] = [:]
     var shiftSelectionAnchorID: FileItem.ID?
     var shiftSelectionBaseIDs: Set<FileItem.ID> = []
+    var pendingNavigationCursorID: FileItem.ID?
 
     private let fileReader: LocalFileReader
     let sizeCalculator: DirectorySizeCalculator
@@ -107,10 +108,11 @@ public final class FilePaneViewModel: ObservableObject {
 
     /// Перечитывает текущую директорию (или фильтрует существующие файлы вкладки поиска) и обновляет наблюдатель ФС.
     public func reload(preservingSelection: Bool = false) {
-        reloadVFSOrLocal(preservingSelection: preservingSelection, pendingCursorID: nil)
+        reloadVFSOrLocal(preservingSelection: preservingSelection, pendingCursorID: pendingNavigationCursorID)
     }
 
     func reloadVFSOrLocal(preservingSelection: Bool = false, pendingCursorID: FileItem.ID? = nil) {
+        if let pendingCursorID { pendingNavigationCursorID = pendingCursorID }
         if let searchID = activeTab.searchResultsID {
             reloadSearchResults(searchID: searchID, preservingSelection: preservingSelection)
             return
@@ -147,8 +149,10 @@ public final class FilePaneViewModel: ObservableObject {
                 } else {
                     self.selectedIDs.removeAll()
                 }
-                if let pendingCursorID, sorted.contains(where: { $0.id == pendingCursorID }) {
-                    self.cursorID = pendingCursorID
+                let effectivePending = pendingCursorID ?? self.pendingNavigationCursorID
+                self.pendingNavigationCursorID = nil
+                if let effectivePending, sorted.contains(where: { $0.id == effectivePending }) {
+                    self.cursorID = effectivePending
                 } else if self.cursorID == nil || !sorted.contains(where: { $0.id == self.cursorID }) {
                     self.cursorID = sorted.first?.id
                 }
@@ -170,7 +174,7 @@ public final class FilePaneViewModel: ObservableObject {
 
     /// Переходит в указанную папку с соблюдением блокировки `Locked Tabs`.
     @discardableResult
-    public func navigate(to url: URL) -> Bool {
+    public func navigate(to url: URL, pendingCursorID: FileItem.ID? = nil) -> Bool {
         guard tabs.indices.contains(activeTabIndex) else { return false }
         let target = url.standardizedFileURL
         let previousSearchID = tabs[activeTabIndex].searchResultsID
@@ -178,32 +182,25 @@ public final class FilePaneViewModel: ObservableObject {
             statusMessage = "Вкладка закреплена: \(tabs[activeTabIndex].rootLockURL?.path ?? "")"
             return false
         }
-        if let previousSearchID {
-            searchResultsByTabID.removeValue(forKey: previousSearchID)
-        }
+        if let previousSearchID { searchResultsByTabID.removeValue(forKey: previousSearchID) }
         selectedIDs.removeAll()
         cursorID = nil
+        pendingNavigationCursorID = pendingCursorID
         cancelAllSizeCalculations()
-        reload()
+        reloadVFSOrLocal(pendingCursorID: pendingCursorID)
         onSessionChanged?()
         onDirectoryChanged?(target)
         return true
     }
 
     public func goUp() {
-        if navigateUpVFS() { return }
-        let parent = currentURL.deletingLastPathComponent()
-        guard parent.path != currentURL.path else { return }
-        _ = navigate(to: parent)
+        if !navigateUpVFS() { navigateUpLocal() }
     }
 
     public func goBack() {
-        guard tabs.indices.contains(activeTabIndex) else { return }
-        let previousSearchID = tabs[activeTabIndex].searchResultsID
-        guard tabs[activeTabIndex].goBack() else { return }
-        if let previousSearchID {
-            searchResultsByTabID.removeValue(forKey: previousSearchID)
-        }
+        guard tabs.indices.contains(activeTabIndex), tabs[activeTabIndex].goBack() else { return }
+        if let searchID = tabs[activeTabIndex].searchResultsID { searchResultsByTabID.removeValue(forKey: searchID) }
+        pendingNavigationCursorID = nil
         cancelAllSizeCalculations()
         reload()
         onSessionChanged?()
@@ -211,12 +208,9 @@ public final class FilePaneViewModel: ObservableObject {
     }
 
     public func goForward() {
-        guard tabs.indices.contains(activeTabIndex) else { return }
-        let previousSearchID = tabs[activeTabIndex].searchResultsID
-        guard tabs[activeTabIndex].goForward() else { return }
-        if let previousSearchID {
-            searchResultsByTabID.removeValue(forKey: previousSearchID)
-        }
+        guard tabs.indices.contains(activeTabIndex), tabs[activeTabIndex].goForward() else { return }
+        if let searchID = tabs[activeTabIndex].searchResultsID { searchResultsByTabID.removeValue(forKey: searchID) }
+        pendingNavigationCursorID = nil
         cancelAllSizeCalculations()
         reload()
         onSessionChanged?()

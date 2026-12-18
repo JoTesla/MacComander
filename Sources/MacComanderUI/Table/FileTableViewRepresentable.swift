@@ -111,7 +111,8 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
                 scale: scale,
                 theme: theme
             )
-            if context.coordinator.lastSignature != signature {
+            let didReload = context.coordinator.lastSignature != signature
+            if didReload {
                 context.coordinator.lastSignature = signature
                 context.coordinator.isProgrammaticSelection = true
                 tableView.reloadData()
@@ -120,14 +121,12 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             }
             if let cursorID = pane.cursorID,
                let row = visibleItems.firstIndex(where: { $0.id == cursorID }) {
-                if tableView.selectedRow != row {
+                if didReload || tableView.selectedRow != row {
                     context.coordinator.isProgrammaticSelection = true
                     tableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
                     context.coordinator.isProgrammaticSelection = false
                 }
-                if isActivePanel {
-                    tableView.scrollRowToVisible(row)
-                }
+                if didReload || isActivePanel { tableView.scrollRowToVisible(row) }
             }
         }
         if needsThemeApply {
