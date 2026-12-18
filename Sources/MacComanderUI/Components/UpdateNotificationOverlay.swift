@@ -19,6 +19,30 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
             }
             .overlay(alignment: .bottomTrailing) {
                 VStack(alignment: .trailing, spacing: 8) {
+                    if let cleanupError = updater.installCleanupErrorMessage {
+                        InstallCleanupErrorCard(
+                            message: cleanupError,
+                            theme: appTheme,
+                            cardBackground: cardBackground
+                        ) { updater.dismissInstallCleanupError() }
+                    }
+                    if updater.isMoveToApplicationsPromptVisible {
+                        MoveToApplicationsCard(
+                            theme: appTheme,
+                            cardBackground: cardBackground,
+                            onMove: { Task { await updater.confirmMoveToApplications() } },
+                            onDismiss: { updater.dismissMoveToApplicationsPrompt() }
+                        )
+                    } else if let dmgImage = updater.pendingDMGCleanupImage {
+                        DMGCleanupCard(
+                            image: dmgImage,
+                            theme: appTheme,
+                            cardBackground: cardBackground,
+                            onEjectAndTrash: { Task { await updater.ejectAndTrashInstallerDMG(trashFile: true) } },
+                            onEjectOnly: { Task { await updater.ejectAndTrashInstallerDMG(trashFile: false) } },
+                            onDismiss: { updater.dismissDMGCleanupPrompt() }
+                        )
+                    }
                     if updater.isFullDiskAccessResetBannerVisible {
                         fdaResetCard
                     }
@@ -117,7 +141,11 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
             .controlSize(.small)
 
             Button("Настройки") {
-                onOpenSettings()
+                if let openPermissions = updater.onRequestOpenPermissionsSettings {
+                    openPermissions()
+                } else {
+                    onOpenSettings()
+                }
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
@@ -157,7 +185,11 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
             .controlSize(.small)
 
             Button("Настройки") {
-                onOpenSettings()
+                if let openPermissions = updater.onRequestOpenPermissionsSettings {
+                    openPermissions()
+                } else {
+                    onOpenSettings()
+                }
             }
             .buttonStyle(.bordered)
             .controlSize(.small)

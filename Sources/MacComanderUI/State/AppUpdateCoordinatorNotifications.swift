@@ -58,14 +58,14 @@ extension AppUpdateCoordinator {
     }
 
     public func verifySystemNotificationPermissionOnLaunch() async {
+        let status = await notificationService.authorizationStatus()
+        notificationPermissionStatus = status
         guard let settings,
               settings.updateNotificationDelivery == .systemPush,
               settings.updateInstallMode == .automatic || settings.showUpdateNotifications else {
             isNotificationResetBannerVisible = false
             return
         }
-        let status = await notificationService.authorizationStatus()
-        notificationPermissionStatus = status
         isNotificationResetBannerVisible = (status == .notDetermined || status == .denied)
     }
 
@@ -103,7 +103,7 @@ extension AppUpdateCoordinator {
 
     public func requestSystemNotificationPermissionAgain() async {
         let current = await notificationService.authorizationStatus()
-        if current == .denied {
+        if current == .denied || current == .unavailable {
             await notificationService.openSystemNotificationSettings()
             return
         }

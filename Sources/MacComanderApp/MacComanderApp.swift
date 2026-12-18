@@ -79,6 +79,10 @@ struct MacComanderApp: App {
                     settings.pendingSettingsTabSelection = "updates"
                     openWindow(id: SettingsWindowPersistence.windowID)
                 }
+                settings.updater.onRequestOpenPermissionsSettings = {
+                    settings.pendingSettingsTabSelection = "permissions"
+                    openWindow(id: SettingsWindowPersistence.windowID)
+                }
                 settings.updater.startSchedulerIfNeeded()
             }
         }

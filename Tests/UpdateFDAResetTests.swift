@@ -67,15 +67,20 @@ struct UpdateFDAResetTests {
         version: SemanticVersion,
         defaults: UserDefaults,
         fda: MockFullDiskAccessManager,
-        inAppBundle: Bool = true
+        inAppBundle: Bool = true,
+        executableStamp: String? = nil
     ) -> AppUpdateCoordinator {
-        AppUpdateCoordinator(
+        let stampProvider: (@Sendable () -> String)? = executableStamp.map { stamp in
+            { @Sendable in stamp }
+        }
+        return AppUpdateCoordinator(
             currentVersion: version,
             defaults: defaults,
             notificationService: MacOSUpdateNotificationService(),
             backgroundScheduler: NoopBackgroundScheduler(),
             fdaManager: fda,
-            isRunningInAppBundleProvider: { inAppBundle }
+            isRunningInAppBundleProvider: { inAppBundle },
+            executableStampProvider: stampProvider
         )
     }
 
@@ -200,5 +205,39 @@ struct UpdateFDAResetTests {
 
         coord.dismissFullDiskAccessResetBanner()
         #expect(!coord.isFullDiskAccessResetBannerVisible)
+    }
+
+    @Test("Переустановка той же версии с новым mtime бинарника однократно сбрасывает TCC и открывает настройки")
+    @MainActor
+    func reinstallSameVersionWithNewExecutableStampTriggersAutoRecovery() {
+        let (defaults, suite) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let fda = MockFullDiskAccessManager(status: .granted)
+        let firstInstall = makeCoordinator(
+            version: SemanticVersion(major: 1, minor: 3, patch: 2),
+            defaults: defaults,
+            fda: fda,
+            executableStamp: "1.3.2@1000"
+        )
+        firstInstall.verifyFullDiskAccessOnLaunch()
+        #expect(fda.openCalls == 0)
+
+        fda.setStatus(.notGranted)
+        let reinstall = makeCoordinator(
+            version: SemanticVersion(major: 1, minor: 3, patch: 2),
+            defaults: defaults,
+            fda: fda,
+            executableStamp: "1.3.2@2000"
+        )
+        reinstall.verifyFullDiskAccessOnLaunch()
+        #expect(reinstall.isFullDiskAccessResetBannerVisible)
+        #expect(fda.resetCalls == 1)
+        #expect(fda.openCalls == 1)
+
+        // Повторный запуск того же переустановленного бинарника больше не открывает настройки.
+        reinstall.verifyFullDiskAccessOnLaunch()
+        #expect(fda.resetCalls == 1)
+        #expect(fda.openCalls == 1)
     }
 }

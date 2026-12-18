@@ -102,8 +102,18 @@ public struct UpdateSettingsSectionView: View {
                     .font(.caption)
                     .foregroundStyle(theme.resolvedSecondaryText)
 
-                if settings.updateNotificationDelivery == .systemPush {
-                    systemPushStatusRow(theme: theme)
+                if settings.updateNotificationDelivery == .systemPush && updater.notificationPermissionStatus != .authorized {
+                    HStack {
+                        Text("Системные пуши требуют разрешения macOS.")
+                            .font(.caption)
+                            .foregroundStyle(Color.orange)
+                        Spacer()
+                        Button("Настроить в «Доступах»") {
+                            settings.pendingSettingsTabSelection = "permissions"
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
                 }
             }
         }
@@ -138,69 +148,6 @@ public struct UpdateSettingsSectionView: View {
                     .buttonStyle(.borderedProminent)
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private func systemPushStatusRow(theme: AppColorTheme) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Text(permissionStatusTitle)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(permissionStatusColor(theme: theme))
-                Spacer()
-                if updater.notificationPermissionStatus == .notDetermined {
-                    Button("Разрешить уведомления") {
-                        Task { await updater.requestSystemNotificationPermissionAgain() }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                }
-                if updater.notificationPermissionStatus == .authorized {
-                    Button("Проверить пуш") {
-                        Task { await updater.sendTestPushNotification() }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
-                Button("Настройки macOS") {
-                    updater.openSystemNotificationSettings()
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
-            if let message = updater.testPushStatusMessage {
-                Text(message)
-                    .font(.caption2)
-                    .foregroundStyle(theme.resolvedSecondaryText)
-            }
-        }
-        .padding(.top, 2)
-    }
-
-    private var permissionStatusTitle: String {
-        switch updater.notificationPermissionStatus {
-        case .authorized:
-            return "Разрешение macOS: включено"
-        case .notDetermined:
-            return "Разрешение macOS: требуется подтверждение"
-        case .denied:
-            return "Разрешение macOS: отключено"
-        case .unavailable:
-            return "Системные пуши доступны в собранном MacComander.app"
-        }
-    }
-
-    private func permissionStatusColor(theme: AppColorTheme) -> Color {
-        switch updater.notificationPermissionStatus {
-        case .authorized:
-            return .green
-        case .notDetermined:
-            return .orange
-        case .denied:
-            return .red
-        case .unavailable:
-            return theme.resolvedSecondaryText
         }
     }
 

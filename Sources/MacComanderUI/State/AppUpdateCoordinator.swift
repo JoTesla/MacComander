@@ -18,16 +18,20 @@ public final class AppUpdateCoordinator: ObservableObject {
     @Published public var testPushStatusMessage: String?
     @Published public var fullDiskAccessStatus: FullDiskAccessStatus = .notGranted
     @Published public var isFullDiskAccessResetBannerVisible = false
+    @Published public var isMoveToApplicationsPromptVisible = false
+    @Published public var pendingDMGCleanupImage: MountedInstallerImage?
+    @Published public var installCleanupErrorMessage: String?
 
     public var hasAvailableUpdate: Bool { availableRelease != nil }
     public let currentVersion: SemanticVersion
     public var onRequestOpenUpdatesSettings: (@MainActor () -> Void)?
+    public var onRequestOpenPermissionsSettings: (@MainActor () -> Void)?
 
     weak var settings: AppSettingsStore?
     private let client: GitHubReleaseClient
     private let installer: AppUpdateInstaller
     private let targetAppURLProvider: @Sendable () -> URL
-    private let onTerminateApp: @MainActor () -> Void
+    let onTerminateApp: @MainActor () -> Void
     let nowProvider: @Sendable () -> Date
     let defaults: UserDefaults
     let notificationService: any UpdateSystemNotificationManaging
@@ -35,6 +39,8 @@ public final class AppUpdateCoordinator: ObservableObject {
     let isAppActiveProvider: @MainActor () -> Bool
     let fdaManager: any FullDiskAccessManaging
     let isRunningInAppBundleProvider: @Sendable () -> Bool
+    let executableStampProvider: @Sendable () -> String
+    let installCleanupService: any AppInstallCleanupManaging
 
     private var schedulerTask: Task<Void, Never>?
     private var installTask: Task<Void, Never>?
@@ -58,7 +64,9 @@ public final class AppUpdateCoordinator: ObservableObject {
         backgroundScheduler: any UpdateBackgroundScheduling = MacOSBackgroundUpdateScheduler(),
         isAppActiveProvider: @escaping @MainActor () -> Bool = { AppUpdateCoordinator.defaultIsAppWindowVisibleAndActive() },
         fdaManager: any FullDiskAccessManaging = SystemFullDiskAccessManager(),
-        isRunningInAppBundleProvider: @escaping @Sendable () -> Bool = { MacOSUpdateNotificationService.isRunningInsideAppBundle }
+        isRunningInAppBundleProvider: @escaping @Sendable () -> Bool = { MacOSUpdateNotificationService.isRunningInsideAppBundle },
+        executableStampProvider: (@Sendable () -> String)? = nil,
+        installCleanupService: any AppInstallCleanupManaging = MacOSAppInstallCleanupService()
     ) {
         self.currentVersion = currentVersion
         self.client = client
@@ -72,6 +80,8 @@ public final class AppUpdateCoordinator: ObservableObject {
         self.isAppActiveProvider = isAppActiveProvider
         self.fdaManager = fdaManager
         self.isRunningInAppBundleProvider = isRunningInAppBundleProvider
+        self.executableStampProvider = executableStampProvider ?? { AppUpdateCoordinator.defaultExecutableStamp(version: currentVersion) }
+        self.installCleanupService = installCleanupService
         if let ts = defaults.object(forKey: Self.lastCheckedKey) as? Double, ts > 0 {
             self.lastCheckedAt = Date(timeIntervalSince1970: ts)
         }
@@ -103,6 +113,7 @@ public final class AppUpdateCoordinator: ObservableObject {
         verifyFullDiskAccessOnLaunch()
         Task { [weak self] in
             await self?.verifySystemNotificationPermissionOnLaunch()
+            await self?.checkInstallLocationAndMountedDMGOnLaunch()
         }
         restartSchedulerLoop(initialDelaySeconds: 3)
     }

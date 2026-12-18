@@ -7,6 +7,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     case shortcuts = "Горячие клавиши"
     case themes = "Цветовые схемы"
     case updates = "Обновления"
+    case permissions = "Доступы"
 
     var id: String { rawValue }
     var symbolName: String {
@@ -15,6 +16,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .shortcuts: return "keyboard"
         case .themes: return "paintpalette"
         case .updates: return "arrow.down.circle"
+        case .permissions: return "lock.shield"
         }
     }
 }
@@ -56,6 +58,8 @@ public struct SettingsWindowView: View {
                     ThemeSettingsSectionView(settings: settings)
                 case .updates:
                     UpdateSettingsSectionView(settings: settings, updater: updater)
+                case .permissions:
+                    PermissionsSettingsSectionView(settings: settings, updater: updater)
                 }
             }
             .padding(16)
@@ -75,20 +79,17 @@ public struct SettingsWindowView: View {
         .applyMacComanderTheme(theme, applyWindowBackground: true)
         .onAppear {
             recorder.windowPersistence.prepareForReappear()
-            if settings.pendingSettingsTabSelection == "updates" {
-                recorder.selectedTab = .updates
-                settings.pendingSettingsTabSelection = nil
-            }
+            applyPendingTabSelection(settings.pendingSettingsTabSelection)
         }
         .onReceive(settings.$pendingSettingsTabSelection) { requested in
-            if requested == "updates" {
-                recorder.selectedTab = .updates
-                settings.pendingSettingsTabSelection = nil
-            }
+            applyPendingTabSelection(requested)
         }
-        .onDisappear {
-            settings.cancelThemePreview()
-        }
+        .onDisappear { settings.cancelThemePreview() }
+    }
+
+    private func applyPendingTabSelection(_ requested: String?) {
+        if requested == "updates" { recorder.selectedTab = .updates; settings.pendingSettingsTabSelection = nil }
+        else if requested == "permissions" { recorder.selectedTab = .permissions; settings.pendingSettingsTabSelection = nil }
     }
 
     private func settingsTabBar(theme: AppColorTheme) -> some View {
@@ -108,6 +109,11 @@ public struct SettingsWindowView: View {
                             if tab == .updates && updater.hasAvailableUpdate {
                                 Circle()
                                     .fill(Color.red)
+                                    .frame(width: 8, height: 8)
+                                    .offset(x: 5, y: -2)
+                            } else if tab == .permissions && (updater.isFullDiskAccessResetBannerVisible || updater.isNotificationResetBannerVisible) {
+                                Circle()
+                                    .fill(Color.orange)
                                     .frame(width: 8, height: 8)
                                     .offset(x: 5, y: -2)
                             }
@@ -200,7 +206,6 @@ public struct SettingsWindowView: View {
             Section("Скрытые файлы") {
                 Toggle("Не показывать служебные файлы .DS_Store при отображении скрытых", isOn: $settings.hideDSStoreFiles)
             }
-            DiskAccessSettingsSection(theme: theme)
             Section("Навигация клавиатурой") {
                 Toggle("Переходить на уровень вверх по Backspace", isOn: $settings.goUpOnBackspace)
                 Text("При активном быстром фильтре Backspace всегда стирает последний символ, не выходя из папки.")
