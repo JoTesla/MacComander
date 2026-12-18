@@ -142,6 +142,7 @@ extension AppUpdateCoordinator {
     func performAppDidBecomeActive() async {
         await notificationService.setDockBadge(nil)
         await refreshNotificationPermissionStatus()
+        refreshFullDiskAccessStatus()
         if isCheckOverdue() {
             await checkForUpdates(userInitiated: false)
         }

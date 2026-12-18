@@ -16,6 +16,8 @@ public final class AppUpdateCoordinator: ObservableObject {
     @Published public var notificationPermissionStatus: SystemNotificationPermissionStatus = .notDetermined
     @Published public var isNotificationResetBannerVisible = false
     @Published public var testPushStatusMessage: String?
+    @Published public var fullDiskAccessStatus: FullDiskAccessStatus = .notGranted
+    @Published public var isFullDiskAccessResetBannerVisible = false
 
     public var hasAvailableUpdate: Bool { availableRelease != nil }
     public let currentVersion: SemanticVersion
@@ -27,10 +29,12 @@ public final class AppUpdateCoordinator: ObservableObject {
     private let targetAppURLProvider: @Sendable () -> URL
     private let onTerminateApp: @MainActor () -> Void
     let nowProvider: @Sendable () -> Date
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     let notificationService: any UpdateSystemNotificationManaging
     nonisolated let backgroundScheduler: any UpdateBackgroundScheduling
     let isAppActiveProvider: @MainActor () -> Bool
+    let fdaManager: any FullDiskAccessManaging
+    let isRunningInAppBundleProvider: @Sendable () -> Bool
 
     private var schedulerTask: Task<Void, Never>?
     private var installTask: Task<Void, Never>?
@@ -52,7 +56,9 @@ public final class AppUpdateCoordinator: ObservableObject {
         defaults: UserDefaults = .standard,
         notificationService: any UpdateSystemNotificationManaging = MacOSUpdateNotificationService(),
         backgroundScheduler: any UpdateBackgroundScheduling = MacOSBackgroundUpdateScheduler(),
-        isAppActiveProvider: @escaping @MainActor () -> Bool = { AppUpdateCoordinator.defaultIsAppWindowVisibleAndActive() }
+        isAppActiveProvider: @escaping @MainActor () -> Bool = { AppUpdateCoordinator.defaultIsAppWindowVisibleAndActive() },
+        fdaManager: any FullDiskAccessManaging = SystemFullDiskAccessManager(),
+        isRunningInAppBundleProvider: @escaping @Sendable () -> Bool = { MacOSUpdateNotificationService.isRunningInsideAppBundle }
     ) {
         self.currentVersion = currentVersion
         self.client = client
@@ -64,6 +70,8 @@ public final class AppUpdateCoordinator: ObservableObject {
         self.notificationService = notificationService
         self.backgroundScheduler = backgroundScheduler
         self.isAppActiveProvider = isAppActiveProvider
+        self.fdaManager = fdaManager
+        self.isRunningInAppBundleProvider = isRunningInAppBundleProvider
         if let ts = defaults.object(forKey: Self.lastCheckedKey) as? Double, ts > 0 {
             self.lastCheckedAt = Date(timeIntervalSince1970: ts)
         }
@@ -92,6 +100,7 @@ public final class AppUpdateCoordinator: ObservableObject {
         configureNotificationInteractions()
         installLifecycleObservers()
         syncBackgroundScheduler()
+        verifyFullDiskAccessOnLaunch()
         Task { [weak self] in
             await self?.verifySystemNotificationPermissionOnLaunch()
         }
@@ -237,6 +246,7 @@ public final class AppUpdateCoordinator: ObservableObject {
 
             try Task.checkCancellation()
             state = .installing(release: release)
+            markPendingFDACheckBeforeInstallIfGranted()
             try installer.scheduleReplaceAndRelaunch(stagingApp: stagedApp, targetApp: targetApp, stagingDir: stagingDir)
 
             state = .relaunching(release: release)

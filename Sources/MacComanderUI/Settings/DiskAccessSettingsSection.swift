@@ -10,6 +10,7 @@ private final class DiskAccessState: ObservableObject {
     func refresh() {
         status = FullDiskAccessService.checkStatus()
         if status == .granted {
+            UserDefaults.standard.set(true, forKey: FullDiskAccessService.previouslyGrantedKey)
             hintMessage = nil
         }
     }

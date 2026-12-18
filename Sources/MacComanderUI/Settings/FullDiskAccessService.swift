@@ -14,8 +14,46 @@ public enum FullDiskAccessProbe: Equatable, Sendable {
     case directory(String)
 }
 
+/// Контракт управления проверкой и настройками «Полного доступа к диску» (FDA).
+public protocol FullDiskAccessManaging: Sendable {
+    func checkStatus() -> FullDiskAccessStatus
+    @discardableResult
+    func resetSystemPermissionEntry() -> Bool
+    @MainActor
+    @discardableResult
+    func openSystemSettings() -> Bool
+    @MainActor
+    func revealAppInFinder()
+}
+
+/// Системная реализация `FullDiskAccessManaging`.
+public struct SystemFullDiskAccessManager: FullDiskAccessManaging {
+    public init() {}
+
+    public func checkStatus() -> FullDiskAccessStatus {
+        FullDiskAccessService.checkStatus()
+    }
+
+    @discardableResult
+    public func resetSystemPermissionEntry() -> Bool {
+        FullDiskAccessService.resetSystemPermissionEntry()
+    }
+
+    @MainActor
+    @discardableResult
+    public func openSystemSettings() -> Bool {
+        FullDiskAccessService.openSystemSettings()
+    }
+
+    @MainActor
+    public func revealAppInFinder() {
+        FullDiskAccessService.revealAppInFinder()
+    }
+}
+
 /// Проверка статуса Full Disk Access, сброс устаревшей TCC-записи и переход в Системные настройки macOS.
 public enum FullDiskAccessService {
+    public static let previouslyGrantedKey = "com.maccomander.fda.previouslyGranted"
     public static let systemSettingsURL = URL(
         string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
     )!

@@ -19,6 +19,9 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
             }
             .overlay(alignment: .bottomTrailing) {
                 VStack(alignment: .trailing, spacing: 8) {
+                    if updater.isFullDiskAccessResetBannerVisible {
+                        fdaResetCard
+                    }
                     if updater.isNotificationResetBannerVisible {
                         notificationResetCard
                     }
@@ -41,6 +44,49 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
             } message: {
                 Text("Обнаружено новое обновление MacComander v\(updater.availableRelease?.version.description ?? ""). Хотите установить его сейчас?")
             }
+    }
+
+    private var fdaResetCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "lock.shield.fill")
+                .font(.system(size: 19))
+                .foregroundStyle(Color.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Сброшен «Полный доступ к диску»")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(appTheme.resolvedPrimaryText)
+                Text("После обновления macOS сбросила доступ к дискам. Разрешите MacComander.app в Системных настройках.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: 300, alignment: .leading)
+
+            Button("Открыть настройки") {
+                updater.resetAndOpenFullDiskAccessSettings()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+
+            Button("Показать .app") {
+                updater.revealAppInFinderForFDA()
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            Button {
+                updater.dismissFullDiskAccessResetBanner()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
+            }
+            .buttonStyle(.plain)
+            .help("Скрыть уведомление")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(cardBackground)
     }
 
     private var notificationResetCard: some View {
