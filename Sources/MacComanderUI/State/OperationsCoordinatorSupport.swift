@@ -65,4 +65,20 @@ extension OperationsCoordinator {
         }
         return false
     }
+
+    func beginWatcherThrottling(workspace: WorkspaceViewModel) {
+        activeOperationCount += 1
+        if activeOperationCount == 1 {
+            workspace.leftPane.setWatcherDebounceInterval(0.85)
+            workspace.rightPane.setWatcherDebounceInterval(0.85)
+        }
+    }
+
+    func endWatcherThrottling(workspace: WorkspaceViewModel) {
+        activeOperationCount = max(0, activeOperationCount - 1)
+        if activeOperationCount == 0 {
+            workspace.leftPane.setWatcherDebounceInterval(0.12)
+            workspace.rightPane.setWatcherDebounceInterval(0.12)
+        }
+    }
 }

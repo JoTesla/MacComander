@@ -3,13 +3,25 @@ import CoreModels
 import Darwin
 import Foundation
 
-/// Воркер фоновых файловых операций (копирование 1 МБ блоками, F6, F7, F8, Shift+F6).
+/// Воркер фоновых файловых операций (потоковый POSIX, clonefile, F6, F7, F8, Shift+F6).
 public struct FileOperationsWorker: Sendable {
     public static let trashUnsupportedErrorPrefix = "Том не поддерживает Корзину:"
 
-    private let copyEngine = FileCopyEngine()
+    private let copyEngine: FileCopyEngine
+    private let renameHandler: @Sendable (String, String) -> Int32
 
-    public init() {}
+    public init() {
+        self.copyEngine = FileCopyEngine()
+        self.renameHandler = { Darwin.rename($0, $1) }
+    }
+
+    internal init(
+        copyEngine: FileCopyEngine = FileCopyEngine(),
+        renameHandler: @escaping @Sendable (String, String) -> Int32 = { Darwin.rename($0, $1) }
+    ) {
+        self.copyEngine = copyEngine
+        self.renameHandler = renameHandler
+    }
 
     /// Определяет ошибку неподдержки Корзины (характерно для сетевых томов SMB/FTP и части внешних ФС).
     public static func isTrashUnsupportedError(_ error: Error) -> Bool {
@@ -44,7 +56,7 @@ public struct FileOperationsWorker: Sendable {
         )
     }
 
-    /// Перемещает элементы (`F6`): быстрый `rename` без конфликта и маски, иначе безопасное копирование+удаление.
+    /// Перемещает элементы (`F6`): быстрый `rename` на одном томе, иначе пакетное копирование+удаление.
     public func moveItems(
         _ sources: [URL],
         to destinationDirectory: URL,
@@ -56,8 +68,13 @@ public struct FileOperationsWorker: Sendable {
         let destRoot = destinationDirectory.standardizedFileURL
         try FileManager.default.createDirectory(at: destRoot, withIntermediateDirectories: true)
 
+        var destStat = Darwin.stat()
+        let hasDestStat = Darwin.lstat(destRoot.path, &destStat) == 0
+
         let matcher = makeMatcher(from: mask)
-        var processedFiles = 0
+        var renamedFiles = 0
+        var renamedBytes: Int64 = 0
+        var fallbackSources: [URL] = []
 
         for source in sources {
             try Task.checkCancellation()
@@ -76,26 +93,37 @@ public struct FileOperationsWorker: Sendable {
                 try copyEngine.validateNotSameObject(sourceURL: srcURL, sourceStat: st, destinationURL: dstURL)
             }
 
-            if matcher == nil, !copyEngine.pathExists(dstURL), Darwin.rename(srcURL.path, dstURL.path) == 0 {
-                processedFiles += 1
+            let sameDevice = hasDestStat && st.st_dev == destStat.st_dev
+            if matcher == nil,
+               sameDevice,
+               !copyEngine.pathExists(dstURL),
+               renameHandler(srcURL.path, dstURL.path) == 0 {
+                renamedFiles += 1
+                renamedBytes += Int64(st.st_size)
                 onProgress(
                     OperationProgressUpdate(
                         currentFileName: srcURL.lastPathComponent,
-                        processedFiles: processedFiles,
+                        processedFiles: renamedFiles,
                         totalFiles: sources.count,
-                        processedBytes: Int64(st.st_size),
-                        totalBytes: Int64(st.st_size)
+                        processedBytes: renamedBytes,
+                        totalBytes: max(renamedBytes, Int64(st.st_size))
                     )
                 )
                 continue
             }
 
+            fallbackSources.append(srcURL)
+        }
+
+        if !fallbackSources.isEmpty {
             try await transferItems(
-                [srcURL],
+                fallbackSources,
                 to: destRoot,
                 mask: mask,
                 deleteSourceOnSuccess: true,
                 conflictPolicy: conflictPolicy,
+                initialProcessedFiles: renamedFiles,
+                initialProcessedBytes: renamedBytes,
                 onProgress: onProgress
             )
         }
@@ -159,6 +187,8 @@ public struct FileOperationsWorker: Sendable {
         mask: String?,
         deleteSourceOnSuccess: Bool,
         conflictPolicy: ConflictPolicySession,
+        initialProcessedFiles: Int = 0,
+        initialProcessedBytes: Int64 = 0,
         onProgress: @escaping @Sendable (OperationProgressUpdate) -> Void
     ) async throws {
         try Task.checkCancellation()
@@ -167,8 +197,22 @@ public struct FileOperationsWorker: Sendable {
 
         let matcher = makeMatcher(from: mask)
         let plan = try copyEngine.collectPlan(sources: sources, matcher: matcher)
-        var processedFiles = 0
-        var processedBytes: Int64 = 0
+        let totalFiles = initialProcessedFiles + plan.fileCount
+        let totalBytes = initialProcessedBytes + plan.totalBytes
+        var processedFiles = initialProcessedFiles
+        var processedBytes = initialProcessedBytes
+
+        if totalFiles > 0 {
+            onProgress(
+                OperationProgressUpdate(
+                    currentFileName: sources.first?.lastPathComponent ?? "",
+                    processedFiles: processedFiles,
+                    totalFiles: totalFiles,
+                    processedBytes: processedBytes,
+                    totalBytes: totalBytes
+                )
+            )
+        }
 
         for source in sources {
             try Task.checkCancellation()
@@ -187,9 +231,9 @@ public struct FileOperationsWorker: Sendable {
                         OperationProgressUpdate(
                             currentFileName: fileName,
                             processedFiles: processedFiles,
-                            totalFiles: plan.fileCount,
+                            totalFiles: totalFiles,
                             processedBytes: processedBytes,
-                            totalBytes: plan.totalBytes
+                            totalBytes: totalBytes
                         )
                     )
                 },
@@ -199,9 +243,9 @@ public struct FileOperationsWorker: Sendable {
                         OperationProgressUpdate(
                             currentFileName: fileName,
                             processedFiles: processedFiles,
-                            totalFiles: plan.fileCount,
+                            totalFiles: totalFiles,
                             processedBytes: processedBytes,
-                            totalBytes: plan.totalBytes
+                            totalBytes: totalBytes
                         )
                     )
                 }

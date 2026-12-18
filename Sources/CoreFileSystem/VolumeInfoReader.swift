@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Тип тома или точки быстрого доступа.
@@ -52,21 +53,65 @@ public struct VolumeInfoReader: Sendable {
         ]
     }
 
-    /// Возвращает пару `(свободно байт, всего байт)` для указанного пути.
+    /// Возвращает пару `(свободно байт, всего байт)` для указанного пути с фолбэком на `statfs` для exFAT/FAT32.
     public func diskSpace(at url: URL) -> (availableBytes: Int64, totalBytes: Int64) {
         let keys: Set<URLResourceKey> = [
             .volumeAvailableCapacityForImportantUsageKey,
             .volumeAvailableCapacityKey,
             .volumeTotalCapacityKey
         ]
-        guard let values = try? url.resourceValues(forKeys: keys) else {
-            return (0, 0)
+        let (importantUsage, standardAvailable, totalCapacity) = autoreleasepool {
+            let values = try? url.resourceValues(forKeys: keys)
+            return (
+                values?.volumeAvailableCapacityForImportantUsage,
+                values?.volumeAvailableCapacity,
+                values?.volumeTotalCapacity
+            )
         }
-        let available = values.volumeAvailableCapacityForImportantUsage
-            ?? values.volumeAvailableCapacity.map { Int64($0) }
-            ?? 0
-        let total = values.volumeTotalCapacity.map { Int64($0) } ?? 0
-        return (available, total)
+        let resolved = Self.resolveDiskSpace(
+            importantUsage: importantUsage,
+            standardAvailable: standardAvailable,
+            totalCapacity: totalCapacity
+        ) {
+            var st = Darwin.statfs()
+            let fd = Darwin.open(url.path, O_RDONLY | O_CLOEXEC)
+            if fd >= 0 {
+                defer { _ = Darwin.close(fd) }
+                if Darwin.fstatfs(fd, &st) == 0 {
+                    let blockSize = Int64(st.f_bsize)
+                    return (Int64(st.f_bavail) * blockSize, Int64(st.f_blocks) * blockSize)
+                }
+            }
+            return autoreleasepool {
+                guard let attrs = try? FileManager.default.attributesOfFileSystem(forPath: url.path) else {
+                    return (0, 0)
+                }
+                let avail = (attrs[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
+                let total = (attrs[.systemSize] as? NSNumber)?.int64Value ?? 0
+                return (avail, total)
+            }
+        }
+        return (resolved.available, resolved.total)
+    }
+
+    internal static func resolveDiskSpace(
+        importantUsage: Int64?,
+        standardAvailable: Int?,
+        totalCapacity: Int?,
+        statfsFallback: () -> (available: Int64, total: Int64)
+    ) -> (available: Int64, total: Int64) {
+        let totalFromURL = totalCapacity.map { Int64($0) } ?? 0
+        if let important = importantUsage, important > 0 {
+            let total = totalFromURL > 0 ? totalFromURL : statfsFallback().total
+            return (important, max(0, total))
+        }
+        if let standard = standardAvailable, standard > 0 {
+            let total = totalFromURL > 0 ? totalFromURL : statfsFallback().total
+            return (Int64(standard), max(0, total))
+        }
+        let fallback = statfsFallback()
+        let resolvedTotal = totalFromURL > 0 ? totalFromURL : fallback.total
+        return (max(0, fallback.available), max(0, resolvedTotal))
     }
 
     /// Асинхронно вычисляет свободное место на выделенной очереди вне пула Swift Concurrency.

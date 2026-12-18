@@ -270,12 +270,22 @@ public final class FilePaneViewModel: ObservableObject {
     func cancelLoadTask() { loadTask?.cancel() }
     func setLoadTask(_ task: Task<Void, Never>) { loadTask = task }
 
+    func setWatcherDebounceInterval(_ interval: TimeInterval) {
+        watcherDebounceInterval = interval
+        directoryWatcher?.setDebounceInterval(interval)
+    }
+
+    private var watcherDebounceInterval: TimeInterval = 0.12
+
     private func restartWatcherIfNeeded(for url: URL) {
         let normalized = url.standardizedFileURL
         guard watchedURL != normalized else { return }
         directoryWatcher?.stop()
         watchedURL = normalized
-        let watcher = DirectoryWatcher(directoryURL: normalized) { [weak self] in
+        let watcher = DirectoryWatcher(
+            directoryURL: normalized,
+            debounceInterval: watcherDebounceInterval
+        ) { [weak self] in
             Task { @MainActor [weak self] in
                 self?.reload(preservingSelection: true)
             }

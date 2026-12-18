@@ -41,15 +41,17 @@ public struct LocalFileReader: Sendable {
             }
 
             for name in names {
-                if isCancelled() { throw CancellationError() }
-                let childURL = directoryURL.appendingPathComponent(name)
-                guard case .success(let item) = Self.buildFileItemResult(at: childURL, name: name) else {
-                    continue
+                try autoreleasepool {
+                    if isCancelled() { throw CancellationError() }
+                    let childURL = directoryURL.appendingPathComponent(name)
+                    guard case .success(let item) = Self.buildFileItemResult(at: childURL, name: name) else {
+                        return
+                    }
+                    if !includeHidden && item.isHidden {
+                        return
+                    }
+                    items.append(item)
                 }
-                if !includeHidden && item.isHidden {
-                    continue
-                }
-                items.append(item)
             }
 
             return items

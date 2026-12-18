@@ -28,8 +28,16 @@ public struct OperationProgressUpdate: Sendable {
 
 /// Низкоуровневый движок безопасного потокового копирования, симлинков и метаданных.
 struct FileCopyEngine: Sendable {
-    private static let bufferSize = 1_048_576
-    private let xattrManager = ExtendedAttributesManager()
+    private let xattrManager: ExtendedAttributesManager
+    let allowClonefile: Bool
+
+    init(
+        xattrManager: ExtendedAttributesManager = ExtendedAttributesManager(),
+        allowClonefile: Bool = true
+    ) {
+        self.xattrManager = xattrManager
+        self.allowClonefile = allowClonefile
+    }
 
     /// Возвращает `true`, если элемент (и все его дети) были успешно скопированы/заменены.
     @discardableResult
@@ -58,8 +66,12 @@ struct FileCopyEngine: Sendable {
             if isSameOrDescendant(target: dst, of: src) {
                 throw VFSError.invalidLocation("Нельзя копировать или перемещать папку внутрь самой себя: \(src.path)")
             }
-            try fm.createDirectory(at: dst, withIntermediateDirectories: true)
-            let children = try fm.contentsOfDirectory(atPath: src.path)
+            try autoreleasepool {
+                try fm.createDirectory(at: dst, withIntermediateDirectories: true)
+            }
+            let children = try autoreleasepool {
+                try fm.contentsOfDirectory(atPath: src.path)
+            }
             var allCopied = true
             for childName in children {
                 let childCopied = try await copyEntry(
@@ -78,9 +90,11 @@ struct FileCopyEngine: Sendable {
             }
             applyMetadata(from: src, to: dst, stat: st, isSymlink: false)
             if deleteSourceOnSuccess && allCopied {
-                let remaining = (try? fm.contentsOfDirectory(atPath: src.path)) ?? ["nonempty"]
-                if remaining.isEmpty {
-                    try? fm.removeItem(at: src)
+                autoreleasepool {
+                    let remaining = (try? fm.contentsOfDirectory(atPath: src.path)) ?? ["nonempty"]
+                    if remaining.isEmpty {
+                        try? fm.removeItem(at: src)
+                    }
                 }
             }
             return allCopied
@@ -106,12 +120,20 @@ struct FileCopyEngine: Sendable {
             try copySymlinkAtomically(from: src, to: finalDstURL)
             applyMetadata(from: src, to: finalDstURL, stat: st, isSymlink: true)
         } else {
-            try copyRegularFileAtomically(from: src, to: finalDstURL, onChunk: onChunk)
+            try FileCopyIO.copyRegularFileAtomically(
+                from: src,
+                to: finalDstURL,
+                fileSize: Int64(st.st_size),
+                allowClonefile: allowClonefile,
+                onChunk: onChunk
+            )
             applyMetadata(from: src, to: finalDstURL, stat: st, isSymlink: false)
         }
 
         if deleteSourceOnSuccess {
-            try fm.removeItem(at: src)
+            try autoreleasepool {
+                try fm.removeItem(at: src)
+            }
         }
         onFileFinished(src.lastPathComponent)
         return true
@@ -149,17 +171,19 @@ struct FileCopyEngine: Sendable {
             let type = st.st_mode & mode_t(S_IFMT)
             if type == mode_t(S_IFDIR) {
                 if let enumerator = fm.enumerator(at: source, includingPropertiesForKeys: nil) {
-                    while let child = enumerator.nextObject() as? URL {
-                        var cst = Darwin.stat()
-                        guard Darwin.lstat(child.path, &cst) == 0 else { continue }
-                        let ctype = cst.st_mode & mode_t(S_IFMT)
-                        if ctype == mode_t(S_IFLNK) {
-                            enumerator.skipDescendants()
-                            count += 1
-                        } else if ctype == mode_t(S_IFREG),
-                                  matcher == nil || matcher?.matches(child.lastPathComponent) == true {
-                            count += 1
-                            bytes += Int64(cst.st_size)
+                    while let child = autoreleasepool(invoking: { enumerator.nextObject() as? URL }) {
+                        autoreleasepool {
+                            var cst = Darwin.stat()
+                            guard Darwin.lstat(child.path, &cst) == 0 else { return }
+                            let ctype = cst.st_mode & mode_t(S_IFMT)
+                            if ctype == mode_t(S_IFLNK) {
+                                enumerator.skipDescendants()
+                                count += 1
+                            } else if ctype == mode_t(S_IFREG),
+                                      matcher == nil || matcher?.matches(child.lastPathComponent) == true {
+                                count += 1
+                                bytes += Int64(cst.st_size)
+                            }
                         }
                     }
                 }
@@ -219,50 +243,14 @@ struct FileCopyEngine: Sendable {
         }
     }
 
-    private func copyRegularFileAtomically(
-        from srcURL: URL,
-        to dstURL: URL,
-        onChunk: (String, Int64) -> Void
-    ) throws {
-        let fm = FileManager.default
-        let tempURL = dstURL.deletingLastPathComponent().appendingPathComponent(".mc_tmp_\(UUID().uuidString)")
-        guard fm.createFile(atPath: tempURL.path, contents: nil) else {
-            throw VFSError.ioError("Не удалось создать временный файл: \(tempURL.path)")
-        }
-        var committed = false
-        defer {
-            if !committed {
-                try? fm.removeItem(at: tempURL)
-            }
-        }
-
-        let reader = try FileHandle(forReadingFrom: srcURL)
-        let writer = try FileHandle(forWritingTo: tempURL)
-        defer {
-            try? reader.close()
-            try? writer.close()
-        }
-
-        let name = srcURL.lastPathComponent
-        while true {
-            try Task.checkCancellation()
-            guard let chunk = try reader.read(upToCount: Self.bufferSize), !chunk.isEmpty else { break }
-            try writer.write(contentsOf: chunk)
-            onChunk(name, Int64(chunk.count))
-        }
-
-        guard Darwin.rename(tempURL.path, dstURL.path) == 0 else {
-            throw VFSError.ioError("Не удалось заменить \(dstURL.path): \(String(cString: Darwin.strerror(errno)))")
-        }
-        committed = true
-    }
-
     private func applyMetadata(from srcURL: URL, to dstURL: URL, stat st: Darwin.stat, isSymlink: Bool) {
-        if !isSymlink {
-            _ = Darwin.chmod(dstURL.path, st.st_mode & 0o7777)
-            try? FileManager.default.setAttributes([.modificationDate: modDate(from: st)], ofItemAtPath: dstURL.path)
-        }
-        try? xattrManager.copyAttributes(from: srcURL, to: dstURL)
+        FileCopyIO.applyMetadata(
+            from: srcURL,
+            to: dstURL,
+            stat: st,
+            isSymlink: isSymlink,
+            xattrManager: xattrManager
+        )
     }
 
     private func modDate(from st: Darwin.stat) -> Date {

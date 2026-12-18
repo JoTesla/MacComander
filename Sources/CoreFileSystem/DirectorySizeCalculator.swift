@@ -10,14 +10,11 @@ public struct DirectorySizeCalculator: Sendable {
     public func calculateSize(of directoryURL: URL) async throws -> Int64 {
         try Task.checkCancellation()
         let rootURL = directoryURL.standardizedFileURL
-
-        let work = Task.detached(priority: .utility) {
-            try Self.computeSizeSync(of: rootURL)
-        }
-        return try await withTaskCancellationHandler {
-            try await work.value
-        } onCancel: {
-            work.cancel()
+        return try await BlockingIOExecutor.run(
+            label: "com.maccomander.fs.dirsize",
+            qos: .utility
+        ) { isCancelled in
+            try Self.computeSizeSync(of: rootURL, isCancelled: isCancelled)
         }
     }
 
@@ -29,7 +26,12 @@ public struct DirectorySizeCalculator: Sendable {
                 do {
                     for url in targets {
                         try Task.checkCancellation()
-                        let size = try Self.computeSizeSync(of: url)
+                        let size = try await BlockingIOExecutor.run(
+                            label: "com.maccomander.fs.dirsize",
+                            qos: .utility
+                        ) { isCancelled in
+                            try Self.computeSizeSync(of: url, isCancelled: isCancelled)
+                        }
                         continuation.yield((url, size))
                     }
                     continuation.finish()
@@ -43,8 +45,9 @@ public struct DirectorySizeCalculator: Sendable {
         }
     }
 
-    private static func computeSizeSync(of rootURL: URL) throws -> Int64 {
+    private static func computeSizeSync(of rootURL: URL, isCancelled: @Sendable () -> Bool) throws -> Int64 {
         try Task.checkCancellation()
+        if isCancelled() { throw CancellationError() }
         var rootStat = Darwin.stat()
         guard Darwin.lstat(rootURL.path, &rootStat) == 0 else {
             if errno == ENOENT {
@@ -62,10 +65,9 @@ public struct DirectorySizeCalculator: Sendable {
         }
 
         let fm = FileManager.default
-        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
         guard let enumerator = fm.enumerator(
             at: rootURL,
-            includingPropertiesForKeys: keys,
+            includingPropertiesForKeys: nil,
             options: [],
             errorHandler: { _, _ in true }
         ) else {
@@ -73,22 +75,25 @@ public struct DirectorySizeCalculator: Sendable {
         }
 
         var totalBytes: Int64 = 0
-        while let element = enumerator.nextObject() {
-            try Task.checkCancellation()
-            guard let childURL = element as? URL else {
-                continue
-            }
-            var st = Darwin.stat()
-            guard Darwin.lstat(childURL.path, &st) == 0 else {
-                continue
-            }
-            let type = st.st_mode & mode_t(S_IFMT)
-            if type == mode_t(S_IFLNK) {
-                enumerator.skipDescendants()
-                continue
-            }
-            if type == mode_t(S_IFREG) {
-                totalBytes += Int64(st.st_size)
+        while let element = autoreleasepool(invoking: { enumerator.nextObject() }) {
+            try autoreleasepool {
+                try Task.checkCancellation()
+                if isCancelled() { throw CancellationError() }
+                guard let childURL = element as? URL else {
+                    return
+                }
+                var st = Darwin.stat()
+                guard Darwin.lstat(childURL.path, &st) == 0 else {
+                    return
+                }
+                let type = st.st_mode & mode_t(S_IFMT)
+                if type == mode_t(S_IFLNK) {
+                    enumerator.skipDescendants()
+                    return
+                }
+                if type == mode_t(S_IFREG) {
+                    totalBytes += Int64(st.st_size)
+                }
             }
         }
         return totalBytes

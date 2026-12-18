@@ -2,63 +2,89 @@ import AppKit
 import CoreModels
 import UniformTypeIdentifiers
 
-/// Кэш системных иконок для плавного скролла больших списков файлов.
+/// Кэш системных иконок с готовым размером без клонирования на каждый кадр таблицы.
 @MainActor
 final class FileIconCache {
+    private struct ScaledKey: Hashable {
+        let category: String
+        let pixelSize: Int
+    }
+
     static let shared = FileIconCache()
 
     private var byExtension: [String: NSImage] = [:]
     private var byAppPath: [String: NSImage] = [:]
+    private var scaledCache: [ScaledKey: NSImage] = [:]
     private var folderIcon: NSImage?
     private var symlinkBadgeIcon: NSImage?
 
     func icon(for item: FileItem, size: CGFloat) -> NSImage {
-        let base: NSImage
+        let pixelSize = max(1, Int(size.rounded()))
+        let category: String
         if item.isParentEntry || (item.isDirectory && item.fileExtension != "app") {
-            if let cached = folderIcon {
-                base = cached
-            } else {
-                let image = NSWorkspace.shared.icon(for: .folder)
-                folderIcon = image
-                base = image
-            }
+            category = "__folder__"
         } else if item.fileExtension == "app", case .local(let url) = item.location {
-            if url.path.hasPrefix("/Volumes/") {
-                base = NSWorkspace.shared.icon(for: .applicationBundle)
-            } else if let cached = byAppPath[url.path] {
-                base = cached
-            } else {
-                let image = NSWorkspace.shared.icon(forFile: url.path)
-                byAppPath[url.path] = image
-                base = image
-            }
+            category = url.path.hasPrefix("/Volumes/") ? "__app_volume__" : "app:\(url.path)"
         } else if item.isSymlink {
-            if let cached = symlinkBadgeIcon {
-                base = cached
-            } else {
-                let image = NSWorkspace.shared.icon(for: .symbolicLink)
-                symlinkBadgeIcon = image
-                base = image
-            }
+            category = "__symlink__"
         } else {
-            let extKey = item.fileExtension.isEmpty ? "__plain__" : item.fileExtension.lowercased()
-            if let cached = byExtension[extKey] {
-                base = cached
-            } else {
-                let image: NSImage
-                if !item.fileExtension.isEmpty, let utType = UTType(filenameExtension: item.fileExtension) {
-                    image = NSWorkspace.shared.icon(for: utType)
-                } else {
-                    image = NSWorkspace.shared.icon(for: .data)
-                }
-                byExtension[extKey] = image
-                base = image
-            }
+            let ext = item.fileExtension.isEmpty ? "__plain__" : item.fileExtension.lowercased()
+            category = "ext:\(ext)"
         }
 
-        let copy = base.copy() as? NSImage ?? base
-        copy.size = NSSize(width: size, height: size)
-        return copy
+        let key = ScaledKey(category: category, pixelSize: pixelSize)
+        if let cachedScaled = scaledCache[key] {
+            return cachedScaled
+        }
+
+        let base = resolveBaseImage(for: item)
+        let scaled = base.copy() as? NSImage ?? base
+        scaled.size = NSSize(width: size, height: size)
+        if scaledCache.count >= 512 {
+            scaledCache.removeAll(keepingCapacity: true)
+        }
+        scaledCache[key] = scaled
+        return scaled
+    }
+
+    private func resolveBaseImage(for item: FileItem) -> NSImage {
+        if item.isParentEntry || (item.isDirectory && item.fileExtension != "app") {
+            if let cached = folderIcon { return cached }
+            let image = NSWorkspace.shared.icon(for: .folder)
+            folderIcon = image
+            return image
+        }
+        if item.fileExtension == "app", case .local(let url) = item.location {
+            if url.path.hasPrefix("/Volumes/") {
+                return NSWorkspace.shared.icon(for: .applicationBundle)
+            }
+            if let cached = byAppPath[url.path] { return cached }
+            let image = NSWorkspace.shared.icon(forFile: url.path)
+            if byAppPath.count >= 256 {
+                byAppPath.removeAll(keepingCapacity: true)
+            }
+            byAppPath[url.path] = image
+            return image
+        }
+        if item.isSymlink {
+            if let cached = symlinkBadgeIcon { return cached }
+            let image = NSWorkspace.shared.icon(for: .symbolicLink)
+            symlinkBadgeIcon = image
+            return image
+        }
+        let extKey = item.fileExtension.isEmpty ? "__plain__" : item.fileExtension.lowercased()
+        if let cached = byExtension[extKey] { return cached }
+        let image: NSImage
+        if !item.fileExtension.isEmpty, let utType = UTType(filenameExtension: item.fileExtension) {
+            image = NSWorkspace.shared.icon(for: utType)
+        } else {
+            image = NSWorkspace.shared.icon(for: .data)
+        }
+        if byExtension.count >= 256 {
+            byExtension.removeAll(keepingCapacity: true)
+        }
+        byExtension[extKey] = image
+        return image
     }
 }
 

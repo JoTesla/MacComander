@@ -96,10 +96,15 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         }
         tableView.rightClickMode = rightClickMode
         tableView.navigationShortcuts = navigationShortcuts
+        var needsThemeApply = context.coordinator.lastTheme != theme
+            || context.coordinator.lastIsActivePanel != isActivePanel
+            || context.coordinator.lastScale != scale
+
         if !context.coordinator.isEditingName {
+            let visibleItems = pane.visibleItems
             let signature = Coordinator.RenderSignature(
-                itemIDs: pane.visibleItems.map(\.id),
-                itemSizes: pane.visibleItems.map(\.size),
+                itemIDs: visibleItems.map(\.id),
+                itemSizes: visibleItems.map(\.size),
                 selectedIDs: pane.selectedIDs,
                 calculatingSizeIDs: pane.calculatingSizeIDs,
                 quickFilterText: pane.quickFilterText,
@@ -111,9 +116,10 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
                 context.coordinator.isProgrammaticSelection = true
                 tableView.reloadData()
                 context.coordinator.isProgrammaticSelection = false
+                needsThemeApply = true
             }
             if let cursorID = pane.cursorID,
-               let row = pane.visibleItems.firstIndex(where: { $0.id == cursorID }) {
+               let row = visibleItems.firstIndex(where: { $0.id == cursorID }) {
                 if tableView.selectedRow != row {
                     context.coordinator.isProgrammaticSelection = true
                     tableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
@@ -124,7 +130,12 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
                 }
             }
         }
-        ThemedTableViews.applyTheme(theme, isActivePanel: isActivePanel, to: scrollView, tableView: tableView, pane: pane)
+        if needsThemeApply {
+            context.coordinator.lastTheme = theme
+            context.coordinator.lastIsActivePanel = isActivePanel
+            context.coordinator.lastScale = scale
+            ThemedTableViews.applyTheme(theme, isActivePanel: isActivePanel, to: scrollView, tableView: tableView, pane: pane)
+        }
         tableView.syncPanelFocus(isActive: isActivePanel, focusToken: focusToken, isEditingInline: context.coordinator.isEditingInline)
     }
 
@@ -139,9 +150,13 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             let scale: InterfaceScale
             let theme: AppColorTheme
         }
+        private static let rowReuseIdentifier = NSUserInterfaceItemIdentifier("ThemedTableRow")
         var parent: FileTableViewRepresentable
         weak var tableView: CommanderTableView?
         var lastSignature: RenderSignature?
+        var lastTheme: AppColorTheme?
+        var lastIsActivePanel: Bool?
+        var lastScale: InterfaceScale?
         var isProgrammaticSelection = false
         var isEditingName = false
         var isEditingInline: Bool { isEditingName }
@@ -258,15 +273,21 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         }
 
         public func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-            let rowView = ThemedTableRowView()
+            let rowView = (tableView.makeView(withIdentifier: Self.rowReuseIdentifier, owner: nil) as? ThemedTableRowView)
+                ?? ThemedTableRowView()
+            rowView.identifier = Self.rowReuseIdentifier
             rowView.theme = parent.theme
             rowView.isActivePanel = parent.isActivePanel
-            if parent.pane.visibleItems.indices.contains(row) {
-                let id = parent.pane.visibleItems[row].id
+            let items = parent.pane.visibleItems
+            if items.indices.contains(row) {
+                let id = items[row].id
                 rowView.isMarkedItem = parent.pane.selectedIDs.contains(id)
                 rowView.isCalculatingSize = parent.pane.calculatingSizeIDs.contains(id)
-                rowView.updateShimmer()
+            } else {
+                rowView.isMarkedItem = false
+                rowView.isCalculatingSize = false
             }
+            rowView.updateShimmer()
             return rowView
         }
 

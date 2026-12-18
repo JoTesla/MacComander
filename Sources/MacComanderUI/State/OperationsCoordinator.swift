@@ -21,6 +21,7 @@ public final class OperationsCoordinator: ObservableObject {
 
     private weak var workspace: WorkspaceViewModel?
     private var conflictContinuation: CheckedContinuation<ConflictAction, Error>?
+    var activeOperationCount: Int = 0
 
     public init(
         workspace: WorkspaceViewModel? = nil,
@@ -144,6 +145,8 @@ public final class OperationsCoordinator: ObservableObject {
 
         Task { [weak self] in
             guard let self else { return }
+            self.beginWatcherThrottling(workspace: workspace)
+            defer { self.endWatcherThrottling(workspace: workspace) }
             let opID = await self.queueManager.enqueue(request)
             let status = await self.queueManager.waitForOperation(id: opID)
             switch status {
@@ -255,6 +258,8 @@ public final class OperationsCoordinator: ObservableObject {
     private func enqueueAndRefresh(_ request: FileOperationRequest, workspace: WorkspaceViewModel) {
         Task { [weak self] in
             guard let self else { return }
+            self.beginWatcherThrottling(workspace: workspace)
+            defer { self.endWatcherThrottling(workspace: workspace) }
             let opID = await self.queueManager.enqueue(request) { conflict in
                 try await self.presentConflictPrompt(conflict)
             }

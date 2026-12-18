@@ -1,9 +1,15 @@
 import AppKit
 import AVKit
+import CoreFileSystem
+import ImageIO
 import PDFKit
 import SwiftUI
 
-/// Просмотр изображений с масштабированием (`Zoom - / 100% / Zoom + / Fit`).
+private struct LoadedImageBox: @unchecked Sendable {
+    let image: NSImage?
+}
+
+/// Просмотр изображений с фоновой загрузкой и даунсэмплингом (`Zoom - / 100% / Zoom + / Fit`).
 public struct ListerImageView: View {
     let url: URL
     @StateObject private var zoomState = ImageZoomState()
@@ -29,7 +35,7 @@ public struct ListerImageView: View {
 
             Divider()
 
-            if let image = NSImage(contentsOf: url) {
+            if let image = zoomState.loadedImage {
                 if zoomState.fitToWindow {
                     Image(nsImage: image)
                         .resizable()
@@ -45,11 +51,17 @@ public struct ListerImageView: View {
                             .padding(12)
                     }
                 }
+            } else if zoomState.isLoading {
+                ProgressView("Загрузка изображения...")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Text("Не удалось загрузить изображение")
                     .foregroundStyle(Color.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+        }
+        .task(id: url) {
+            await zoomState.loadImage(from: url)
         }
     }
 }
@@ -58,6 +70,37 @@ public struct ListerImageView: View {
 private final class ImageZoomState: ObservableObject {
     @Published var scale: CGFloat = 1.0
     @Published var fitToWindow: Bool = true
+    @Published var loadedImage: NSImage?
+    @Published var isLoading = false
+
+    func loadImage(from url: URL) async {
+        loadedImage = nil
+        isLoading = true
+        let box = try? await BlockingIOExecutor.run(
+            label: "com.maccomander.lister.image",
+            qos: .userInitiated
+        ) { _ in
+            LoadedImageBox(image: Self.loadDownsampledImage(at: url, maxPixelSize: 4096))
+        }
+        guard !Task.isCancelled else { return }
+        loadedImage = box?.image
+        isLoading = false
+    }
+
+    private nonisolated static func loadDownsampledImage(at url: URL, maxPixelSize: Int) -> NSImage? {
+        if let source = CGImageSourceCreateWithURL(url as CFURL, nil) {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true
+            ]
+            if let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+                return NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
+            }
+        }
+        return NSImage(contentsOf: url)
+    }
 
     func zoomIn() {
         fitToWindow = false

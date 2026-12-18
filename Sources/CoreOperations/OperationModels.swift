@@ -107,6 +107,24 @@ public final class OperationProgressStore: ObservableObject {
         } else {
             activeSnapshots.append(snapshot)
         }
+        trimFinishedSnapshots(limit: 20)
+    }
+
+    private func trimFinishedSnapshots(limit: Int) {
+        var finishedIndices: [Int] = []
+        for (index, item) in activeSnapshots.enumerated() {
+            switch item.status {
+            case .completed, .cancelled, .failed:
+                finishedIndices.append(index)
+            case .queued, .running:
+                continue
+            }
+        }
+        let excess = finishedIndices.count - limit
+        guard excess > 0 else { return }
+        for idx in finishedIndices.prefix(excess).reversed() {
+            activeSnapshots.remove(at: idx)
+        }
     }
 
     public func clearFinished() {

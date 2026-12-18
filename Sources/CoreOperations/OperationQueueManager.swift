@@ -1,4 +1,89 @@
 import Foundation
+import os
+
+/// Потокобезопасный троттлер прогресса для защиты `@MainActor` от шторма обновлений.
+private final class OperationProgressThrottler: Sendable {
+    private struct State: Sendable {
+        var latestSnapshot: OperationProgressSnapshot
+        var lastEmitUptime: UInt64 = 0
+        var lastSpeedUptime: UInt64
+        var lastSpeedBytes: Int64 = 0
+        var emaSpeed: Double = 0
+        var isFlushScheduled = false
+    }
+
+    private let minIntervalNs: UInt64 = 80_000_000
+    private let startUptime: UInt64
+    private let state: OSAllocatedUnfairLock<State>
+
+    init(initialSnapshot: OperationProgressSnapshot) {
+        let now = DispatchTime.now().uptimeNanoseconds
+        self.startUptime = now
+        self.state = OSAllocatedUnfairLock(initialState: State(latestSnapshot: initialSnapshot, lastSpeedUptime: now))
+    }
+
+    func record(_ update: OperationProgressUpdate) -> OperationProgressSnapshot? {
+        let now = DispatchTime.now().uptimeNanoseconds
+        return state.withLock { current in
+            let elapsed = max(0.001, Double(now - startUptime) / 1_000_000_000.0)
+            let speedDt = Double(now - current.lastSpeedUptime) / 1_000_000_000.0
+            if speedDt >= 0.5 {
+                let deltaBytes = max(0, update.processedBytes - current.lastSpeedBytes)
+                let instant = Double(deltaBytes) / speedDt
+                current.emaSpeed = current.emaSpeed > 0 ? (0.35 * instant + 0.65 * current.emaSpeed) : instant
+                current.lastSpeedUptime = now
+                current.lastSpeedBytes = update.processedBytes
+            }
+            let avgSpeed = Double(update.processedBytes) / elapsed
+            let speed = current.emaSpeed > 0 ? current.emaSpeed : avgSpeed
+            let remainingBytes = max(0, update.totalBytes - update.processedBytes)
+            let eta: Double? = speed > 0 ? Double(remainingBytes) / speed : nil
+
+            let updated = OperationProgressSnapshot(
+                id: current.latestSnapshot.id,
+                kind: current.latestSnapshot.kind,
+                title: current.latestSnapshot.title,
+                currentFileName: update.currentFileName,
+                processedFiles: update.processedFiles,
+                totalFiles: update.totalFiles,
+                processedBytes: update.processedBytes,
+                totalBytes: update.totalBytes,
+                bytesPerSecond: speed,
+                estimatedRemainingSeconds: eta,
+                status: .running
+            )
+            let hadBytes = current.latestSnapshot.processedBytes > 0
+            current.latestSnapshot = updated
+
+            let isFirstBytes = !hadBytes && update.processedBytes > 0
+            guard !current.isFlushScheduled,
+                  current.lastEmitUptime == 0 || isFirstBytes || (now - current.lastEmitUptime) >= minIntervalNs else {
+                return nil
+            }
+            current.isFlushScheduled = true
+            current.lastEmitUptime = now
+            return updated
+        }
+    }
+
+    func finishFlush() {
+        state.withLock { $0.isFlushScheduled = false }
+    }
+
+    func finalSnapshot(status: OperationStatus) -> OperationProgressSnapshot {
+        state.withLock { current in
+            var snap = current.latestSnapshot
+            snap.status = status
+            if status == .completed {
+                snap.processedFiles = max(snap.processedFiles, snap.totalFiles)
+                snap.processedBytes = max(snap.processedBytes, snap.totalBytes)
+                snap.estimatedRemainingSeconds = 0
+            }
+            current.latestSnapshot = snap
+            return snap
+        }
+    }
+}
 
 /// Последовательный планировщик фоновых файловых операций с поддержкой отмены и ожидания.
 public actor OperationQueueManager {
@@ -14,6 +99,7 @@ public actor OperationQueueManager {
     private var currentID: UUID?
     private var cancelledIDs = Set<UUID>()
     private var finishedStatuses: [UUID: OperationStatus] = [:]
+    private var finishedOrder: [UUID] = []
     private var waiters: [UUID: [CheckedContinuation<OperationStatus, Never>]] = [:]
     private var isProcessing = false
 
@@ -97,40 +183,25 @@ public actor OperationQueueManager {
         let resolver = job.resolver
 
         let task = Task.detached(priority: .userInitiated) { [weak self] in
-            let startTime = Date()
-            var snapshot = OperationProgressSnapshot(
+            let initialSnapshot = OperationProgressSnapshot(
                 id: request.id,
                 kind: request.kind,
                 title: request.title,
                 status: .running
             )
+            let throttler = OperationProgressThrottler(initialSnapshot: initialSnapshot)
             await MainActor.run {
-                store.upsert(snapshot)
+                store.upsert(initialSnapshot)
             }
 
             let finalStatus: OperationStatus
             do {
                 let policy = ConflictPolicySession(resolver: resolver)
                 let progressHandler: @Sendable (OperationProgressUpdate) -> Void = { update in
-                    let elapsed = max(0.001, Date().timeIntervalSince(startTime))
-                    let speed = Double(update.processedBytes) / elapsed
-                    let remainingBytes = max(0, update.totalBytes - update.processedBytes)
-                    let eta: Double? = speed > 0 ? Double(remainingBytes) / speed : nil
-                    let updated = OperationProgressSnapshot(
-                        id: request.id,
-                        kind: request.kind,
-                        title: request.title,
-                        currentFileName: update.currentFileName,
-                        processedFiles: update.processedFiles,
-                        totalFiles: update.totalFiles,
-                        processedBytes: update.processedBytes,
-                        totalBytes: update.totalBytes,
-                        bytesPerSecond: speed,
-                        estimatedRemainingSeconds: eta,
-                        status: .running
-                    )
+                    guard let snapshotToEmit = throttler.record(update) else { return }
                     Task { @MainActor in
-                        store.upsert(updated)
+                        store.upsert(snapshotToEmit)
+                        throttler.finishFlush()
                     }
                 }
 
@@ -174,8 +245,8 @@ public actor OperationQueueManager {
                 finalStatus = .failed(error.localizedDescription)
             }
 
-            snapshot.status = finalStatus
-            await MainActor.run { store.upsert(snapshot) }
+            let finalSnapshot = throttler.finalSnapshot(status: finalStatus)
+            await MainActor.run { store.upsert(finalSnapshot) }
             await self?.finishCurrentJob(id: request.id, status: finalStatus)
         }
         currentTask = task
@@ -190,7 +261,15 @@ public actor OperationQueueManager {
     }
 
     private func recordCompletion(id: UUID, status: OperationStatus) {
+        cancelledIDs.remove(id)
+        if finishedStatuses[id] == nil {
+            finishedOrder.append(id)
+        }
         finishedStatuses[id] = status
+        if finishedOrder.count > 100 {
+            let evicted = finishedOrder.removeFirst()
+            finishedStatuses.removeValue(forKey: evicted)
+        }
         if let pending = waiters.removeValue(forKey: id) {
             for continuation in pending {
                 continuation.resume(returning: status)

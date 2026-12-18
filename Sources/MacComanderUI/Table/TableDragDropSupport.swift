@@ -5,7 +5,8 @@ import CoreModels
 @MainActor
 enum TableDragDropSupport {
     static func makeCell(identifier: NSUserInterfaceItemIdentifier, fontSize: CGFloat) -> NSTableCellView {
-        let cell = NSTableCellView()
+        let cell = NSTableCellView(frame: NSRect(x: 0, y: 0, width: 120, height: 24))
+        cell.autoresizingMask = [.width, .height]
         cell.identifier = identifier
         cell.clipsToBounds = true
         let tf = NSTextField(labelWithString: "")
@@ -18,6 +19,8 @@ enum TableDragDropSupport {
         tf.cell?.lineBreakMode = .byTruncatingTail
         tf.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         tf.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        tf.setContentCompressionResistancePriority(.required, for: .vertical)
+        tf.setContentHuggingPriority(.required, for: .vertical)
         tf.font = NSFont.systemFont(ofSize: fontSize)
         tf.translatesAutoresizingMaskIntoConstraints = false
         cell.addSubview(tf)
