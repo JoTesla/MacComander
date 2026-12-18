@@ -18,15 +18,18 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
                 updater.startSchedulerIfNeeded()
             }
             .overlay(alignment: .bottomTrailing) {
-                if updater.state.isInstallingOrDownloading {
-                    progressCard
-                        .padding(.bottom, 52)
-                        .padding(.trailing, 14)
-                } else if updater.isBannerVisible, let release = updater.availableRelease {
-                    bannerCard(release: release)
-                        .padding(.bottom, 52)
-                        .padding(.trailing, 14)
+                VStack(alignment: .trailing, spacing: 8) {
+                    if updater.isNotificationResetBannerVisible {
+                        notificationResetCard
+                    }
+                    if updater.state.isInstallingOrDownloading {
+                        progressCard
+                    } else if updater.isBannerVisible, let release = updater.availableRelease {
+                        bannerCard(release: release)
+                    }
                 }
+                .padding(.bottom, 52)
+                .padding(.trailing, 14)
             }
             .alert("Обнаружено новое обновление", isPresented: promptBinding) {
                 Button("Установить сейчас") {
@@ -38,6 +41,54 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
             } message: {
                 Text("Обнаружено новое обновление MacComander v\(updater.availableRelease?.version.description ?? ""). Хотите установить его сейчас?")
             }
+    }
+
+    private var notificationResetCard: some View {
+        let isDenied = updater.notificationPermissionStatus == .denied
+        return HStack(spacing: 12) {
+            Image(systemName: "bell.badge.fill")
+                .font(.system(size: 19))
+                .foregroundStyle(Color.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Сброшено разрешение уведомлений")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(appTheme.resolvedPrimaryText)
+                Text(
+                    isDenied
+                        ? "Уведомления для MacComander отключены в macOS. Откройте настройки, чтобы включить пуши снова."
+                        : "После обновления macOS сбросила разрешение на пуш-уведомления. Разрешите их снова или откройте настройки."
+                )
+                .font(.system(size: 11))
+                .foregroundStyle(appTheme.resolvedSecondaryText)
+                .lineLimit(2)
+            }
+            .frame(maxWidth: 300, alignment: .leading)
+
+            Button(isDenied ? "Настройки macOS" : "Разрешить") {
+                Task { await updater.requestSystemNotificationPermissionAgain() }
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+
+            Button("Настройки") {
+                onOpenSettings()
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            Button {
+                updater.dismissNotificationResetBanner()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(appTheme.resolvedSecondaryText)
+            }
+            .buttonStyle(.plain)
+            .help("Скрыть уведомление")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(cardBackground)
     }
 
     private func bannerCard(release: AppReleaseInfo) -> some View {

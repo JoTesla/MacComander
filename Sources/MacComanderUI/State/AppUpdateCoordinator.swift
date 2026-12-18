@@ -13,17 +13,24 @@ public final class AppUpdateCoordinator: ObservableObject {
     @Published public private(set) var lastCheckedAt: Date?
     @Published public var isBannerVisible = false
     @Published public var isAutoInstallPromptVisible = false
+    @Published public var notificationPermissionStatus: SystemNotificationPermissionStatus = .notDetermined
+    @Published public var isNotificationResetBannerVisible = false
+    @Published public var testPushStatusMessage: String?
 
     public var hasAvailableUpdate: Bool { availableRelease != nil }
     public let currentVersion: SemanticVersion
+    public var onRequestOpenUpdatesSettings: (@MainActor () -> Void)?
 
-    private weak var settings: AppSettingsStore?
+    weak var settings: AppSettingsStore?
     private let client: GitHubReleaseClient
     private let installer: AppUpdateInstaller
     private let targetAppURLProvider: @Sendable () -> URL
     private let onTerminateApp: @MainActor () -> Void
-    private let nowProvider: @Sendable () -> Date
+    let nowProvider: @Sendable () -> Date
     private let defaults: UserDefaults
+    let notificationService: any UpdateSystemNotificationManaging
+    nonisolated let backgroundScheduler: any UpdateBackgroundScheduling
+    let isAppActiveProvider: @MainActor () -> Bool
 
     private var schedulerTask: Task<Void, Never>?
     private var installTask: Task<Void, Never>?
@@ -31,6 +38,9 @@ public final class AppUpdateCoordinator: ObservableObject {
     private var activeScheduledInterval: UpdateCheckInterval = .hourly
     private var dismissedBannerVersion: SemanticVersion?
     private var promptedVersion: SemanticVersion?
+    var lastPushedVersion: SemanticVersion?
+    private var lastNotificationDelivery: UpdateNotificationDelivery?
+    nonisolated(unsafe) var lifecycleObservers: [NSObjectProtocol] = []
 
     public init(
         currentVersion: SemanticVersion = AppUpdateCoordinator.readBundleVersion(),
@@ -39,7 +49,10 @@ public final class AppUpdateCoordinator: ObservableObject {
         targetAppURLProvider: @escaping @Sendable () -> URL = { Bundle.main.bundleURL },
         onTerminateApp: @escaping @MainActor () -> Void = { NSApp.terminate(nil) },
         nowProvider: @escaping @Sendable () -> Date = { Date() },
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        notificationService: any UpdateSystemNotificationManaging = MacOSUpdateNotificationService(),
+        backgroundScheduler: any UpdateBackgroundScheduling = MacOSBackgroundUpdateScheduler(),
+        isAppActiveProvider: @escaping @MainActor () -> Bool = { AppUpdateCoordinator.defaultIsAppWindowVisibleAndActive() }
     ) {
         self.currentVersion = currentVersion
         self.client = client
@@ -48,6 +61,9 @@ public final class AppUpdateCoordinator: ObservableObject {
         self.onTerminateApp = onTerminateApp
         self.nowProvider = nowProvider
         self.defaults = defaults
+        self.notificationService = notificationService
+        self.backgroundScheduler = backgroundScheduler
+        self.isAppActiveProvider = isAppActiveProvider
         if let ts = defaults.object(forKey: Self.lastCheckedKey) as? Double, ts > 0 {
             self.lastCheckedAt = Date(timeIntervalSince1970: ts)
         }
@@ -56,23 +72,41 @@ public final class AppUpdateCoordinator: ObservableObject {
     deinit {
         schedulerTask?.cancel()
         installTask?.cancel()
+        backgroundScheduler.invalidate()
+        for observer in lifecycleObservers {
+            NotificationCenter.default.removeObserver(observer)
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        }
     }
 
     public func attachSettings(_ settings: AppSettingsStore) {
         self.settings = settings
         self.activeScheduledInterval = settings.updateCheckInterval
+        self.lastNotificationDelivery = settings.updateNotificationDelivery
     }
 
     /// Идемпотентно запускает фоновый планировщик периодических проверок.
     public func startSchedulerIfNeeded() {
         guard !schedulerStarted else { return }
         schedulerStarted = true
+        configureNotificationInteractions()
+        installLifecycleObservers()
+        syncBackgroundScheduler()
+        Task { [weak self] in
+            await self?.verifySystemNotificationPermissionOnLaunch()
+        }
         restartSchedulerLoop(initialDelaySeconds: 3)
     }
 
-    /// Реагирует на изменение настроек интервала, режима установки и флага уведомлений.
+    /// Реагирует на изменение настроек интервала, режима установки, способа и флага уведомлений.
     public func handleSettingsChanged() {
         guard let settings else { return }
+        if lastNotificationDelivery != settings.updateNotificationDelivery {
+            lastNotificationDelivery = settings.updateNotificationDelivery
+            handleNotificationDeliveryChanged()
+        } else {
+            syncBackgroundScheduler()
+        }
         if schedulerStarted && settings.updateCheckInterval != activeScheduledInterval {
             restartSchedulerLoop(initialDelaySeconds: nil)
         }
@@ -100,6 +134,9 @@ public final class AppUpdateCoordinator: ObservableObject {
                 availableRelease = release
                 state = .available(release)
                 presentAvailabilityUI(for: release, userInitiated: userInitiated)
+                if !userInitiated {
+                    await deliverSystemPushIfNeeded(for: release)
+                }
             } else {
                 availableRelease = nil
                 isBannerVisible = false

@@ -75,6 +75,16 @@ public struct SettingsWindowView: View {
         .applyMacComanderTheme(theme, applyWindowBackground: true)
         .onAppear {
             recorder.windowPersistence.prepareForReappear()
+            if settings.pendingSettingsTabSelection == "updates" {
+                recorder.selectedTab = .updates
+                settings.pendingSettingsTabSelection = nil
+            }
+        }
+        .onReceive(settings.$pendingSettingsTabSelection) { requested in
+            if requested == "updates" {
+                recorder.selectedTab = .updates
+                settings.pendingSettingsTabSelection = nil
+            }
         }
         .onDisappear {
             settings.cancelThemePreview()

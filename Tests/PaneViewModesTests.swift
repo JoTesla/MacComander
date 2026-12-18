@@ -180,7 +180,10 @@ struct PaneViewModesTests {
             windowNumber: window.windowNumber, context: nil, characters: "\t", charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48
         ))
         leftCV.keyDown(with: tabEvent)
-        try await Task.sleep(for: .milliseconds(80))
+        for _ in 0..<30 {
+            if workspace.activePanel == .right && window.firstResponder === rightCV { break }
+            try await Task.sleep(for: .milliseconds(15))
+        }
         #expect(workspace.activePanel == .right && window.firstResponder === rightCV)
 
         let beforeDown = workspace.rightPane.cursorID
@@ -191,7 +194,10 @@ struct PaneViewModesTests {
             charactersIgnoringModifiers: String(UnicodeScalar(NSDownArrowFunctionKey)!), isARepeat: false, keyCode: 125
         ))
         window.firstResponder?.keyDown(with: downEvent)
-        try await Task.sleep(for: .milliseconds(60))
+        for _ in 0..<30 {
+            if workspace.rightPane.cursorID != beforeDown { break }
+            try await Task.sleep(for: .milliseconds(15))
+        }
         #expect(workspace.rightPane.cursorID != beforeDown)
 
         let capsTab = try #require(NSEvent.keyEvent(
@@ -199,7 +205,10 @@ struct PaneViewModesTests {
             windowNumber: window.windowNumber, context: nil, characters: "\t", charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48
         ))
         window.firstResponder?.keyDown(with: capsTab)
-        try await Task.sleep(for: .milliseconds(80))
+        for _ in 0..<30 {
+            if workspace.activePanel == .left && window.firstResponder === leftCV { break }
+            try await Task.sleep(for: .milliseconds(15))
+        }
         #expect(workspace.activePanel == .left && window.firstResponder === leftCV)
 
         // Сброс фокуса (как при работе в фильтре/крошках), затем клик по карточке той же панели

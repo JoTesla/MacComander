@@ -209,7 +209,10 @@ struct PaneNavigationTests {
             characters: "\t", charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48
         ))
         leftTable.keyDown(with: tabEvent)
-        try await Task.sleep(for: .milliseconds(80))
+        for _ in 0..<30 {
+            if workspace.activePanel == .right && window.firstResponder === rightTable { break }
+            try await Task.sleep(for: .milliseconds(15))
+        }
 
         #expect(workspace.activePanel == .right)
         #expect(window.firstResponder === rightTable)
@@ -227,7 +230,10 @@ struct PaneNavigationTests {
             isARepeat: false, keyCode: 125
         ))
         window.firstResponder?.keyDown(with: downEvent)
-        try await Task.sleep(for: .milliseconds(80))
+        for _ in 0..<30 {
+            if workspace.rightPane.cursorID != rightCursorBefore { break }
+            try await Task.sleep(for: .milliseconds(15))
+        }
 
         #expect(workspace.rightPane.cursorID != rightCursorBefore)
         #expect(workspace.leftPane.cursorID == targetLeftItem.id)
@@ -238,7 +244,10 @@ struct PaneNavigationTests {
             characters: "\t", charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48
         ))
         window.firstResponder?.keyDown(with: capsTabEvent)
-        try await Task.sleep(for: .milliseconds(80))
+        for _ in 0..<30 {
+            if workspace.activePanel == .left && window.firstResponder === leftTable { break }
+            try await Task.sleep(for: .milliseconds(15))
+        }
 
         #expect(workspace.activePanel == .left)
         #expect(window.firstResponder === leftTable)

@@ -105,6 +105,38 @@ public enum UpdateInstallMode: String, Codable, CaseIterable, Sendable, Identifi
     }
 }
 
+/// Способ доставки уведомлений о новых версиях приложения.
+public enum UpdateNotificationDelivery: String, Codable, CaseIterable, Sendable, Identifiable {
+    case inApp
+    case systemPush
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .inApp: return "Только в окне приложения"
+        case .systemPush: return "Системный пуш macOS"
+        }
+    }
+
+    public var description: String {
+        switch self {
+        case .inApp:
+            return "Баннер появляется только внутри окна MacComander во время работы."
+        case .systemPush:
+            return "Проверка работает и при свёрнутом процессе (пока горит точка в Dock) и отправляет пуш macOS."
+        }
+    }
+}
+
+/// Текущий статус разрешения системных уведомлений macOS для MacComander.
+public enum SystemNotificationPermissionStatus: Equatable, Sendable {
+    case notDetermined
+    case authorized
+    case denied
+    case unavailable
+}
+
 /// Информация о релизе приложения на GitHub Releases.
 public struct AppReleaseInfo: Codable, Sendable, Equatable {
     public let tagName: String

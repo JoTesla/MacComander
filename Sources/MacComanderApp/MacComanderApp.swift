@@ -74,6 +74,13 @@ struct MacComanderApp: App {
             )
             .frame(minWidth: 900, minHeight: 560)
             .background(MainWindowMarker())
+            .onAppear {
+                settings.updater.onRequestOpenUpdatesSettings = {
+                    settings.pendingSettingsTabSelection = "updates"
+                    openWindow(id: SettingsWindowPersistence.windowID)
+                }
+                settings.updater.startSchedulerIfNeeded()
+            }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultWindowPlacement { _, context in

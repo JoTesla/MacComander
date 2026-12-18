@@ -40,6 +40,8 @@ public final class AppSettingsStore: ObservableObject {
     @Published public var updateCheckInterval: UpdateCheckInterval { didSet { save(); updater.handleSettingsChanged() } }
     @Published public var updateInstallMode: UpdateInstallMode { didSet { save(); updater.handleSettingsChanged() } }
     @Published public var showUpdateNotifications: Bool { didSet { save(); updater.handleSettingsChanged() } }
+    @Published public var updateNotificationDelivery: UpdateNotificationDelivery { didSet { save(); updater.handleSettingsChanged() } }
+    @Published public var pendingSettingsTabSelection: String?
     @Published public internal(set) var previewTheme: AppColorTheme?
 
     public let updater: AppUpdateCoordinator
@@ -88,6 +90,7 @@ public final class AppSettingsStore: ObservableObject {
         self.updateCheckInterval = .hourly
         self.updateInstallMode = .manual
         self.showUpdateNotifications = true
+        self.updateNotificationDelivery = .inApp
         load()
         self.updater.attachSettings(self)
         isBootstrapping = false
@@ -149,6 +152,7 @@ public final class AppSettingsStore: ObservableObject {
         updateCheckInterval = payload.updateCheckInterval
         updateInstallMode = payload.updateInstallMode
         showUpdateNotifications = payload.showUpdateNotifications
+        updateNotificationDelivery = payload.updateNotificationDelivery
         activeThemeID = Self.migrateBuiltinThemeID(payload.activeThemeID)
     }
 
@@ -187,7 +191,8 @@ public final class AppSettingsStore: ObservableObject {
             goUpOnBackspace: goUpOnBackspace,
             updateCheckInterval: updateCheckInterval,
             updateInstallMode: updateInstallMode,
-            showUpdateNotifications: showUpdateNotifications
+            showUpdateNotifications: showUpdateNotifications,
+            updateNotificationDelivery: updateNotificationDelivery
         )
         if let data = try? JSONEncoder().encode(payload) {
             defaults.set(data, forKey: storageKey)

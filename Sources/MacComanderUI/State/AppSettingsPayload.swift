@@ -22,6 +22,7 @@ struct AppSettingsPayload: Codable {
     var updateCheckInterval: UpdateCheckInterval
     var updateInstallMode: UpdateInstallMode
     var showUpdateNotifications: Bool
+    var updateNotificationDelivery: UpdateNotificationDelivery
 
     init(
         showTabCloseButtons: Bool,
@@ -42,7 +43,8 @@ struct AppSettingsPayload: Codable {
         goUpOnBackspace: Bool = false,
         updateCheckInterval: UpdateCheckInterval = .hourly,
         updateInstallMode: UpdateInstallMode = .manual,
-        showUpdateNotifications: Bool = true
+        showUpdateNotifications: Bool = true,
+        updateNotificationDelivery: UpdateNotificationDelivery = .inApp
     ) {
         self.showTabCloseButtons = showTabCloseButtons
         self.showPathInTabTitle = showPathInTabTitle
@@ -63,6 +65,7 @@ struct AppSettingsPayload: Codable {
         self.updateCheckInterval = updateCheckInterval
         self.updateInstallMode = updateInstallMode
         self.showUpdateNotifications = showUpdateNotifications
+        self.updateNotificationDelivery = updateNotificationDelivery
     }
 
     init(from decoder: Decoder) throws {
@@ -88,5 +91,6 @@ struct AppSettingsPayload: Codable {
         updateCheckInterval = try c.decodeIfPresent(UpdateCheckInterval.self, forKey: .updateCheckInterval) ?? .hourly
         updateInstallMode = try c.decodeIfPresent(UpdateInstallMode.self, forKey: .updateInstallMode) ?? .manual
         showUpdateNotifications = try c.decodeIfPresent(Bool.self, forKey: .showUpdateNotifications) ?? true
+        updateNotificationDelivery = try c.decodeIfPresent(UpdateNotificationDelivery.self, forKey: .updateNotificationDelivery) ?? .inApp
     }
 }
