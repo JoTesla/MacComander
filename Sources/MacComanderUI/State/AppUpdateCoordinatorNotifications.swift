@@ -143,6 +143,7 @@ extension AppUpdateCoordinator {
         await notificationService.setDockBadge(nil)
         await refreshNotificationPermissionStatus()
         refreshFullDiskAccessStatus()
+        await checkInstallLocationAndMountedDMGOnLaunch()
         if isCheckOverdue() {
             await checkForUpdates(userInitiated: false)
         }

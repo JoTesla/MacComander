@@ -15,9 +15,13 @@ extension AppUpdateCoordinator {
         }
 
         isMoveToApplicationsPromptVisible = false
-        guard installCleanupService.isInstalledInApplications(),
-              let mounted = await installCleanupService.detectMountedInstallerDMG() else {
+        guard installCleanupService.isInstalledInApplications() else {
             pendingDMGCleanupImage = nil
+            return
+        }
+        guard let mounted = await installCleanupService.detectMountedInstallerDMG() else {
+            pendingDMGCleanupImage = nil
+            defaults.removeObject(forKey: Self.dismissedDMGPathKey)
             return
         }
 

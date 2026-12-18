@@ -66,10 +66,11 @@ public struct MacOSAppInstallCleanupService: AppInstallCleanupManaging {
         ]
     }
 
-    /// Извлекает смонтированные образы `MacComander*.dmg`, лежащие строго внутри разрешённых папок.
+    /// Извлекает смонтированные образы `MacComander*.dmg`.
+    /// Если `allowedDirectories` пуст, принимаются любые пользовательские папки (кроме системных каталогов).
     public static func parseMountedMacComanderImages(
         from plistData: Data,
-        allowedDirectories: [URL]
+        allowedDirectories: [URL] = []
     ) -> [MountedInstallerImage] {
         guard let root = try? PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any],
               let images = root["images"] as? [[String: Any]] else {
@@ -78,6 +79,7 @@ public struct MacOSAppInstallCleanupService: AppInstallCleanupManaging {
         let allowedPaths = allowedDirectories.map {
             $0.resolvingSymlinksInPath().standardizedFileURL.path
         }
+        let excludedPrefixes = ["/System/", "/Library/", "/Applications/"]
 
         var result: [MountedInstallerImage] = []
         for entry in images {
@@ -86,7 +88,9 @@ public struct MacOSAppInstallCleanupService: AppInstallCleanupManaging {
             guard imageURL.pathExtension.lowercased() == "dmg" else { continue }
 
             let imagePath = imageURL.path
-            let isInAllowedDir = allowedPaths.contains { dir in
+            guard !excludedPrefixes.contains(where: { imagePath.hasPrefix($0) }) else { continue }
+
+            let isInAllowedDir = allowedPaths.isEmpty || allowedPaths.contains { dir in
                 imagePath.hasPrefix(dir + "/")
             }
             guard isInAllowedDir,
@@ -106,11 +110,10 @@ public struct MacOSAppInstallCleanupService: AppInstallCleanupManaging {
 
     public func detectMountedInstallerDMG() async -> MountedInstallerImage? {
         guard MacOSUpdateNotificationService.isRunningInsideAppBundle else { return nil }
-        let allowed = Self.defaultAllowedDMGDirectories()
         return try? await BlockingIOExecutor.run(label: "com.maccomander.install.hdiutil-info", qos: .utility) { _ in
             let output = try Self.runCommand("/usr/bin/hdiutil", arguments: ["info", "-plist"])
             guard output.exitCode == 0 else { return nil }
-            return Self.parseMountedMacComanderImages(from: output.stdout, allowedDirectories: allowed).first
+            return Self.parseMountedMacComanderImages(from: output.stdout).first
         }
     }
 

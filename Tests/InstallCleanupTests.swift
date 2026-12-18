@@ -66,13 +66,16 @@ struct InstallCleanupTests {
         return (defaults, suite)
     }
 
-    @Test("parseMountedMacComanderImages находит только MacComander*.dmg из Downloads/Desktop и игнорирует dist/ и сторонние")
+    @Test("parseMountedMacComanderImages принимает MacComander*.dmg из любых пользовательских папок и отсекает сторонние и системные")
     func parsesHdiutilPlistSafely() throws {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let downloads = home.appendingPathComponent("Downloads")
         let desktop = home.appendingPathComponent("Desktop")
+        let customInstallers = home.appendingPathComponent("Documents/Installers")
         let downloadsDMG = downloads.appendingPathComponent("MacComander.dmg").resolvingSymlinksInPath().path
         let desktopDMG = desktop.appendingPathComponent("MacComander-1.3.3.dmg").resolvingSymlinksInPath().path
+        let customDMG = customInstallers.appendingPathComponent("MacComander-Custom.dmg").resolvingSymlinksInPath().path
+        let distDMG = "/Users/jake/Projects/MacComander/dist/MacComander.dmg"
 
         let plist: [String: Any] = [
             "images": [
@@ -85,8 +88,20 @@ struct InstallCleanupTests {
                     "system-entities": [["mount-point": "/Volumes/MacComander 1"]]
                 ],
                 [
-                    "image-path": "/Users/jake/Projects/MacComander/dist/MacComander.dmg",
+                    "image-path": customDMG,
+                    "system-entities": [["mount-point": "/Volumes/MacComander 2"]]
+                ],
+                [
+                    "image-path": distDMG,
                     "system-entities": [["mount-point": "/Volumes/MacComander Build"]]
+                ],
+                [
+                    "image-path": "/System/Library/CoreServices/MacComander.dmg",
+                    "system-entities": [["mount-point": "/Volumes/MacComander System"]]
+                ],
+                [
+                    "image-path": "/Applications/MacComander.dmg",
+                    "system-entities": [["mount-point": "/Volumes/MacComander Apps"]]
                 ],
                 [
                     "image-path": downloads.appendingPathComponent("OtherApp.dmg").path,
@@ -95,15 +110,23 @@ struct InstallCleanupTests {
             ]
         ]
         let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
-        let parsed = MacOSAppInstallCleanupService.parseMountedMacComanderImages(
+
+        let parsedAll = MacOSAppInstallCleanupService.parseMountedMacComanderImages(from: data)
+        #expect(parsedAll.count == 4)
+        #expect(parsedAll.map(\.imagePath.lastPathComponent) == [
+            "MacComander.dmg",
+            "MacComander-1.3.3.dmg",
+            "MacComander-Custom.dmg",
+            "MacComander.dmg"
+        ])
+
+        let parsedFiltered = MacOSAppInstallCleanupService.parseMountedMacComanderImages(
             from: data,
             allowedDirectories: [downloads, desktop]
         )
-
-        #expect(parsed.count == 2)
-        #expect(parsed[0].imagePath.lastPathComponent == "MacComander.dmg")
-        #expect(parsed[0].mountPoint.path == "/Volumes/MacComander")
-        #expect(parsed[1].imagePath.lastPathComponent == "MacComander-1.3.3.dmg")
+        #expect(parsedFiltered.count == 2)
+        #expect(parsedFiltered[0].mountPoint.path == "/Volumes/MacComander")
+        #expect(parsedFiltered[1].imagePath.lastPathComponent == "MacComander-1.3.3.dmg")
     }
 
     @Test("shouldOfferMoveToApplications и isApplicationsBundle корректно классифицируют пути")
@@ -212,5 +235,45 @@ struct InstallCleanupTests {
         #expect(coord.installCleanupErrorMessage?.contains("Образ занят процессом") == true)
         coord.dismissInstallCleanupError()
         #expect(coord.installCleanupErrorMessage == nil)
+    }
+
+    @Test("После скрытия баннер не появляется повторно пока DMG смонтирован, но сбрасывается после размонтирования")
+    @MainActor
+    func dismissedDMGPathResetsAfterUnmount() async {
+        let (defaults, suite) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let image = MountedInstallerImage(
+            imagePath: URL(fileURLWithPath: "/Users/jake/Projects/MacComander/dist/MacComander.dmg"),
+            mountPoint: URL(fileURLWithPath: "/Volumes/MacComander")
+        )
+        let cleanup = MockInstallCleanupService(runningFromDMG: false, installedInApps: true, mountedDMG: image)
+        let coord = AppUpdateCoordinator(
+            currentVersion: SemanticVersion(major: 1, minor: 3, patch: 3),
+            defaults: defaults,
+            notificationService: MacOSUpdateNotificationService(),
+            backgroundScheduler: StubScheduler(),
+            installCleanupService: cleanup
+        )
+
+        await coord.checkInstallLocationAndMountedDMGOnLaunch()
+        #expect(coord.pendingDMGCleanupImage == image)
+
+        coord.dismissDMGCleanupPrompt()
+        #expect(coord.pendingDMGCleanupImage == nil)
+
+        // Пока образ всё ещё смонтирован, повторная проверка при активации не открывает баннер.
+        await coord.checkInstallLocationAndMountedDMGOnLaunch()
+        #expect(coord.pendingDMGCleanupImage == nil)
+
+        // После извлечения/размонтирования сохранённый путь сбрасывается.
+        cleanup.state.withLock { $0.mountedDMG = nil }
+        await coord.checkInstallLocationAndMountedDMGOnLaunch()
+        #expect(coord.pendingDMGCleanupImage == nil)
+
+        // При новом монтировании того же файла баннер снова появляется.
+        cleanup.state.withLock { $0.mountedDMG = image }
+        await coord.checkInstallLocationAndMountedDMGOnLaunch()
+        #expect(coord.pendingDMGCleanupImage == image)
     }
 }
