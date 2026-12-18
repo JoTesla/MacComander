@@ -13,7 +13,7 @@ public final class CommanderCollectionView: NSCollectionView {
     var onClearShiftAnchor: (() -> Void)?
     var onRightClickSelectIndex: ((Int, Bool?) -> Bool?)?
     var contextMenuProvider: ((Int?) -> NSMenu?)?
-    var onSwitchPanel: (() -> Void)?
+    var onSwitchPanel: (() -> Void)?; var onCycleTab: ((Int) -> Void)?
     var onFocusChanged: (() -> Void)?
     var onOpenSelectedRow: (() -> Void)?
     var onToggleSelectCurrent: (() -> Void)?
@@ -266,7 +266,8 @@ public final class CommanderCollectionView: NSCollectionView {
         case 53: onClearQuickFilter?()
         case 99: onOpenLister?()
         case 48:
-            if event.modifierFlags.intersection([.command, .control, .option]).isEmpty { onSwitchPanel?() } else { super.keyDown(with: event) }
+            let coreMods = event.modifierFlags.intersection([.command, .control, .option])
+            if coreMods == .control { onCycleTab?(flags.contains(.shift) ? -1 : 1) } else if coreMods.isEmpty { onSwitchPanel?() } else { super.keyDown(with: event) }
         case 49:
             if flags.contains(.shift) { onOpenQuickLook?() } else { onToggleSelectCurrent?() }
         case 114: onToggleSelectAndMoveDown?()

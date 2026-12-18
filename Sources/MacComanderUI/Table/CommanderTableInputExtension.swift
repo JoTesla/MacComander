@@ -111,7 +111,10 @@ extension CommanderTableView {
         case 53: onClearQuickFilter?()
         case 99: onOpenLister?()
         case 48:
-            if event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
+            let coreMods = event.modifierFlags.intersection([.command, .control, .option])
+            if coreMods == .control {
+                onCycleTab?(flags.contains(.shift) ? -1 : 1)
+            } else if coreMods.isEmpty {
                 onSwitchPanel?()
             } else {
                 return false

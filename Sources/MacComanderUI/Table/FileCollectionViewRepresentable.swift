@@ -198,6 +198,9 @@ public struct FileCollectionViewRepresentable: NSViewRepresentable {
             return FileContextMenuBuilder.makeMenu(pane: parent.pane, targetRow: idx, callbacks: callbacks)
         }
         cv.onSwitchPanel = onSwitchPanel
+        cv.onCycleTab = { [weak coordinator] delta in
+            delta >= 0 ? coordinator?.parent.pane.selectNextTab() : coordinator?.parent.pane.selectPreviousTab()
+        }
         cv.onFocusChanged = onSyncFirstResponder
         cv.onOpenSelectedRow = { [weak coordinator] in coordinator?.openCurrentCursorItem() }
         cv.onToggleSelectCurrent = { [weak coordinator] in coordinator?.toggleSelect(moveDown: false) }

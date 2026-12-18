@@ -120,7 +120,10 @@ public struct WorkspaceRootView: View {
             onCompareDirectories: triggerCompareDirectories,
             leftDriveShortcut: settings.selectLeftDriveShortcut,
             rightDriveShortcut: settings.selectRightDriveShortcut,
-            onSelectDrive: { PanelDrivePickerPresenter.present(for: $0, workspace: workspace, tools: tools, anchors: driveAnchors) }
+            onSelectDrive: { PanelDrivePickerPresenter.present(for: $0, workspace: workspace, tools: tools, anchors: driveAnchors) },
+            onCycleTab: { delta in
+                delta >= 0 ? workspace.activePane.selectNextTab() : workspace.activePane.selectPreviousTab()
+            }
         ))
         .overlay(alignment: .bottom) {
             WorkspaceNotificationBanner(

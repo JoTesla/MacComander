@@ -101,6 +101,16 @@ extension FilePaneViewModel {
         onDirectoryChanged?(currentURL)
     }
 
+    public func selectNextTab() {
+        guard tabs.count > 1 else { return }
+        selectTab(at: (activeTabIndex + 1) % tabs.count)
+    }
+
+    public func selectPreviousTab() {
+        guard tabs.count > 1 else { return }
+        selectTab(at: (activeTabIndex - 1 + tabs.count) % tabs.count)
+    }
+
     public var activeViewMode: PaneViewMode {
         activeTab.viewMode
     }

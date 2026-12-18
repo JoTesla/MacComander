@@ -9,6 +9,8 @@ public enum WorkspaceFunctionKeyAction: Equatable, Sendable {
     case compareDirectories
     case selectLeftDrive
     case selectRightDrive
+    case selectNextTab
+    case selectPreviousTab
 }
 
 /// Локальный монитор клавиш (`F4`, `F9`, `Shift+F2`, выбор дисков `Ctrl+F1/F2`) уровня главного окна.
@@ -19,6 +21,7 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
     public let leftDriveShortcut: KeyShortcutSpec
     public let rightDriveShortcut: KeyShortcutSpec
     public let onSelectDrive: (PanelSide) -> Void
+    public let onCycleTab: (Int) -> Void
 
     public init(
         onEditFile: @escaping () -> Void,
@@ -26,7 +29,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         onCompareDirectories: @escaping () -> Void,
         leftDriveShortcut: KeyShortcutSpec = ShortcutAction.selectLeftDrive.defaultShortcut,
         rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut,
-        onSelectDrive: @escaping (PanelSide) -> Void = { _ in }
+        onSelectDrive: @escaping (PanelSide) -> Void = { _ in },
+        onCycleTab: @escaping (Int) -> Void = { _ in }
     ) {
         self.onEditFile = onEditFile
         self.onToggleTerminal = onToggleTerminal
@@ -34,6 +38,7 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         self.leftDriveShortcut = leftDriveShortcut
         self.rightDriveShortcut = rightDriveShortcut
         self.onSelectDrive = onSelectDrive
+        self.onCycleTab = onCycleTab
     }
 
     /// Классифицирует нажатие функциональной или хоткей-клавиши с учётом модификаторов и фокуса текста.
@@ -74,6 +79,10 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         if relevantModifiers == [.shift] && (keyCode == 120 || scalar == UInt32(NSF2FunctionKey)) {
             return .compareDirectories
         }
+        if keyCode == 48 {
+            if relevantModifiers == [.control] { return .selectNextTab }
+            if relevantModifiers == [.control, .shift] { return .selectPreviousTab }
+        }
         return nil
     }
 
@@ -94,6 +103,7 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         view.leftDriveShortcut = leftDriveShortcut
         view.rightDriveShortcut = rightDriveShortcut
         view.onSelectDrive = onSelectDrive
+        view.onCycleTab = onCycleTab
     }
 
     @MainActor
@@ -104,6 +114,7 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         var leftDriveShortcut: KeyShortcutSpec = ShortcutAction.selectLeftDrive.defaultShortcut
         var rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut
         var onSelectDrive: ((PanelSide) -> Void)?
+        var onCycleTab: ((Int) -> Void)?
         private nonisolated(unsafe) var eventMonitor: Any?
 
         public override func viewDidMoveToWindow() {
@@ -140,6 +151,10 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
                     self.onSelectDrive?(.left)
                 case .selectRightDrive:
                     self.onSelectDrive?(.right)
+                case .selectNextTab:
+                    self.onCycleTab?(1)
+                case .selectPreviousTab:
+                    self.onCycleTab?(-1)
                 }
                 return nil
             }

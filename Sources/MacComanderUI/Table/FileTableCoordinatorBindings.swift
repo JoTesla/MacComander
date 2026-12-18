@@ -4,6 +4,9 @@ import AppKit
 extension FileTableViewRepresentable.Coordinator {
     func bindTableActions(to tableView: CommanderTableView) {
         tableView.onSwitchPanel = { [weak self] in self?.parent.onSwitchPanel() }
+        tableView.onCycleTab = { [weak self] delta in
+            delta >= 0 ? self?.parent.pane.selectNextTab() : self?.parent.pane.selectPreviousTab()
+        }
         tableView.onFocusChanged = { [weak self] in self?.parent.onActivatePanel() }
         tableView.onToggleHidden = { [weak self] in self?.parent.onToggleHidden() }
         tableView.onSelectAll = { [weak self] in self?.parent.pane.selectAll() }

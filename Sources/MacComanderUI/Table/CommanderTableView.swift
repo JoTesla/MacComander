@@ -93,6 +93,7 @@ final class CommanderTableView: NSTableView {
     var rightClickMode: RightClickMode = .contextMenu
     var navigationShortcuts: NavigationShortcuts = .defaults
     var onSwitchPanel: (() -> Void)?
+    var onCycleTab: ((Int) -> Void)?
     var onToggleSelectCurrent: (() -> Void)?
     var onToggleSelectAndMoveDown: (() -> Void)?
     var onShiftSelectToRow: ((Int) -> Void)?

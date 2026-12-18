@@ -25,6 +25,11 @@ struct MacComanderCommands: Commands {
                 pane.closeTab(at: pane.activeTabIndex)
             }
             .keyboardShortcut(settings.closeTabShortcut.swiftUIKeyEquivalent, modifiers: settings.closeTabShortcut.swiftUIModifiers)
+            Divider()
+            Button("Следующая вкладка") { workspace.activePane.selectNextTab() }
+                .keyboardShortcut(.tab, modifiers: .control)
+            Button("Предыдущая вкладка") { workspace.activePane.selectPreviousTab() }
+                .keyboardShortcut(.tab, modifiers: [.control, .shift])
         }
 
         CommandMenu("Масштаб") {
