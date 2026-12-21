@@ -81,62 +81,77 @@ public struct SettingsWindowView: View {
     }
 
     private func settingsTabBar(theme: AppColorTheme) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: 4) {
-                ForEach(SettingsTab.allCases) { tab in
-                let isSelected = recorder.selectedTab == tab
-                let isHovered = recorder.hoveredTab == tab
-                let tabShape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-                Button {
-                    recorder.selectedTab = tab
-                } label: {
-                    VStack(spacing: 3) {
-                        ZStack(alignment: .topTrailing) {
-                            Image(systemName: tab.symbolName)
-                                .font(.system(size: 16, weight: .medium))
-                            if tab == .updates && updater.hasAvailableUpdate {
-                                Circle()
-                                    .fill(Color.red)
-                                    .frame(width: 8, height: 8)
-                                    .offset(x: 5, y: -2)
-                            } else if tab == .permissions && (updater.isFullDiskAccessResetBannerVisible || updater.isNotificationResetBannerVisible) {
-                                Circle()
-                                    .fill(Color.orange)
-                                    .frame(width: 8, height: 8)
-                                    .offset(x: 5, y: -2)
-                            }
-                        }
-                        Text(tab.localizedTitle)
-                            .font(.caption.weight(isSelected ? .semibold : .regular))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .foregroundStyle(isSelected ? theme.resolvedAccentColor : (isHovered ? theme.resolvedPrimaryText : theme.resolvedSecondaryText))
-                    .background(
-                        tabShape.fill(tabBackgroundColor(isSelected: isSelected, isHovered: isHovered, theme: theme))
-                    )
-                    .overlay(
-                        tabShape.strokeBorder(
-                            isSelected ? theme.resolvedAccentColor.opacity(0.45) : Color.clear,
-                            lineWidth: 1
-                        )
-                    )
-                    .contentShape(tabShape)
-                }
-                .buttonStyle(.plain)
-                .contentShape(tabShape)
-                .onHover { hovered in
-                    recorder.hoveredTab = hovered ? tab : (recorder.hoveredTab == tab ? nil : recorder.hoveredTab)
-                }
-                }
+                Spacer(minLength: 0)
+                tabButtons(theme: theme)
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    tabButtons(theme: theme)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
         }
         .frame(maxWidth: .infinity)
         .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.elevatedBackground.swiftUIColor.opacity(0.8))
+    }
+
+    @ViewBuilder
+    private func tabButtons(theme: AppColorTheme) -> some View {
+        ForEach(SettingsTab.allCases) { tab in
+            let isSelected = recorder.selectedTab == tab
+            let isHovered = recorder.hoveredTab == tab
+            let tabShape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+            Button {
+                recorder.selectedTab = tab
+            } label: {
+                VStack(spacing: 3) {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: tab.symbolName)
+                            .font(.system(size: 16, weight: .medium))
+                        if tab == .updates && updater.hasAvailableUpdate {
+                            Circle()
+                                .fill(Color.red)
+                                .frame(width: 8, height: 8)
+                                .offset(x: 5, y: -2)
+                        } else if tab == .permissions && (updater.isFullDiskAccessResetBannerVisible || updater.isNotificationResetBannerVisible) {
+                            Circle()
+                                .fill(Color.orange)
+                                .frame(width: 8, height: 8)
+                                .offset(x: 5, y: -2)
+                        }
+                    }
+                    Text(tab.localizedTitle)
+                        .font(.caption.weight(isSelected ? .semibold : .regular))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .foregroundStyle(isSelected ? theme.resolvedAccentColor : (isHovered ? theme.resolvedPrimaryText : theme.resolvedSecondaryText))
+                .background(
+                    tabShape.fill(tabBackgroundColor(isSelected: isSelected, isHovered: isHovered, theme: theme))
+                )
+                .overlay(
+                    tabShape.strokeBorder(
+                        isSelected ? theme.resolvedAccentColor.opacity(0.45) : Color.clear,
+                        lineWidth: 1
+                    )
+                )
+                .contentShape(tabShape)
+            }
+            .buttonStyle(.plain)
+            .contentShape(tabShape)
+            .onHover { hovered in
+                recorder.hoveredTab = hovered ? tab : (recorder.hoveredTab == tab ? nil : recorder.hoveredTab)
+            }
+        }
     }
 
     private func tabBackgroundColor(isSelected: Bool, isHovered: Bool, theme: AppColorTheme) -> Color {

@@ -38,8 +38,9 @@ struct ToolbarSettingsSectionView: View {
             listContent(theme: theme)
             footerBar(theme: theme)
         }
+        .frame(maxWidth: 620, maxHeight: .infinity)
         .foregroundStyle(theme.resolvedPrimaryText)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private func filterHeader(theme: AppColorTheme) -> some View {
@@ -80,6 +81,13 @@ struct ToolbarSettingsSectionView: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
                 )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(
+                            theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.08) : theme.borderColor.swiftUIColor.opacity(0.6),
+                            lineWidth: 1
+                        )
+                )
             } else {
                 List {
                     ForEach(items) { item in
@@ -95,6 +103,13 @@ struct ToolbarSettingsSectionView: View {
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(
+                            theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.08) : theme.borderColor.swiftUIColor.opacity(0.6),
+                            lineWidth: 1
+                        )
                 )
             }
         }
