@@ -73,6 +73,14 @@ public final class AppSettingsStore: ObservableObject {
             save()
         }
     }
+    @Published public var appLanguageCode: String {
+        didSet {
+            LocalizationManager.shared.setLanguage(appLanguageCode)
+            localizationRevision &+= 1
+            save()
+        }
+    }
+    @Published public private(set) var localizationRevision: UInt64 = 0
     @Published public var rightClickMode: RightClickMode { didSet { save() } }
     @Published public var goUpOnBackspace: Bool { didSet { save() } }
     @Published public var updateCheckInterval: UpdateCheckInterval { didSet { save(); updater.handleSettingsChanged() } }
@@ -135,6 +143,7 @@ public final class AppSettingsStore: ObservableObject {
         self.followSystemAppearance = false
         self.lightAppearanceThemeID = AppColorTheme.macComanderAdaptive.id
         self.darkAppearanceThemeID = AppColorTheme.macComanderDarkGraphite.id
+        self.appLanguageCode = "ru"
         self.rightClickMode = .contextMenu
         self.goUpOnBackspace = false
         self.updateCheckInterval = .hourly
@@ -221,7 +230,15 @@ public final class AppSettingsStore: ObservableObject {
             darkAppearanceThemeID = Self.migrateBuiltinThemeID(darkID)
         }
         activeThemeID = Self.migrateBuiltinThemeID(payload.activeThemeID)
+        appLanguageCode = payload.appLanguageCode
+        LocalizationManager.shared.setLanguage(appLanguageCode)
         normalizeThemeSelections()
+    }
+
+    /// Перечитывает пользовательские `.lang` файлы с диска и уведомляет интерфейс.
+    public func reloadLocalizationPacks() {
+        LocalizationManager.shared.reloadLanguages()
+        localizationRevision &+= 1
     }
 
     private static func migrateBuiltinThemeID(_ id: String) -> String {
@@ -265,7 +282,8 @@ public final class AppSettingsStore: ObservableObject {
             themeRotationMode: themeRotationMode,
             followSystemAppearance: followSystemAppearance,
             lightAppearanceThemeID: lightAppearanceThemeID,
-            darkAppearanceThemeID: darkAppearanceThemeID
+            darkAppearanceThemeID: darkAppearanceThemeID,
+            appLanguageCode: appLanguageCode
         )
         if let data = try? JSONEncoder().encode(payload) {
             defaults.set(data, forKey: storageKey)

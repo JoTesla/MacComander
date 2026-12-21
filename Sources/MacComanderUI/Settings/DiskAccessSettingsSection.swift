@@ -37,11 +37,11 @@ struct DiskAccessSettingsSection: View {
             set: { state.handleToggleChanged($0) }
         )
 
-        Section("Доступ к диску (macOS)") {
-            Toggle("Полный доступ к диску", isOn: toggleBinding)
+        Section(L10n.t("settings.permissions.disk_section", "Доступ к диску (macOS)")) {
+            Toggle(L10n.t("settings.permissions.disk_toggle", "Полный доступ к диску"), isOn: toggleBinding)
                 .toggleStyle(.switch)
 
-            Text("При включении открываются Системные настройки macOS для выдачи доступа MacComander.app. Если доступ отсутствует или был сброшен после обновления, тумблер автоматически перейдёт в выключенное состояние.")
+            Text(L10n.t("settings.permissions.disk_hint", "Включение открывает раздел «Полный доступ к диску» в Системных настройках."))
                 .font(.caption)
                 .foregroundStyle(theme.resolvedSecondaryText)
         }

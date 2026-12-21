@@ -13,6 +13,17 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case about = "О программе"
 
     var id: String { rawValue }
+    var localizedTitle: String {
+        switch self {
+        case .interface: return L10n.t("settings.tab.interface", "Интерфейс")
+        case .toolbar: return L10n.t("settings.tab.toolbar", "Кнопки тулбара")
+        case .shortcuts: return L10n.t("settings.tab.shortcuts", "Горячие клавиши")
+        case .themes: return L10n.t("settings.tab.themes", "Цветовые схемы")
+        case .updates: return L10n.t("settings.tab.updates", "Обновления")
+        case .permissions: return L10n.t("settings.tab.permissions", "Доступы")
+        case .about: return L10n.t("settings.tab.about", "О программе")
+        }
+    }
     var symbolName: String {
         switch self {
         case .interface: return "slider.horizontal.3"
@@ -152,8 +163,8 @@ struct AboutSettingsSectionView: View {
                             .font(.system(.body, design: .monospaced))
                             .foregroundStyle(theme.resolvedAccentColor)
                             .textSelection(.enabled)
-                        Button("Скопировать") {
-                            feedback.copyToPasteboard(AboutAppInfo.contactEmail, feedback: "Email скопирован")
+                        Button(L10n.t("about.copy_email", "Скопировать email")) {
+                            feedback.copyToPasteboard(AboutAppInfo.contactEmail, feedback: L10n.t("about.email_copied", "Email скопирован"))
                         }
                         .controlSize(.small)
                     }
@@ -169,7 +180,7 @@ struct AboutSettingsSectionView: View {
                             NSWorkspace.shared.open(url)
                         }
                     } label: {
-                        Label("Написать письмо", systemImage: "envelope")
+                        Label(L10n.t("about.write_email", "Написать на email"), systemImage: "envelope")
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(theme.resolvedAccentColor)
@@ -177,13 +188,13 @@ struct AboutSettingsSectionView: View {
                     Button {
                         NSWorkspace.shared.open(AboutAppInfo.githubIssuesURL)
                     } label: {
-                        Label("Сообщить об ошибке (GitHub)", systemImage: "exclamationmark.bubble")
+                        Label(L10n.t("about.report_issue", "Сообщить об ошибке на GitHub"), systemImage: "exclamationmark.bubble")
                     }
 
                     Button {
                         NSWorkspace.shared.open(AboutAppInfo.githubRepoURL)
                     } label: {
-                        Label("GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+                        Label(L10n.t("about.open_github", "Открыть GitHub"), systemImage: "chevron.left.forwardslash.chevron.right")
                     }
                 }
 
@@ -201,8 +212,8 @@ struct AboutSettingsSectionView: View {
                         .foregroundStyle(theme.resolvedSecondaryText)
                         .textSelection(.enabled)
                     Spacer()
-                    Button("Скопировать") {
-                        feedback.copyToPasteboard(summary, feedback: "Данные системы скопированы")
+                    Button(L10n.t("about.copy_diag", "Скопировать диагностику")) {
+                        feedback.copyToPasteboard(summary, feedback: L10n.t("about.diag_copied", "Скопировано"))
                     }
                     .controlSize(.small)
                 }

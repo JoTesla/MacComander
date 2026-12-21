@@ -7,115 +7,116 @@ import SwiftUI
 struct MacComanderCommands: Commands {
     let workspace: WorkspaceViewModel
     let tools: ToolsCoordinator
-    let settings: AppSettingsStore
+    @ObservedObject var settings: AppSettingsStore
     let interfaceScale: Binding<InterfaceScale>
     let openWindow: OpenWindowAction
 
     var body: some Commands {
-        CommandMenu("Вкладки") {
-            Button("Новая вкладка") { workspace.activePane.addTab(viewMode: settings.defaultPaneViewMode) }
+        let _ = settings.localizationRevision
+        CommandMenu(L10n.t("menu.tabs", "Вкладки")) {
+            Button(L10n.t("menu.tabs.new", "Новая вкладка")) { workspace.activePane.addTab(viewMode: settings.defaultPaneViewMode) }
                 .keyboardShortcut(settings.newTabShortcut.swiftUIKeyEquivalent, modifiers: settings.newTabShortcut.swiftUIModifiers)
-            Button("Дублировать вкладку") {
+            Button(L10n.t("menu.tabs.duplicate", "Дублировать вкладку")) {
                 let pane = workspace.activePane
                 pane.duplicateTab(at: pane.activeTabIndex)
             }
             .keyboardShortcut(settings.duplicateTabShortcut.swiftUIKeyEquivalent, modifiers: settings.duplicateTabShortcut.swiftUIModifiers)
-            Button("Закрыть вкладку") {
+            Button(L10n.t("menu.tabs.close", "Закрыть вкладку")) {
                 let pane = workspace.activePane
                 pane.closeTab(at: pane.activeTabIndex)
             }
             .keyboardShortcut(settings.closeTabShortcut.swiftUIKeyEquivalent, modifiers: settings.closeTabShortcut.swiftUIModifiers)
             Divider()
-            Button("Следующая вкладка") { workspace.activePane.selectNextTab() }
+            Button(L10n.t("menu.tabs.next", "Следующая вкладка")) { workspace.activePane.selectNextTab() }
                 .keyboardShortcut(.tab, modifiers: .control)
-            Button("Предыдущая вкладка") { workspace.activePane.selectPreviousTab() }
+            Button(L10n.t("menu.tabs.previous", "Предыдущая вкладка")) { workspace.activePane.selectPreviousTab() }
                 .keyboardShortcut(.tab, modifiers: [.control, .shift])
         }
 
-        CommandMenu("Масштаб") {
-            Button("Увеличить масштаб") { interfaceScale.wrappedValue = interfaceScale.wrappedValue.zoomIn() }
+        CommandMenu(L10n.t("menu.scale", "Масштаб")) {
+            Button(L10n.t("menu.scale.zoom_in", "Увеличить")) { interfaceScale.wrappedValue = interfaceScale.wrappedValue.zoomIn() }
                 .keyboardShortcut("+", modifiers: [.command])
-            Button("Уменьшить масштаб") { interfaceScale.wrappedValue = interfaceScale.wrappedValue.zoomOut() }
+            Button(L10n.t("menu.scale.zoom_out", "Уменьшить")) { interfaceScale.wrappedValue = interfaceScale.wrappedValue.zoomOut() }
                 .keyboardShortcut("-", modifiers: [.command])
-            Button("Стандартный масштаб") { interfaceScale.wrappedValue = InterfaceScale.reset() }
+            Button(L10n.t("menu.scale.reset", "Стандартный")) { interfaceScale.wrappedValue = InterfaceScale.reset() }
                 .keyboardShortcut("0", modifiers: [.command])
         }
 
-        CommandMenu("Панели") {
-            Button("Активировать левую панель") { workspace.activatePanel(.left) }
+        CommandMenu(L10n.t("menu.panels", "Панели")) {
+            Button(L10n.t("menu.panels.activate_left", "Активировать левую панель")) { workspace.activatePanel(.left) }
                 .keyboardShortcut("1", modifiers: [.command])
-            Button("Активировать правую панель") { workspace.activatePanel(.right) }
+            Button(L10n.t("menu.panels.activate_right", "Активировать правую панель")) { workspace.activatePanel(.right) }
                 .keyboardShortcut("2", modifiers: [.command])
-            Button("Уравнять панели") { workspace.equalizePanels() }
+            Button(L10n.t("menu.panels.equalize", "Уравнять панели")) { workspace.equalizePanels() }
                 .keyboardShortcut("e", modifiers: [.command])
-            Button("Открыть в правой панели") { workspace.openCursorInOppositePanel(targetSide: .right) }
+            Button(L10n.t("menu.panels.open_in_right", "Открыть курсор в правой панели")) { workspace.openCursorInOppositePanel(targetSide: .right) }
                 .keyboardShortcut(.rightArrow, modifiers: [.command])
-            Button("Открыть в левой панели") { workspace.openCursorInOppositePanel(targetSide: .left) }
+            Button(L10n.t("menu.panels.open_in_left", "Открыть курсор в левой панели")) { workspace.openCursorInOppositePanel(targetSide: .left) }
                 .keyboardShortcut(.leftArrow, modifiers: [.command])
             Divider()
-            Button("Показать/скрыть скрытые файлы") { workspace.toggleHiddenFiles() }
+            Button(L10n.t("menu.panels.toggle_hidden", "Показать/скрыть скрытые файлы")) { workspace.toggleHiddenFiles() }
                 .keyboardShortcut(".", modifiers: [.command])
-            Button("Встроенный терминал") { workspace.toggleTerminal() }
+            Button(L10n.t("menu.panels.terminal", "Встроенный терминал")) { workspace.toggleTerminal() }
                 .keyboardShortcut("o", modifiers: [.control])
             Divider()
-            Menu("Вид вкладки") {
+            Menu(L10n.t("menu.panels.view_mode", "Вид вкладки")) {
                 ForEach(PaneViewMode.allCases, id: \.self) { mode in
                     Button(mode.title) { workspace.activePane.setActiveTabViewMode(mode) }
                 }
             }
             Divider()
-            Button("Подключиться к серверу (SMB / FTP / SFTP)...") { tools.openRemoteConnections() }
+            Button(L10n.t("menu.panels.connect_server", "Подключиться к серверу…")) { tools.openRemoteConnections() }
                 .keyboardShortcut("k", modifiers: [.command])
             Divider()
-            Button("Расширенный поиск") { workspace.openSearch() }
+            Button(L10n.t("menu.panels.search", "Расширенный поиск…")) { workspace.openSearch() }
                 .keyboardShortcut("f", modifiers: [.command])
-            Button("Быстрый фильтр") { workspace.activePane.openQuickFilter() }
+            Button(L10n.t("menu.panels.quick_filter", "Быстрый фильтр")) { workspace.activePane.openQuickFilter() }
                 .keyboardShortcut("s", modifiers: [.command])
             Divider()
             toolCommands
         }
 
         CommandGroup(replacing: .appInfo) {
-            Button("О программе MacComander") {
+            Button(L10n.t("menu.app.about", "О программе MacComander")) {
                 settings.pendingSettingsTabSelection = "about"
                 openWindow(id: SettingsWindowPersistence.windowID)
             }
         }
 
         CommandGroup(replacing: .appSettings) {
-            Button("Настройки…") {
+            Button(L10n.t("menu.app.settings", "Настройки…")) {
                 openWindow(id: SettingsWindowPersistence.windowID)
             }
             .keyboardShortcut(",", modifiers: .command)
         }
 
         CommandGroup(replacing: .appTermination) {
-            Button("Выход из MacComander") { NSApp.terminate(nil) }
+            Button(L10n.t("menu.app.quit", "Выход из MacComander")) { NSApp.terminate(nil) }
                 .keyboardShortcut("q", modifiers: [.command, .option])
         }
     }
 
     @ViewBuilder
     private var toolCommands: some View {
-        Button("Просмотр (Lister)") {
+        Button(L10n.t("menu.panels.lister", "Просмотр (Lister)")) {
             let pane = workspace.activePane
             let item = pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }
             tools.openLister(for: item)
         }
-        Button("Правка во внешнем редакторе (F4)") {
+        Button(L10n.t("menu.panels.edit", "Правка (F4)")) {
             let pane = workspace.activePane
             let item = pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }
             if !tools.openInExternalEditor(item: item) {
-                workspace.postNotification("Выберите локальный файл для правки (F4)")
+                workspace.postNotification(L10n.t("menu.notice.select_local_file_edit", "Выберите локальный файл для правки (F4)"))
             }
         }
-        Button("Быстрый просмотр (Quick View)") {
+        Button(L10n.t("menu.panels.quick_view", "Quick View")) {
             let pane = workspace.activePane
             let item = pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }
             tools.toggleQuickView(activeSide: workspace.activePanel, targetItem: item)
         }
         .keyboardShortcut("q", modifiers: [.command])
-        Button("QuickLook") {
+        Button(L10n.t("menu.panels.quick_look", "QuickLook")) {
             let pane = workspace.activePane
             let items = pane.visibleItems.filter { pane.selectedIDs.contains($0.id) && !$0.isParentEntry }
             let chosen = items.isEmpty
@@ -125,7 +126,7 @@ struct MacComanderCommands: Commands {
             tools.openQuickLook(urls: urls)
         }
         .keyboardShortcut("y", modifiers: [.command])
-        Button("Групповое переименование") {
+        Button(L10n.t("menu.panels.multi_rename", "Групповое переименование…")) {
             let pane = workspace.activePane
             let selected = pane.visibleItems.filter { pane.selectedIDs.contains($0.id) && !$0.isParentEntry }
             let chosen = selected.isEmpty
@@ -134,21 +135,21 @@ struct MacComanderCommands: Commands {
             tools.openMultiRename(items: chosen)
         }
         .keyboardShortcut("m", modifiers: [.command])
-        Button("Сравнить каталоги (Shift+F2)") {
+        Button(L10n.t("menu.panels.compare_dirs", "Сравнить каталоги")) {
             let summary = tools.compareDirectories(leftPane: workspace.leftPane, rightPane: workspace.rightPane)
             workspace.postNotification(summary.statusMessage)
         }
-        Button("Сравнить файлы по содержимому") {
+        Button(L10n.t("menu.panels.compare_files", "Сравнить файлы по содержимому…")) {
             if let message = tools.openCompareFilesOnly(
                 activePane: workspace.activePane, leftPane: workspace.leftPane, rightPane: workspace.rightPane
             ) {
                 workspace.postNotification(message)
             }
         }
-        Button("Синхронизация каталогов") {
+        Button(L10n.t("menu.panels.sync_dirs", "Синхронизация каталогов…")) {
             tools.openSyncDirs(leftURL: workspace.leftPane.currentURL, rightURL: workspace.rightPane.currentURL)
         }
-        Button("Контрольные суммы") {
+        Button(L10n.t("menu.panels.checksums", "Контрольные суммы…")) {
             let pane = workspace.activePane
             let selected = pane.visibleItems.filter { pane.selectedIDs.contains($0.id) && !$0.isParentEntry }
             let chosen = selected.isEmpty

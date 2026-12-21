@@ -13,16 +13,11 @@ public enum ToolbarItemCategory: String, CaseIterable, Identifiable, Codable, Se
     /// Локализованное название категории.
     public var title: String {
         switch self {
-        case .view:
-            return "Вид"
-        case .navigation:
-            return "Навигация"
-        case .tools:
-            return "Инструменты"
-        case .network:
-            return "Сеть"
-        case .system:
-            return "Система"
+        case .view: return L10n.t("toolbar.category.view", "Вид")
+        case .navigation: return L10n.t("toolbar.category.navigation", "Навигация")
+        case .tools: return L10n.t("toolbar.category.tools", "Инструменты")
+        case .network: return L10n.t("toolbar.category.network", "Сеть")
+        case .system: return L10n.t("toolbar.category.system", "Система")
         }
     }
 }
@@ -48,32 +43,19 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
     /// Короткая подпись кнопки в тулбаре и заголовок в списке настроек.
     public var title: String {
         switch self {
-        case .showHidden:
-            return "Скрытые"
-        case .syncPanels:
-            return "Уравнять"
-        case .folderSizes:
-            return "Размеры"
-        case .autoFolderSizes:
-            return "Авторазмеры"
-        case .multiRename:
-            return "Имена"
-        case .compareFiles:
-            return "Сравнить"
-        case .syncDirs:
-            return "Синхр."
-        case .checksums:
-            return "Хэши"
-        case .diskAnalyzer:
-            return "Анализ"
-        case .network:
-            return "Сеть"
-        case .search:
-            return "Поиск"
-        case .terminal:
-            return "Терминал"
-        case .settings:
-            return "Настройки"
+        case .showHidden: return L10n.t("toolbar.item.show_hidden.title", "Скрытые")
+        case .syncPanels: return L10n.t("toolbar.item.sync_panels.title", "Уравнять")
+        case .folderSizes: return L10n.t("toolbar.item.folder_sizes.title", "Размеры")
+        case .autoFolderSizes: return L10n.t("toolbar.item.auto_folder_sizes.title", "Авторазмеры")
+        case .multiRename: return L10n.t("toolbar.item.multi_rename.title", "Имена")
+        case .compareFiles: return L10n.t("toolbar.item.compare_files.title", "Сравнить")
+        case .syncDirs: return L10n.t("toolbar.item.sync_dirs.title", "Синхр.")
+        case .checksums: return L10n.t("toolbar.item.checksums.title", "Хэши")
+        case .diskAnalyzer: return L10n.t("toolbar.item.disk_analyzer.title", "Анализ")
+        case .network: return L10n.t("toolbar.item.network.title", "Сеть")
+        case .search: return L10n.t("toolbar.item.search.title", "Поиск")
+        case .terminal: return L10n.t("toolbar.item.terminal.title", "Терминал")
+        case .settings: return L10n.t("toolbar.item.settings.title", "Настройки")
         }
     }
 
@@ -122,32 +104,19 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
     /// Короткая подсказка (tooltip) и описание действия в настройках.
     public var tooltip: String {
         switch self {
-        case .showHidden:
-            return "Скрытые файлы (Cmd+.)"
-        case .syncPanels:
-            return "Уравнять панели (Cmd+E)"
-        case .folderSizes:
-            return "Подсчитать размеры всех папок (Alt+Shift+Enter)"
-        case .autoFolderSizes:
-            return "Автоматически подсчитывать размеры папок при открытии"
-        case .multiRename:
-            return "Групповое переименование (Cmd+M)"
-        case .compareFiles:
-            return "Сравнить каталоги (Shift+F2) или 2 файла по содержимому"
-        case .syncDirs:
-            return "Синхронизация каталогов"
-        case .checksums:
-            return "Контрольные суммы (SHA256 / MD5 / CRC32)"
-        case .diskAnalyzer:
-            return "Анализатор дискового пространства (Sunburst)"
-        case .network:
-            return "Удалённые подключения (Cmd+K)"
-        case .search:
-            return "Расширенный поиск (Cmd+F / Alt+F7)"
-        case .terminal:
-            return "Терминал (Ctrl+O / F9)"
-        case .settings:
-            return "Настройки (⌘,)"
+        case .showHidden: return L10n.t("toolbar.item.show_hidden.tooltip", "Скрытые файлы (Cmd+.)")
+        case .syncPanels: return L10n.t("toolbar.item.sync_panels.tooltip", "Уравнять панели (Cmd+E)")
+        case .folderSizes: return L10n.t("toolbar.item.folder_sizes.tooltip", "Подсчитать размеры всех папок (Alt+Shift+Enter)")
+        case .autoFolderSizes: return L10n.t("toolbar.item.auto_folder_sizes.tooltip", "Автоматически подсчитывать размеры папок при открытии")
+        case .multiRename: return L10n.t("toolbar.item.multi_rename.tooltip", "Групповое переименование (Cmd+M)")
+        case .compareFiles: return L10n.t("toolbar.item.compare_files.tooltip", "Сравнить каталоги (Shift+F2) или 2 файла по содержимому")
+        case .syncDirs: return L10n.t("toolbar.item.sync_dirs.tooltip", "Синхронизация каталогов")
+        case .checksums: return L10n.t("toolbar.item.checksums.tooltip", "Контрольные суммы (SHA256 / MD5 / CRC32)")
+        case .diskAnalyzer: return L10n.t("toolbar.item.disk_analyzer.tooltip", "Анализатор дискового пространства (Sunburst)")
+        case .network: return L10n.t("toolbar.item.network.tooltip", "Удалённые подключения (Cmd+K)")
+        case .search: return L10n.t("toolbar.item.search.tooltip", "Расширенный поиск (Cmd+F / Alt+F7)")
+        case .terminal: return L10n.t("toolbar.item.terminal.tooltip", "Терминал (Ctrl+O / F9)")
+        case .settings: return L10n.t("toolbar.item.settings.tooltip", "Настройки (⌘,)")
         }
     }
 

@@ -8,35 +8,37 @@ struct ThemeAutomationSettingsView: View {
 
     var body: some View {
         let theme = settings.activeTheme
-        let systemModeLabel = systemAppearance.isSystemDark ? "тёмный" : "светлый"
+        let systemModeLabel = systemAppearance.isSystemDark
+            ? L10n.t("settings.themes.system_dark", "тёмный")
+            : L10n.t("settings.themes.system_light", "светлый")
 
         Form {
-            Section("Системная тема macOS") {
-                Toggle("Следовать системной теме macOS", isOn: $settings.followSystemAppearance)
+            Section(L10n.t("settings.themes.system_section", "Системная тема macOS")) {
+                Toggle(L10n.t("settings.themes.follow_system", "Следовать системной теме macOS"), isOn: $settings.followSystemAppearance)
                     .toggleStyle(.switch)
 
-                Picker("Тема для светлого режима", selection: $settings.lightAppearanceThemeID) {
+                Picker(L10n.t("settings.themes.light_theme", "Тема для светлого режима"), selection: $settings.lightAppearanceThemeID) {
                     ForEach(settings.allThemes) { item in
                         Text(item.name).tag(item.id)
                     }
                 }
 
-                Picker("Тема для тёмного режима", selection: $settings.darkAppearanceThemeID) {
+                Picker(L10n.t("settings.themes.dark_theme", "Тема для тёмного режима"), selection: $settings.darkAppearanceThemeID) {
                     ForEach(settings.allThemes) { item in
                         Text(item.name).tag(item.id)
                     }
                 }
 
-                Text("Сейчас в macOS активен \(systemModeLabel) режим. Для каждого режима можно выбрать любую установленную тему; при смене оформления системы MacComander переключится автоматически.")
+                Text(L10n.f("settings.themes.system_hint", "Сейчас в macOS активен %@ режим.", systemModeLabel))
                     .font(.caption)
                     .foregroundStyle(theme.resolvedSecondaryText)
             }
 
-            Section("Ротация тем при запуске") {
-                Toggle("Менять тему при каждом запуске", isOn: $settings.themeRotationOnLaunch)
+            Section(L10n.t("settings.themes.rotation_section", "Ротация тем при запуске")) {
+                Toggle(L10n.t("settings.themes.rotation_toggle", "Менять тему при каждом запуске"), isOn: $settings.themeRotationOnLaunch)
                     .toggleStyle(.switch)
 
-                Picker("Порядок выбора", selection: $settings.themeRotationMode) {
+                Picker(L10n.t("settings.themes.rotation_mode", "Порядок выбора"), selection: $settings.themeRotationMode) {
                     ForEach(ThemeRotationMode.allCases) { mode in
                         Text(mode.title).tag(mode)
                     }
@@ -45,11 +47,11 @@ struct ThemeAutomationSettingsView: View {
                 .disabled(!settings.themeRotationOnLaunch)
 
                 if settings.allThemes.count <= 1 {
-                    Text("Для ротации установите или оставьте минимум две темы в разделе «Темы и каталог».")
+                    Text(L10n.t("settings.themes.rotation_need_two", "Для ротации установите минимум две темы."))
                         .font(.caption)
                         .foregroundStyle(theme.resolvedSecondaryText)
                 } else {
-                    Text("При каждом запуске приложения включается следующая по списку или случайная тема из установленных. Включение ротации отключает следование системной теме.")
+                    Text(L10n.t("settings.themes.rotation_hint", "При каждом запуске включается следующая или случайная тема."))
                         .font(.caption)
                         .foregroundStyle(theme.resolvedSecondaryText)
                 }

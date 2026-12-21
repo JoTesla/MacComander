@@ -1,0 +1,281 @@
+# MacComander language file (UTF-8, key = value)
+# Чтобы создать или изменить перевод без перекомпиляции, скопируйте файл в:
+# ~/Library/Application Support/MacComander/Languages/<code>.lang
+
+_meta.code = ru
+_meta.name = Русский
+_meta.english_name = Russian
+
+# --- Ошибки локализации ---
+lang.error.empty_file = Языковой файл «%@» не содержит ключей перевода.
+lang.error.missing_pack = Языковой пакет «%@» не найден.
+
+# --- Масштаб и режимы вида ---
+scale.compact.name = Компактный
+scale.standard.name = Стандартный
+scale.large.name = Крупный
+scale.extra_large.name = Очень крупный
+scale.compact.short = Компакт
+scale.standard.short = Стандарт
+scale.large.short = Крупный
+scale.extra_large.short = Экстра
+scale.tooltip = Масштаб: %@ (Cmd + / Cmd - / Cmd 0)
+
+view_mode.table.title = Таблица
+view_mode.brief.title = Список
+view_mode.icons.title = Папки
+view_mode.table.tooltip = Табличный вид с колонками
+view_mode.brief.tooltip = Компактный список колонками
+view_mode.icons.tooltip = Крупные значки и папки
+
+# --- ПКМ и ротация тем ---
+right_click.context_menu = Контекстное меню
+right_click.select_files = Выделение файлов (удержание — меню)
+theme_rotation.sequential = По порядку
+theme_rotation.random = Случайная
+
+# --- Обновления ---
+update.interval.15m = Каждые 15 минут
+update.interval.hourly = Раз в час
+update.interval.daily = Раз в день
+update.interval.weekly = Раз в неделю
+update.install.manual = Вручную
+update.install.automatic = Автоматически
+update.delivery.in_app = Только в окне приложения
+update.delivery.system_push = Системный пуш macOS
+update.delivery.in_app.desc = Баннер появляется только внутри окна MacComander во время работы.
+update.delivery.system_push.desc = Проверка работает и при свёрнутом процессе (пока горит точка в Dock) и отправляет пуш macOS.
+
+# --- Категории и кнопки тулбара ---
+toolbar.category.view = Вид
+toolbar.category.navigation = Навигация
+toolbar.category.tools = Инструменты
+toolbar.category.network = Сеть
+toolbar.category.system = Система
+
+toolbar.item.show_hidden.title = Скрытые
+toolbar.item.show_hidden.tooltip = Скрытые файлы (Cmd+.)
+toolbar.item.sync_panels.title = Уравнять
+toolbar.item.sync_panels.tooltip = Уравнять панели (Cmd+E)
+toolbar.item.folder_sizes.title = Размеры
+toolbar.item.folder_sizes.tooltip = Подсчитать размеры всех папок (Alt+Shift+Enter)
+toolbar.item.auto_folder_sizes.title = Авторазмеры
+toolbar.item.auto_folder_sizes.tooltip = Автоматически подсчитывать размеры папок при открытии
+toolbar.item.multi_rename.title = Имена
+toolbar.item.multi_rename.tooltip = Групповое переименование (Cmd+M)
+toolbar.item.compare_files.title = Сравнить
+toolbar.item.compare_files.tooltip = Сравнить каталоги (Shift+F2) или 2 файла по содержимому
+toolbar.item.sync_dirs.title = Синхр.
+toolbar.item.sync_dirs.tooltip = Синхронизация каталогов
+toolbar.item.checksums.title = Хэши
+toolbar.item.checksums.tooltip = Контрольные суммы (SHA256 / MD5 / CRC32)
+toolbar.item.disk_analyzer.title = Анализ
+toolbar.item.disk_analyzer.tooltip = Анализатор дискового пространства (Sunburst)
+toolbar.item.network.title = Сеть
+toolbar.item.network.tooltip = Удалённые подключения (Cmd+K)
+toolbar.item.search.title = Поиск
+toolbar.item.search.tooltip = Расширенный поиск (Cmd+F / Alt+F7)
+toolbar.item.terminal.title = Терминал
+toolbar.item.terminal.tooltip = Терминал (Ctrl+O / F9)
+toolbar.item.settings.title = Настройки
+toolbar.item.settings.tooltip = Настройки (⌘,)
+toolbar.customize = Настроить тулбар…
+
+# --- Меню приложения ---
+menu.tabs = Вкладки
+menu.tabs.new = Новая вкладка
+menu.tabs.duplicate = Дублировать вкладку
+menu.tabs.close = Закрыть вкладку
+menu.tabs.next = Следующая вкладка
+menu.tabs.previous = Предыдущая вкладка
+menu.scale = Масштаб
+menu.scale.zoom_in = Увеличить
+menu.scale.zoom_out = Уменьшить
+menu.scale.reset = Стандартный
+menu.panels = Панели
+menu.panels.activate_left = Активировать левую панель
+menu.panels.activate_right = Активировать правую панель
+menu.panels.equalize = Уравнять панели
+menu.panels.open_in_right = Открыть курсор в правой панели
+menu.panels.open_in_left = Открыть курсор в левой панели
+menu.panels.toggle_hidden = Показать/скрыть скрытые файлы
+menu.panels.terminal = Встроенный терминал
+menu.panels.view_mode = Вид вкладки
+menu.panels.connect_server = Подключиться к серверу…
+menu.panels.search = Расширенный поиск…
+menu.panels.quick_filter = Быстрый фильтр
+menu.panels.lister = Просмотр (Lister)
+menu.panels.edit = Правка (F4)
+menu.panels.quick_view = Quick View
+menu.panels.quick_look = QuickLook
+menu.panels.multi_rename = Групповое переименование…
+menu.panels.compare_dirs = Сравнить каталоги
+menu.panels.compare_files = Сравнить файлы по содержимому…
+menu.panels.sync_dirs = Синхронизация каталогов…
+menu.panels.checksums = Контрольные суммы…
+menu.app.about = О программе MacComander
+menu.app.settings = Настройки…
+menu.app.quit = Выход из MacComander
+menu.notice.select_local_file_edit = Выберите локальный файл для правки (F4)
+
+# --- Колонки таблицы, статус-бар и нижняя панель ---
+table.col.name = Имя
+table.col.extension = Расш.
+table.col.size = Размер
+table.col.modified = Дата изменения
+table.col.permissions = Права
+status_bar.selected = Выбрано %d из %d файлов (%@)
+status_bar.free = Свободно: %@ из %@
+status_bar.ready = Готово к работе
+fkey.view = Просмотр
+fkey.edit = Правка
+fkey.copy = Копия
+fkey.move = Перенос
+fkey.mkdir = Папка
+fkey.delete = Удалить
+fkey.terminal = Терминал
+
+# --- Контекстное меню файла ---
+ctx.open = Открыть
+ctx.show_package = Показать содержимое пакета
+ctx.view = Просмотр (F3)
+ctx.edit = Правка (F4)
+ctx.quick_look = Быстрый просмотр (Quick Look)
+ctx.copy = Копировать (F5)
+ctx.move = Переместить (F6)
+ctx.rename = Переименовать (Shift+F6)
+ctx.delete_trash = Удалить в корзину (F8)
+ctx.delete_permanent = Удалить безвозвратно (F8)
+ctx.select = Выделить
+ctx.deselect = Снять выделение
+ctx.copy_path = Копировать путь
+ctx.reveal_finder = Показать в Finder
+ctx.new_folder = Новая папка (F7)
+ctx.select_all = Выделить всё (Cmd+A)
+
+# --- Вкладки настроек ---
+settings.window_title = Настройки приложения «MacComander»
+settings.tab.interface = Интерфейс
+settings.tab.toolbar = Кнопки тулбара
+settings.tab.shortcuts = Горячие клавиши
+settings.tab.themes = Цветовые схемы
+settings.tab.updates = Обновления
+settings.tab.permissions = Доступы
+settings.tab.about = О программе
+
+# --- Настройки: Язык интерфейса ---
+settings.lang.section = Язык интерфейса
+settings.lang.picker = Язык
+settings.lang.user_badge = пользовательский
+settings.lang.import = Импорт (.lang)…
+settings.lang.export = Экспорт шаблона…
+settings.lang.open_folder = Папка языков
+settings.lang.reload = Обновить
+settings.lang.hint = Переводы хранятся в текстовых файлах .lang (key = value). Вы можете отредактировать или добавить свой файл в ~/Library/Application Support/MacComander/Languages/ без перекомпиляции приложения.
+settings.lang.imported = Импортирован язык: %@
+settings.lang.exported = Шаблон сохранён: %@
+settings.lang.reloaded = Список языков обновлён (%d)
+
+# --- Настройки: Интерфейс ---
+settings.interface.toolbar_section = Верхний тулбар и подсказки
+settings.interface.show_toolbar_labels = Показывать подписи на кнопках и переключателях
+settings.interface.tooltip_delay = Задержка всплывающих подсказок: %d мс
+settings.interface.view_section = Режимы отображения
+settings.interface.default_view = Режим по умолчанию для новых вкладок
+settings.interface.icons_size = Размер иконок (Папки): %d pt
+settings.interface.brief_width = Ширина колонки (Список): %d pt
+settings.interface.tabs_section = Вкладки
+settings.interface.show_tab_close = Показывать кнопку закрытия на вкладках
+settings.interface.show_path_in_title = Показывать путь к папке в заголовке вкладки
+settings.interface.close_middle_click = Закрывать вкладку нажатием колёсика мыши
+settings.interface.restore_tabs = Восстанавливать открытые вкладки при запуске
+settings.interface.hidden_section = Скрытые файлы
+settings.interface.hide_ds_store = Не показывать служебные файлы .DS_Store при отображении скрытых
+settings.interface.keyboard_section = Навигация клавиатурой
+settings.interface.go_up_backspace = Переходить на уровень вверх по Backspace
+settings.interface.mouse_section = Мышь и выделение
+settings.interface.right_click = Действие правой кнопки мыши
+settings.interface.right_click_hint = В режиме «Выделение файлов» одиночный клик ПКМ выделяет или снимает выделение и позволяет провести мышью по списку; долгое удержание (~0,45 с) открывает контекстное меню.
+settings.interface.note_section = Примечание
+settings.interface.note_text = Изменения настроек применяются мгновенно и сохраняются автоматически.
+
+# --- Настройки: Кнопки тулбара ---
+settings.toolbar.search_placeholder = Поиск кнопки…
+settings.toolbar.category_all = Все
+settings.toolbar.reset = Сбросить по умолчанию
+settings.toolbar.empty = Кнопки по запросу не найдены
+settings.toolbar.active_count = Активно кнопок: %d из %d
+settings.toolbar.filter_hint = Очистите поиск и фильтр, чтобы менять порядок перетаскиванием.
+settings.toolbar.drag_hint = Перетаскивайте строки, чтобы изменить порядок кнопок.
+settings.toolbar.shortcut_note = Окно настроек всегда доступно по ⌘, и через меню приложения, даже если скрыть кнопку «Настройки».
+
+# --- Настройки: Горячие клавиши ---
+settings.shortcuts.reset = Сбросить по умолчанию
+settings.shortcuts.conflict = Конфликт: «%@» и «%@»
+
+# --- Настройки: Цветовые схемы ---
+settings.themes.tab.collection = Темы и каталог
+settings.themes.tab.automation = Настройки
+settings.themes.installed = Установленные темы
+settings.themes.import = Импорт...
+settings.themes.restore = Восстановить базовые темы
+settings.themes.restored = Базовые темы восстановлены
+settings.themes.deleted = Удалена тема «%@»
+settings.themes.delete_help = Удалить тему
+settings.themes.last_theme_help = Нельзя удалить последнюю оставшуюся тему
+settings.themes.apply = Применить
+settings.themes.system_section = Системная тема macOS
+settings.themes.follow_system = Следовать системной теме macOS
+settings.themes.light_theme = Тема для светлого режима
+settings.themes.dark_theme = Тема для тёмного режима
+settings.themes.system_dark = тёмный
+settings.themes.system_light = светлый
+settings.themes.system_hint = Сейчас в macOS активен %@ режим. Для каждого режима можно выбрать любую установленную тему; при смене оформления системы MacComander переключится автоматически.
+settings.themes.rotation_section = Ротация тем при запуске
+settings.themes.rotation_toggle = Менять тему при каждом запуске
+settings.themes.rotation_mode = Порядок выбора
+settings.themes.rotation_need_two = Для ротации установите или оставьте минимум две темы в разделе «Темы и каталог».
+settings.themes.rotation_hint = При каждом запуске приложения включается следующая по списку или случайная тема из установленных. Включение ротации отключает следование системной теме.
+
+# --- Настройки: Обновления и Доступы ---
+settings.permissions.notifications_section = Системные уведомления (macOS)
+settings.permissions.notifications_toggle = Системные уведомления
+settings.permissions.notifications_hint = При включении запрашивается разрешение macOS (или открываются Системные настройки) для пуш-уведомлений об обновлениях. Если разрешение не выдано, тумблер автоматически остаётся выключенным.
+settings.permissions.disk_section = Доступ к диску (macOS)
+settings.permissions.disk_toggle = Полный доступ к диску
+settings.permissions.disk_hint = Включение открывает раздел «Полный доступ к диску» в Системных настройках и выделяет MacComander.app. Если разрешение не выдано, тумблер автоматически остаётся выключенным.
+
+# --- Настройки: О программе ---
+about.open_github = Открыть GitHub
+about.report_issue = Сообщить об ошибке на GitHub
+about.write_email = Написать на email
+about.copy_email = Скопировать email
+about.email_copied = Email скопирован
+about.copy_diag = Скопировать диагностику
+about.diag_copied = Скопировано
+
+# --- Окно анализатора диска ---
+analyzer.window_title = Анализатор диска — MacComander
+analyzer.current_folder = Текущая папка: %@
+analyzer.up = Наверх
+analyzer.reveal = Показать в панели
+analyzer.refresh = Обновить
+analyzer.trash = Удалить в Корзину
+analyzer.loading = Анализ каталога…
+analyzer.file_label = Файл
+analyzer.items_count = %d эл.
+analyzer.click_up = Клик — выше
+analyzer.hide_error = Скрыть
+analyzer.confirm_trash = Удалить «%@» в Корзину?
+analyzer.cancel = Отмена
+analyzer.trash_error = Не удалось удалить «%@» в Корзину: %@
+
+# --- Общие кнопки и баннеры ---
+common.save = Сохранить
+common.reset = Сбросить
+common.cancel = Отмена
+common.close = Закрыть
+common.ok = ОК
+common.search = Поиск
+common.loading = Загрузка…
+common.settings = Настройки

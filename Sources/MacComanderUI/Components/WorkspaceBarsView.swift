@@ -84,7 +84,7 @@ public struct TopToolbarView: View {
         .padding(.vertical, showToolbarButtonLabels ? 6 : 7)
         .surfaceCard(isActive: false)
         .contextMenu {
-            Button("Настроить тулбар…", action: onCustomizeToolbar)
+            Button(L10n.t("toolbar.customize", "Настроить тулбар…"), action: onCustomizeToolbar)
         }
     }
 
@@ -135,7 +135,7 @@ public struct TopToolbarView: View {
                             title: $0.compactLabel,
                             shortSymbol: $0.shortSymbol,
                             systemImage: nil,
-                            tooltip: "Масштаб: \($0.displayName) (Cmd + / Cmd - / Cmd 0)"
+                            tooltip: L10n.f("scale.tooltip", "Масштаб: %@ (Cmd + / Cmd - / Cmd 0)", $0.displayName)
                         )
                     },
                     selectedValue: interfaceScale,
@@ -171,7 +171,7 @@ public struct PaneStatusBarView: View {
     public var body: some View {
         HStack(spacing: 8) {
             let selectedSize = ByteCountFormatter.string(fromByteCount: pane.selectedBytes, countStyle: .file)
-            Text("Выбрано \(pane.selectedCount) из \(pane.totalFileCount) файлов (\(selectedSize))")
+            Text(L10n.f("status_bar.selected", "Выбрано %d из %d файлов (%@)", pane.selectedCount, pane.totalFileCount, selectedSize))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(minWidth: 0, alignment: .leading)
@@ -186,7 +186,7 @@ public struct PaneStatusBarView: View {
             }
             let free = ByteCountFormatter.string(fromByteCount: pane.diskSpace.availableBytes, countStyle: .file)
             let total = ByteCountFormatter.string(fromByteCount: pane.diskSpace.totalBytes, countStyle: .file)
-            Text("Свободно: \(free) из \(total)")
+            Text(L10n.f("status_bar.free", "Свободно: %@ из %@", free, total))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(minWidth: 0, alignment: .trailing)

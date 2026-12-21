@@ -30,21 +30,21 @@ struct InstalledThemeRow: View {
                         .foregroundStyle(activeTheme.resolvedSecondaryText)
                 }
                 .buttonStyle(.borderless)
-                .help("Удалить тему")
+                .help(L10n.t("settings.themes.delete_help", "Удалить тему"))
             } else {
                 Image(systemName: "lock")
                     .font(.caption2)
                     .foregroundStyle(activeTheme.resolvedSecondaryText.opacity(0.6))
-                    .help("Нельзя удалить последнюю оставшуюся тему")
+                    .help(L10n.t("settings.themes.last_theme_help", "Нельзя удалить последнюю оставшуюся тему"))
             }
         }
         .listRowBackground(isSelected ? activeTheme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
         .contentShape(Rectangle())
         .onTapGesture(perform: onSelect)
         .contextMenu {
-            Button("Применить", action: onSelect)
+            Button(L10n.t("settings.themes.apply", "Применить"), action: onSelect)
             if canDelete {
-                Button("Удалить тему", role: .destructive, action: onDelete)
+                Button(L10n.t("settings.themes.delete_help", "Удалить тему"), role: .destructive, action: onDelete)
             }
         }
     }
@@ -182,9 +182,9 @@ struct InstalledThemesColumnView: View {
         let theme = settings.activeTheme
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Установленные темы").font(.headline)
+                Text(L10n.t("settings.themes.installed", "Установленные темы")).font(.headline)
                 Spacer()
-                Button("Импорт...", action: onImport)
+                Button(L10n.t("settings.themes.import", "Импорт..."), action: onImport)
                     .buttonStyle(.bordered)
                     .controlSize(.small)
             }
@@ -204,7 +204,7 @@ struct InstalledThemesColumnView: View {
                         onDelete: {
                             settings.removeTheme(id: item.id)
                             vm.isError = false
-                            vm.statusMessage = "Удалена тема «\(item.name)»"
+                            vm.statusMessage = L10n.f("settings.themes.deleted", "Удалена тема «%@»", item.name)
                         }
                     )
                 }
@@ -217,10 +217,10 @@ struct InstalledThemesColumnView: View {
             )
 
             if !settings.hiddenBuiltinThemeIDs.isEmpty {
-                Button("Восстановить базовые темы") {
+                Button(L10n.t("settings.themes.restore", "Восстановить базовые темы")) {
                     settings.restoreDefaultThemes()
                     vm.isError = false
-                    vm.statusMessage = "Базовые темы восстановлены"
+                    vm.statusMessage = L10n.t("settings.themes.restored", "Базовые темы восстановлены")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)

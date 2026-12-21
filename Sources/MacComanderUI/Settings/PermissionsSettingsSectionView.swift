@@ -23,11 +23,11 @@ struct PermissionsSettingsSectionView: View {
         Form {
             DiskAccessSettingsSection(theme: theme)
 
-            Section("Системные уведомления (macOS)") {
-                Toggle("Системные уведомления", isOn: notificationToggle)
+            Section(L10n.t("settings.permissions.notifications_section", "Системные уведомления (macOS)")) {
+                Toggle(L10n.t("settings.permissions.notifications_toggle", "Системные уведомления"), isOn: notificationToggle)
                     .toggleStyle(.switch)
 
-                Text("При включении запрашивается разрешение macOS (или открываются Системные настройки) для пуш-уведомлений об обновлениях. Если разрешение не выдано, тумблер автоматически остаётся выключенным.")
+                Text(L10n.t("settings.permissions.notifications_hint", "При включении запрашивается разрешение macOS."))
                     .font(.caption)
                     .foregroundStyle(theme.resolvedSecondaryText)
             }

@@ -73,10 +73,10 @@ public enum UpdateCheckInterval: String, Codable, CaseIterable, Sendable, Identi
 
     public var title: String {
         switch self {
-        case .every15Minutes: return "Каждые 15 минут"
-        case .hourly: return "Раз в час"
-        case .daily: return "Раз в день"
-        case .weekly: return "Раз в неделю"
+        case .every15Minutes: return L10n.t("update.interval.15m", "Каждые 15 минут")
+        case .hourly: return L10n.t("update.interval.hourly", "Раз в час")
+        case .daily: return L10n.t("update.interval.daily", "Раз в день")
+        case .weekly: return L10n.t("update.interval.weekly", "Раз в неделю")
         }
     }
 
@@ -99,8 +99,8 @@ public enum UpdateInstallMode: String, Codable, CaseIterable, Sendable, Identifi
 
     public var title: String {
         switch self {
-        case .manual: return "Вручную"
-        case .automatic: return "Автоматически"
+        case .manual: return L10n.t("update.install.manual", "Вручную")
+        case .automatic: return L10n.t("update.install.automatic", "Автоматически")
         }
     }
 }
@@ -114,17 +114,17 @@ public enum UpdateNotificationDelivery: String, Codable, CaseIterable, Sendable,
 
     public var title: String {
         switch self {
-        case .inApp: return "Только в окне приложения"
-        case .systemPush: return "Системный пуш macOS"
+        case .inApp: return L10n.t("update.delivery.in_app", "Только в окне приложения")
+        case .systemPush: return L10n.t("update.delivery.system_push", "Системный пуш macOS")
         }
     }
 
     public var description: String {
         switch self {
         case .inApp:
-            return "Баннер появляется только внутри окна MacComander во время работы."
+            return L10n.t("update.delivery.in_app.desc", "Баннер появляется только внутри окна MacComander во время работы.")
         case .systemPush:
-            return "Проверка работает и при свёрнутом процессе (пока горит точка в Dock) и отправляет пуш macOS."
+            return L10n.t("update.delivery.system_push.desc", "Проверка работает и при свёрнутом процессе (пока горит точка в Dock) и отправляет пуш macOS.")
         }
     }
 }

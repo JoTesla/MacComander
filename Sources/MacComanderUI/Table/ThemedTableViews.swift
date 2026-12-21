@@ -198,19 +198,26 @@ public final class ThemedTableHeaderView: NSTableHeaderView {
 /// Вспомогательные методы конфигурации и синхронизации темы таблицы.
 @MainActor
 public enum ThemedTableViews {
+    private static func columnTitle(for id: String) -> String? {
+        switch id {
+        case "name": return L10n.t("table.col.name", "Имя")
+        case "extension": return L10n.t("table.col.extension", "Расш.")
+        case "size": return L10n.t("table.col.size", "Размер")
+        case "modificationDate": return L10n.t("table.col.modified", "Дата изменения")
+        case "permissions": return L10n.t("table.col.permissions", "Права")
+        default: return nil
+        }
+    }
+
     public static func configureColumns(on tableView: NSTableView) {
-        let columns: [(String, String, CGFloat, CGFloat)] = [
-            ("name", "Имя", 260, 120),
-            ("extension", "Расш.", 70, 50),
-            ("size", "Размер", 90, 70),
-            ("modificationDate", "Дата изменения", 130, 100),
-            ("permissions", "Права", 96, 80)
+        let columns: [(String, CGFloat, CGFloat)] = [
+            ("name", 260, 120), ("extension", 70, 50), ("size", 90, 70),
+            ("modificationDate", 130, 100), ("permissions", 96, 80)
         ]
-        for (id, title, width, minWidth) in columns {
+        for (id, width, minWidth) in columns {
+            let title = columnTitle(for: id) ?? id
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
-            column.title = title
-            column.width = width
-            column.minWidth = minWidth
+            column.title = title; column.width = width; column.minWidth = minWidth
             column.sortDescriptorPrototype = NSSortDescriptor(key: id, ascending: true)
             column.headerCell = ThemedTableHeaderCell(textCell: title)
             tableView.addTableColumn(column)
@@ -237,13 +244,8 @@ public enum ThemedTableViews {
     }
 
     public static func configureRowView(
-        _ rowView: ThemedTableRowView,
-        item: FileItem?,
-        theme: AppColorTheme,
-        isActivePanel: Bool,
-        isMarked: Bool,
-        isCalculating: Bool,
-        sizeBarFraction: CGFloat
+        _ rowView: ThemedTableRowView, item: FileItem?, theme: AppColorTheme,
+        isActivePanel: Bool, isMarked: Bool, isCalculating: Bool, sizeBarFraction: CGFloat
     ) {
         rowView.theme = theme
         rowView.isActivePanel = isActivePanel
@@ -254,11 +256,8 @@ public enum ThemedTableViews {
     }
 
     public static func applyTheme(
-        _ theme: AppColorTheme,
-        isActivePanel: Bool,
-        to scrollView: NSScrollView,
-        tableView: NSTableView,
-        pane: FilePaneViewModel
+        _ theme: AppColorTheme, isActivePanel: Bool, to scrollView: NSScrollView,
+        tableView: NSTableView, pane: FilePaneViewModel
     ) {
         let appearance = theme.preferredNSAppearance
         if scrollView.appearance !== appearance { scrollView.appearance = appearance }
@@ -269,9 +268,10 @@ public enum ThemedTableViews {
             header.needsDisplay = true
         }
         for column in tableView.tableColumns {
-            if let cell = column.headerCell as? ThemedTableHeaderCell {
-                cell.theme = theme
+            if let localized = columnTitle(for: column.identifier.rawValue) {
+                column.title = localized; column.headerCell.stringValue = localized
             }
+            if let cell = column.headerCell as? ThemedTableHeaderCell { cell.theme = theme }
         }
         let visibleItems = pane.visibleItems
         let fractions = sizeBarFractions(for: visibleItems, enabled: pane.autoCalculateFolderSizes)

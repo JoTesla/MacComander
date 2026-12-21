@@ -11,9 +11,9 @@ public enum ThemeRotationMode: String, Codable, CaseIterable, Identifiable, Send
     public var title: String {
         switch self {
         case .sequential:
-            return "По порядку"
+            return L10n.t("theme_rotation.sequential", "По порядку")
         case .random:
-            return "Случайная"
+            return L10n.t("theme_rotation.random", "Случайная")
         }
     }
 }

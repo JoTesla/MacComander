@@ -162,7 +162,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
                 self.startScan(at: self.scanRootURL, forceRefresh: true)
             } catch {
                 guard let self else { return }
-                self.errorMessage = "Не удалось удалить «\(node.name)» в Корзину: \(error.localizedDescription)"
+                self.errorMessage = L10n.f("analyzer.trash_error", "Не удалось удалить «%@» в Корзину: %@", node.name, error.localizedDescription)
             }
         }
     }

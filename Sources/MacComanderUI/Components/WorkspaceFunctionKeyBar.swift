@@ -36,13 +36,13 @@ public struct WorkspaceFunctionKeyBar: View {
 
     public var body: some View {
         let keys: [(String, String, () -> Void)] = [
-            ("F3", "Просмотр", onLister),
-            ("F4", "Правка", onEdit),
-            ("F5", "Копия", onCopy),
-            ("F6", "Перенос", onMove),
-            ("F7", "Папка", onCreateDirectory),
-            ("F8", "Удалить", onDelete),
-            ("F9", "Терминал", onToggleTerminal)
+            ("F3", L10n.t("fkey.view", "Просмотр"), onLister),
+            ("F4", L10n.t("fkey.edit", "Правка"), onEdit),
+            ("F5", L10n.t("fkey.copy", "Копия"), onCopy),
+            ("F6", L10n.t("fkey.move", "Перенос"), onMove),
+            ("F7", L10n.t("fkey.mkdir", "Папка"), onCreateDirectory),
+            ("F8", L10n.t("fkey.delete", "Удалить"), onDelete),
+            ("F9", L10n.t("fkey.terminal", "Терминал"), onToggleTerminal)
         ]
 
         let pillFill = appTheme.isAdaptiveSystemDefault ? Color.primary.opacity(0.07) : appTheme.elevatedBackground.swiftUIColor

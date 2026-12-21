@@ -28,6 +28,7 @@ struct AppSettingsPayload: Codable {
     var followSystemAppearance: Bool
     var lightAppearanceThemeID: String?
     var darkAppearanceThemeID: String?
+    var appLanguageCode: String
 
     init(
         showTabCloseButtons: Bool,
@@ -54,7 +55,8 @@ struct AppSettingsPayload: Codable {
         themeRotationMode: ThemeRotationMode = .sequential,
         followSystemAppearance: Bool = false,
         lightAppearanceThemeID: String? = nil,
-        darkAppearanceThemeID: String? = nil
+        darkAppearanceThemeID: String? = nil,
+        appLanguageCode: String = "ru"
     ) {
         self.showTabCloseButtons = showTabCloseButtons
         self.showPathInTabTitle = showPathInTabTitle
@@ -81,6 +83,7 @@ struct AppSettingsPayload: Codable {
         self.followSystemAppearance = followSystemAppearance
         self.lightAppearanceThemeID = lightAppearanceThemeID
         self.darkAppearanceThemeID = darkAppearanceThemeID
+        self.appLanguageCode = appLanguageCode
     }
 
     init(from decoder: Decoder) throws {
@@ -112,5 +115,6 @@ struct AppSettingsPayload: Codable {
         followSystemAppearance = try c.decodeIfPresent(Bool.self, forKey: .followSystemAppearance) ?? false
         lightAppearanceThemeID = try c.decodeIfPresent(String.self, forKey: .lightAppearanceThemeID)
         darkAppearanceThemeID = try c.decodeIfPresent(String.self, forKey: .darkAppearanceThemeID)
+        appLanguageCode = try c.decodeIfPresent(String.self, forKey: .appLanguageCode) ?? "ru"
     }
 }

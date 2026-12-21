@@ -15,6 +15,7 @@ public struct DiskAnalyzerWindowView: View {
     }
 
     public var body: some View {
+        let _ = settings.localizationRevision
         let theme = settings.activeTheme
         ZStack {
             if theme.isAdaptiveSystemDefault {
@@ -38,19 +39,19 @@ public struct DiskAnalyzerWindowView: View {
         .foregroundStyle(theme.resolvedPrimaryText)
         .applyMacComanderTheme(theme, applyWindowBackground: false)
         .confirmationDialog(
-            "Удалить «\(viewModel.pendingTrashNode?.name ?? "")» в Корзину?",
+            L10n.f("analyzer.confirm_trash", "Удалить «%@» в Корзину?", viewModel.pendingTrashNode?.name ?? ""),
             isPresented: Binding(
                 get: { viewModel.pendingTrashNode != nil },
                 set: { if !$0 { viewModel.pendingTrashNode = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button("Удалить в Корзину", role: .destructive) {
+            Button(L10n.t("analyzer.trash", "Удалить в Корзину"), role: .destructive) {
                 if let node = viewModel.pendingTrashNode {
                     viewModel.trashNode(node)
                 }
             }
-            Button("Отмена", role: .cancel) {
+            Button(L10n.t("analyzer.cancel", "Отмена"), role: .cancel) {
                 viewModel.pendingTrashNode = nil
             }
         }
@@ -65,7 +66,8 @@ public struct DiskAnalyzerWindowView: View {
             set: { viewModel.switchRoot(to: $0) }
         )
         let activeFolder = workspace.activePane.currentURL.standardizedFileURL
-        var rootOptions: [(String, URL)] = [("Текущая папка: \(activeFolder.lastPathComponent.isEmpty ? activeFolder.path : activeFolder.lastPathComponent)", activeFolder)]
+        let activeLabel = activeFolder.lastPathComponent.isEmpty ? activeFolder.path : activeFolder.lastPathComponent
+        var rootOptions: [(String, URL)] = [(L10n.f("analyzer.current_folder", "Текущая папка: %@", activeLabel), activeFolder)]
         for vol in workspace.volumes where vol.kind != .network {
             let std = vol.url.standardizedFileURL
             if !rootOptions.contains(where: { $0.1 == std }) {
@@ -89,7 +91,7 @@ public struct DiskAnalyzerWindowView: View {
             Button {
                 viewModel.navigateUp()
             } label: {
-                Label("Наверх", systemImage: "arrow.up")
+                Label(L10n.t("analyzer.up", "Наверх"), systemImage: "arrow.up")
             }
             .disabled(!viewModel.canNavigateUp)
 
@@ -106,20 +108,20 @@ public struct DiskAnalyzerWindowView: View {
                 let target = viewModel.selectedNode.map { $0.isDirectory ? $0.url : $0.url.deletingLastPathComponent() } ?? viewModel.currentURL
                 workspace.navigateActivePane(to: target)
             } label: {
-                Label("Показать в панели", systemImage: "sidebar.left")
+                Label(L10n.t("analyzer.reveal", "Показать в панели"), systemImage: "sidebar.left")
             }
 
             Button {
                 viewModel.refresh()
             } label: {
-                Label("Обновить", systemImage: "arrow.clockwise")
+                Label(L10n.t("analyzer.refresh", "Обновить"), systemImage: "arrow.clockwise")
             }
             .disabled(viewModel.isScanning)
 
             Button(role: .destructive) {
                 viewModel.pendingTrashNode = viewModel.selectedNode
             } label: {
-                Label("Удалить в Корзину", systemImage: "trash")
+                Label(L10n.t("analyzer.trash", "Удалить в Корзину"), systemImage: "trash")
             }
             .disabled(viewModel.selectedNode == nil)
         }
@@ -168,7 +170,7 @@ public struct DiskAnalyzerWindowView: View {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             Text(message).font(.caption).lineLimit(2)
             Spacer()
-            Button("Скрыть") { viewModel.errorMessage = nil }.controlSize(.small)
+            Button(L10n.t("analyzer.hide_error", "Скрыть")) { viewModel.errorMessage = nil }.controlSize(.small)
         }
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.14)))
@@ -205,7 +207,7 @@ public struct DiskAnalyzerWindowView: View {
                             .frame(width: 16)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(child.name).lineLimit(1).font(.callout.weight(isSelected ? .semibold : .regular))
-                            Text(child.isDirectory ? "\(child.itemCount) эл." : "Файл")
+                            Text(child.isDirectory ? L10n.f("analyzer.items_count", "%d эл.", child.itemCount) : L10n.t("analyzer.file_label", "Файл"))
                                 .font(.caption2)
                                 .foregroundStyle(theme.resolvedSecondaryText)
                         }
@@ -230,10 +232,10 @@ public struct DiskAnalyzerWindowView: View {
                     if child.isDirectory { viewModel.drillDown(to: child) }
                 }
                 .contextMenu {
-                    Button("Показать в панели") {
+                    Button(L10n.t("analyzer.reveal", "Показать в панели")) {
                         workspace.navigateActivePane(to: child.isDirectory ? child.url : child.url.deletingLastPathComponent())
                     }
-                    Button("Удалить в Корзину", role: .destructive) {
+                    Button(L10n.t("analyzer.trash", "Удалить в Корзину"), role: .destructive) {
                         viewModel.pendingTrashNode = child
                     }
                 }
@@ -263,7 +265,7 @@ public struct DiskAnalyzerWindowView: View {
                 )
                 .padding(12)
             } else {
-                ProgressView("Анализ каталога…")
+                ProgressView(L10n.t("analyzer.loading", "Анализ каталога…"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }

@@ -227,7 +227,8 @@ struct SunburstChartView: View {
             countStyle: .file
         )
         let titleText = hovered?.node.name ?? root.name
-        let subtitle = hovered.map { String(format: "%.1f%%", $0.share * 100) } ?? (canNavigateUp ? "Клик — выше" : "\(root.itemCount) эл.")
+        let subtitle = hovered.map { String(format: "%.1f%%", $0.share * 100) }
+            ?? (canNavigateUp ? L10n.t("analyzer.click_up", "Клик — выше") : L10n.f("analyzer.items_count", "%d эл.", root.itemCount))
         return VStack(spacing: 3) {
             Text(sizeText)
                 .font(.system(size: max(12, min(20, innerRadius * 0.25)), weight: .bold).monospacedDigit())

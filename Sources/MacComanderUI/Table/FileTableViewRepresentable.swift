@@ -108,6 +108,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
                 selectedIDs: pane.selectedIDs,
                 calculatingSizeIDs: pane.calculatingSizeIDs,
                 showSizeBars: pane.autoCalculateFolderSizes,
+                languageCode: LocalizationManager.shared.currentLanguageCode,
                 quickFilterText: pane.quickFilterText,
                 scale: scale,
                 theme: theme
@@ -148,6 +149,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             let selectedIDs: Set<String>
             let calculatingSizeIDs: Set<String>
             let showSizeBars: Bool
+            let languageCode: String
             let quickFilterText: String
             let scale: InterfaceScale
             let theme: AppColorTheme

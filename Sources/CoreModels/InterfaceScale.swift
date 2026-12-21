@@ -10,14 +10,10 @@ public enum InterfaceScale: String, CaseIterable, Codable, Sendable {
     /// Локализованное название пресета.
     public var displayName: String {
         switch self {
-        case .compact:
-            return "Компактный"
-        case .standard:
-            return "Стандартный"
-        case .large:
-            return "Крупный"
-        case .extraLarge:
-            return "Очень крупный"
+        case .compact: return L10n.t("scale.compact.name", "Компактный")
+        case .standard: return L10n.t("scale.standard.name", "Стандартный")
+        case .large: return L10n.t("scale.large.name", "Крупный")
+        case .extraLarge: return L10n.t("scale.extra_large.name", "Очень крупный")
         }
     }
 
@@ -34,10 +30,10 @@ public enum InterfaceScale: String, CaseIterable, Codable, Sendable {
     /// Короткая подпись пресета для высокой панели инструментов.
     public var compactLabel: String {
         switch self {
-        case .compact: return "Компакт"
-        case .standard: return "Стандарт"
-        case .large: return "Крупный"
-        case .extraLarge: return "Экстра"
+        case .compact: return L10n.t("scale.compact.short", "Компакт")
+        case .standard: return L10n.t("scale.standard.short", "Стандарт")
+        case .large: return L10n.t("scale.large.short", "Крупный")
+        case .extraLarge: return L10n.t("scale.extra_large.short", "Экстра")
         }
     }
 
@@ -125,9 +121,9 @@ public enum PaneViewMode: String, CaseIterable, Codable, Hashable, Sendable {
 
     public var title: String {
         switch self {
-        case .table: return "Таблица"
-        case .brief: return "Список"
-        case .icons: return "Папки"
+        case .table: return L10n.t("view_mode.table.title", "Таблица")
+        case .brief: return L10n.t("view_mode.brief.title", "Список")
+        case .icons: return L10n.t("view_mode.icons.title", "Папки")
         }
     }
 
@@ -141,9 +137,9 @@ public enum PaneViewMode: String, CaseIterable, Codable, Hashable, Sendable {
 
     public var tooltip: String {
         switch self {
-        case .table: return "Табличный вид с колонками"
-        case .brief: return "Компактный список колонками"
-        case .icons: return "Крупные значки и папки"
+        case .table: return L10n.t("view_mode.table.tooltip", "Табличный вид с колонками")
+        case .brief: return L10n.t("view_mode.brief.tooltip", "Компактный список колонками")
+        case .icons: return L10n.t("view_mode.icons.tooltip", "Крупные значки и папки")
         }
     }
 }

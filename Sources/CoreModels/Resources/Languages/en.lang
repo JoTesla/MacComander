@@ -1,0 +1,281 @@
+# MacComander language file (UTF-8, key = value)
+# To customize or add a translation without recompiling, copy this file to:
+# ~/Library/Application Support/MacComander/Languages/<code>.lang
+
+_meta.code = en
+_meta.name = English
+_meta.english_name = English
+
+# --- Localization errors ---
+lang.error.empty_file = Language file "%@" contains no translation keys.
+lang.error.missing_pack = Language pack "%@" was not found.
+
+# --- Scale and view modes ---
+scale.compact.name = Compact
+scale.standard.name = Standard
+scale.large.name = Large
+scale.extra_large.name = Extra Large
+scale.compact.short = Small
+scale.standard.short = Medium
+scale.large.short = Large
+scale.extra_large.short = Extra
+scale.tooltip = Scale: %@ (Cmd + / Cmd - / Cmd 0)
+
+view_mode.table.title = Table
+view_mode.brief.title = List
+view_mode.icons.title = Icons
+view_mode.table.tooltip = Columnar table view
+view_mode.brief.tooltip = Compact multi-column list
+view_mode.icons.tooltip = Large icons and folders
+
+# --- Right-click and theme rotation ---
+right_click.context_menu = Context menu
+right_click.select_files = Select files (hold for menu)
+theme_rotation.sequential = Sequential
+theme_rotation.random = Random
+
+# --- Updates ---
+update.interval.15m = Every 15 minutes
+update.interval.hourly = Hourly
+update.interval.daily = Daily
+update.interval.weekly = Weekly
+update.install.manual = Manual
+update.install.automatic = Automatic
+update.delivery.in_app = In-app window only
+update.delivery.system_push = macOS system notification
+update.delivery.in_app.desc = The update banner appears only inside the MacComander window while active.
+update.delivery.system_push.desc = Checks keep running while minimized (Dock dot active) and send a macOS notification.
+
+# --- Toolbar categories and items ---
+toolbar.category.view = View
+toolbar.category.navigation = Navigation
+toolbar.category.tools = Tools
+toolbar.category.network = Network
+toolbar.category.system = System
+
+toolbar.item.show_hidden.title = Hidden
+toolbar.item.show_hidden.tooltip = Toggle hidden files (Cmd+.)
+toolbar.item.sync_panels.title = Equalize
+toolbar.item.sync_panels.tooltip = Equalize panels (Cmd+E)
+toolbar.item.folder_sizes.title = Sizes
+toolbar.item.folder_sizes.tooltip = Calculate all folder sizes (Alt+Shift+Enter)
+toolbar.item.auto_folder_sizes.title = Auto Sizes
+toolbar.item.auto_folder_sizes.tooltip = Automatically calculate folder sizes on open
+toolbar.item.multi_rename.title = Rename
+toolbar.item.multi_rename.tooltip = Multi-rename tool (Cmd+M)
+toolbar.item.compare_files.title = Compare
+toolbar.item.compare_files.tooltip = Compare directories (Shift+F2) or 2 files
+toolbar.item.sync_dirs.title = Sync
+toolbar.item.sync_dirs.tooltip = Synchronize directories
+toolbar.item.checksums.title = Hashes
+toolbar.item.checksums.tooltip = Checksums (SHA256 / MD5 / CRC32)
+toolbar.item.disk_analyzer.title = Disk
+toolbar.item.disk_analyzer.tooltip = Disk Space Analyzer (Sunburst)
+toolbar.item.network.title = Network
+toolbar.item.network.tooltip = Remote connections (Cmd+K)
+toolbar.item.search.title = Search
+toolbar.item.search.tooltip = Advanced search (Cmd+F / Alt+F7)
+toolbar.item.terminal.title = Terminal
+toolbar.item.terminal.tooltip = Terminal (Ctrl+O / F9)
+toolbar.item.settings.title = Settings
+toolbar.item.settings.tooltip = Settings (⌘,)
+toolbar.customize = Customize Toolbar…
+
+# --- Application menu ---
+menu.tabs = Tabs
+menu.tabs.new = New Tab
+menu.tabs.duplicate = Duplicate Tab
+menu.tabs.close = Close Tab
+menu.tabs.next = Next Tab
+menu.tabs.previous = Previous Tab
+menu.scale = Scale
+menu.scale.zoom_in = Zoom In
+menu.scale.zoom_out = Zoom Out
+menu.scale.reset = Actual Size
+menu.panels = Panels
+menu.panels.activate_left = Focus Left Panel
+menu.panels.activate_right = Focus Right Panel
+menu.panels.equalize = Equalize Panels
+menu.panels.open_in_right = Open Cursor in Right Panel
+menu.panels.open_in_left = Open Cursor in Left Panel
+menu.panels.toggle_hidden = Show/Hide Hidden Files
+menu.panels.terminal = Embedded Terminal
+menu.panels.view_mode = View Mode
+menu.panels.connect_server = Connect to Server…
+menu.panels.search = Advanced Search…
+menu.panels.quick_filter = Quick Filter
+menu.panels.lister = View (Lister)
+menu.panels.edit = Edit (F4)
+menu.panels.quick_view = Quick View
+menu.panels.quick_look = QuickLook
+menu.panels.multi_rename = Multi-Rename…
+menu.panels.compare_dirs = Compare Directories
+menu.panels.compare_files = Compare Files by Content…
+menu.panels.sync_dirs = Synchronize Directories…
+menu.panels.checksums = Checksums…
+menu.app.about = About MacComander
+menu.app.settings = Settings…
+menu.app.quit = Quit MacComander
+menu.notice.select_local_file_edit = Select a local file to edit (F4)
+
+# --- Table columns, status bar and function bar ---
+table.col.name = Name
+table.col.extension = Ext.
+table.col.size = Size
+table.col.modified = Modified
+table.col.permissions = Rights
+status_bar.selected = Selected %d of %d files (%@)
+status_bar.free = Free: %@ of %@
+status_bar.ready = Ready
+fkey.view = View
+fkey.edit = Edit
+fkey.copy = Copy
+fkey.move = Move
+fkey.mkdir = New Folder
+fkey.delete = Delete
+fkey.terminal = Terminal
+
+# --- File context menu ---
+ctx.open = Open
+ctx.show_package = Show Package Contents
+ctx.view = View (F3)
+ctx.edit = Edit (F4)
+ctx.quick_look = Quick Look
+ctx.copy = Copy (F5)
+ctx.move = Move (F6)
+ctx.rename = Rename (Shift+F6)
+ctx.delete_trash = Move to Trash (F8)
+ctx.delete_permanent = Delete Permanently (F8)
+ctx.select = Select
+ctx.deselect = Deselect
+ctx.copy_path = Copy Path
+ctx.reveal_finder = Reveal in Finder
+ctx.new_folder = New Folder (F7)
+ctx.select_all = Select All (Cmd+A)
+
+# --- Settings tabs ---
+settings.window_title = MacComander Settings
+settings.tab.interface = Interface
+settings.tab.toolbar = Toolbar Buttons
+settings.tab.shortcuts = Shortcuts
+settings.tab.themes = Color Schemes
+settings.tab.updates = Updates
+settings.tab.permissions = Permissions
+settings.tab.about = About
+
+# --- Settings: Language ---
+settings.lang.section = Interface Language
+settings.lang.picker = Language
+settings.lang.user_badge = custom
+settings.lang.import = Import (.lang)…
+settings.lang.export = Export Template…
+settings.lang.open_folder = Open Folder
+settings.lang.reload = Reload
+settings.lang.hint = Translations are stored in plain text .lang files (key = value). You can edit or add your own file in ~/Library/Application Support/MacComander/Languages/ without recompiling.
+settings.lang.imported = Imported language: %@
+settings.lang.exported = Template saved: %@
+settings.lang.reloaded = Languages reloaded (%d)
+
+# --- Settings: Interface ---
+settings.interface.toolbar_section = Top Toolbar & Tooltips
+settings.interface.show_toolbar_labels = Show labels on buttons and toggles
+settings.interface.tooltip_delay = Tooltip delay: %d ms
+settings.interface.view_section = View Modes
+settings.interface.default_view = Default view for new tabs
+settings.interface.icons_size = Icon size (Icons mode): %d pt
+settings.interface.brief_width = Column width (List mode): %d pt
+settings.interface.tabs_section = Tabs
+settings.interface.show_tab_close = Show close buttons on tabs
+settings.interface.show_path_in_title = Show folder path in tab title
+settings.interface.close_middle_click = Close tab on middle click
+settings.interface.restore_tabs = Restore open tabs on launch
+settings.interface.hidden_section = Hidden Files
+settings.interface.hide_ds_store = Hide .DS_Store files when showing hidden items
+settings.interface.keyboard_section = Keyboard Navigation
+settings.interface.go_up_backspace = Go up one folder on Backspace
+settings.interface.mouse_section = Mouse & Selection
+settings.interface.right_click = Right-click action
+settings.interface.right_click_hint = In "Select files" mode a single right-click toggles selection and allows drag-painting; holding (~0.45 s) opens the context menu.
+settings.interface.note_section = Note
+settings.interface.note_text = Setting changes apply immediately and are saved automatically.
+
+# --- Settings: Toolbar buttons ---
+settings.toolbar.search_placeholder = Search button…
+settings.toolbar.category_all = All
+settings.toolbar.reset = Reset to Defaults
+settings.toolbar.empty = No buttons match your query
+settings.toolbar.active_count = Active buttons: %d of %d
+settings.toolbar.filter_hint = Clear search and filter to reorder buttons by dragging.
+settings.toolbar.drag_hint = Drag rows to reorder toolbar buttons.
+settings.toolbar.shortcut_note = Settings remain accessible via ⌘, and the app menu even if the Settings button is hidden.
+
+# --- Settings: Shortcuts ---
+settings.shortcuts.reset = Reset to Defaults
+settings.shortcuts.conflict = Conflict: "%@" and "%@"
+
+# --- Settings: Color schemes ---
+settings.themes.tab.collection = Themes & Catalog
+settings.themes.tab.automation = Automation
+settings.themes.installed = Installed Themes
+settings.themes.import = Import...
+settings.themes.restore = Restore Default Themes
+settings.themes.restored = Default themes restored
+settings.themes.deleted = Removed theme "%@"
+settings.themes.delete_help = Delete theme
+settings.themes.last_theme_help = Cannot delete the last remaining theme
+settings.themes.apply = Apply
+settings.themes.system_section = macOS System Appearance
+settings.themes.follow_system = Follow macOS appearance
+settings.themes.light_theme = Light appearance theme
+settings.themes.dark_theme = Dark appearance theme
+settings.themes.system_dark = dark
+settings.themes.system_light = light
+settings.themes.system_hint = macOS is currently using %@ mode. You can assign any installed theme to each mode; MacComander switches automatically when the system changes.
+settings.themes.rotation_section = Startup Theme Rotation
+settings.themes.rotation_toggle = Change theme on every launch
+settings.themes.rotation_mode = Selection order
+settings.themes.rotation_need_two = Keep or install at least two themes in "Themes & Catalog" to enable rotation.
+settings.themes.rotation_hint = On each launch the app picks either the next theme in order or a random installed theme. Enabling rotation disables following macOS appearance.
+
+# --- Settings: Updates & Permissions ---
+settings.permissions.notifications_section = System Notifications (macOS)
+settings.permissions.notifications_toggle = System notifications
+settings.permissions.notifications_hint = Turning this on requests macOS notification permission (or opens System Settings). If permission is not granted, the toggle turns off automatically.
+settings.permissions.disk_section = Disk Access (macOS)
+settings.permissions.disk_toggle = Full Disk Access
+settings.permissions.disk_hint = Turning this on opens Full Disk Access in System Settings and reveals MacComander.app. If permission is not granted, the toggle turns off automatically.
+
+# --- Settings: About ---
+about.open_github = Open GitHub
+about.report_issue = Report an Issue on GitHub
+about.write_email = Send Email
+about.copy_email = Copy Email
+about.email_copied = Email copied
+about.copy_diag = Copy Diagnostics
+about.diag_copied = Copied
+
+# --- Disk Space Analyzer ---
+analyzer.window_title = Disk Space Analyzer — MacComander
+analyzer.current_folder = Current folder: %@
+analyzer.up = Up
+analyzer.reveal = Show in Panel
+analyzer.refresh = Refresh
+analyzer.trash = Move to Trash
+analyzer.loading = Analyzing folder…
+analyzer.file_label = File
+analyzer.items_count = %d items
+analyzer.click_up = Click to go up
+analyzer.hide_error = Dismiss
+analyzer.confirm_trash = Move "%@" to Trash?
+analyzer.cancel = Cancel
+analyzer.trash_error = Could not move "%@" to Trash: %@
+
+# --- Common buttons & banners ---
+common.save = Save
+common.reset = Reset
+common.cancel = Cancel
+common.close = Close
+common.ok = OK
+common.search = Search
+common.loading = Loading…
+common.settings = Settings

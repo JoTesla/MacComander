@@ -14,9 +14,9 @@ enum ThemeSettingsSubTab: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .collection:
-            return "Темы и каталог"
+            return L10n.t("settings.themes.tab.collection", "Темы и каталог")
         case .automation:
-            return "Настройки"
+            return L10n.t("settings.themes.tab.automation", "Настройки")
         }
     }
 }

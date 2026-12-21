@@ -34,6 +34,7 @@ public struct WorkspaceRootView: View {
     }
 
     public var body: some View {
+        let _ = settings.localizationRevision
         ZStack {
             if settings.activeTheme.isAdaptiveSystemDefault {
                 VisualEffectBackground(material: .underWindowBackground, blendingMode: .behindWindow)

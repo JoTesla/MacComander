@@ -19,6 +19,7 @@ let package = Package(
     targets: [
         .target(
             name: "CoreModels",
+            resources: [.copy("Resources/Languages")],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .target(

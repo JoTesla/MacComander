@@ -35,6 +35,10 @@
    - 4 фиксированных пресета `InterfaceScale`: `compact` (`18/11/14`), `standard` (`22/13/16`), `large` (`28/15/20`), `extraLarge` (`34/17/24`) для `rowHeight`/`fontSize`/`iconSize`.
    - Прозрачность через `NSVisualEffectView` (`.underWindowBackground` / `.sidebar`), парящие карточки (`cornerRadius: 12`, `strokeBorder`), адаптация к Светлой и Темной теме macOS.
    - Цветовая дифференциация TC: папки, симлинки, архивы, видео/аудио, исполняемые, скрытые.
+8. **Обязательная локализация (RU/EN через `.lang`):**
+   - Все новые и изменяемые элементы интерфейса (кнопки, пункты меню, вкладки, заголовки, подсказки, диалоги, статусы) обязаны работать через `L10n.t(...)` / `L10n.f(...)` (`Sources/CoreModels/LocalizationEngine.swift`).
+   - Каждый новый ключ необходимо синхронно добавлять на оба встроенных языка в `Sources/CoreModels/Resources/Languages/ru.lang` и `Sources/CoreModels/Resources/Languages/en.lang` (формат `key = value`, UTF-8).
+   - Хардкод пользовательских UI-строк в Swift-коде запрещён; паритет ключей между `ru.lang` и `en.lang` контролируется автотестом `Tests/LocalizationTests.swift`.
 
 ## Git и релиз
 - Все команды `git`, сборки и выпуска релизов выполняет агент — пользователь не запускает их вручную.

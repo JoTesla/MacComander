@@ -70,51 +70,51 @@ public enum FileContextMenuBuilder {
            pane.visibleItems.indices.contains(row),
            !pane.visibleItems[row].isParentEntry {
             let item = pane.visibleItems[row]
-            menu.addItem(FileContextMenuItem(title: "Открыть") { pane.openItem(item) })
+            menu.addItem(FileContextMenuItem(title: L10n.t("ctx.open", "Открыть")) { pane.openItem(item) })
             if item.isDirectory, case .local(let url) = item.location, pane.isPackageChecker(url) {
-                menu.addItem(FileContextMenuItem(title: "Показать содержимое пакета") {
+                menu.addItem(FileContextMenuItem(title: L10n.t("ctx.show_package", "Показать содержимое пакета")) {
                     _ = pane.navigate(to: url)
                 })
             }
             if !item.isDirectory {
-                menu.addItem(FileContextMenuItem(title: "Просмотр (F3)") {
+                menu.addItem(FileContextMenuItem(title: L10n.t("ctx.view", "Просмотр (F3)")) {
                     pane.cursorID = item.id
                     callbacks.onOpenLister()
                 })
                 if case .local = item.location {
-                    menu.addItem(FileContextMenuItem(title: "Правка (F4)") {
+                    menu.addItem(FileContextMenuItem(title: L10n.t("ctx.edit", "Правка (F4)")) {
                         pane.cursorID = item.id
                         callbacks.onEditFile()
                     })
                 }
             }
-            menu.addItem(FileContextMenuItem(title: "Быстрый просмотр (Quick Look)", actionBlock: callbacks.onOpenQuickLook))
+            menu.addItem(FileContextMenuItem(title: L10n.t("ctx.quick_look", "Быстрый просмотр (Quick Look)"), actionBlock: callbacks.onOpenQuickLook))
             menu.addItem(.separator())
-            menu.addItem(FileContextMenuItem(title: "Копировать (F5)", actionBlock: callbacks.onCopy))
-            menu.addItem(FileContextMenuItem(title: "Переместить (F6)", actionBlock: callbacks.onMove))
+            menu.addItem(FileContextMenuItem(title: L10n.t("ctx.copy", "Копировать (F5)"), actionBlock: callbacks.onCopy))
+            menu.addItem(FileContextMenuItem(title: L10n.t("ctx.move", "Переместить (F6)"), actionBlock: callbacks.onMove))
             if let rename = callbacks.onStartInlineRename {
-                menu.addItem(FileContextMenuItem(title: "Переименовать (Shift+F6)", actionBlock: rename))
+                menu.addItem(FileContextMenuItem(title: L10n.t("ctx.rename", "Переименовать (Shift+F6)"), actionBlock: rename))
             }
-            menu.addItem(FileContextMenuItem(title: "Удалить в корзину (F8)") { callbacks.onDelete(false) })
+            menu.addItem(FileContextMenuItem(title: L10n.t("ctx.delete_trash", "Удалить в корзину (F8)")) { callbacks.onDelete(false) })
             menu.addItem(.separator())
             let isSelected = pane.selectedIDs.contains(item.id)
-            menu.addItem(FileContextMenuItem(title: isSelected ? "Снять выделение" : "Выделить") {
+            menu.addItem(FileContextMenuItem(title: isSelected ? L10n.t("ctx.deselect", "Снять выделение") : L10n.t("ctx.select", "Выделить")) {
                 pane.toggleSelection(for: item)
             })
             if case .local(let url) = item.location {
-                menu.addItem(FileContextMenuItem(title: "Показать в Finder") {
+                menu.addItem(FileContextMenuItem(title: L10n.t("ctx.reveal_finder", "Показать в Finder")) {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 })
-                menu.addItem(FileContextMenuItem(title: "Копировать путь") {
+                menu.addItem(FileContextMenuItem(title: L10n.t("ctx.copy_path", "Копировать путь")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(url.path, forType: .string)
                 })
             }
         } else {
-            menu.addItem(FileContextMenuItem(title: "Новая папка (F7)", actionBlock: callbacks.onCreateDirectory))
-            menu.addItem(FileContextMenuItem(title: "Выделить всё (Cmd+A)") { pane.selectAll() })
+            menu.addItem(FileContextMenuItem(title: L10n.t("ctx.new_folder", "Новая папка (F7)"), actionBlock: callbacks.onCreateDirectory))
+            menu.addItem(FileContextMenuItem(title: L10n.t("ctx.select_all", "Выделить всё (Cmd+A)")) { pane.selectAll() })
             menu.addItem(.separator())
-            menu.addItem(FileContextMenuItem(title: "Показать в Finder") {
+            menu.addItem(FileContextMenuItem(title: L10n.t("ctx.reveal_finder", "Показать в Finder")) {
                 NSWorkspace.shared.activateFileViewerSelecting([pane.currentURL])
             })
         }

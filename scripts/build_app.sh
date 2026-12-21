@@ -39,6 +39,15 @@ BIN_PATH="$ROOT_DIR/.build/release/$APP_NAME"
 cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"
 chmod +x "$MACOS_DIR/$APP_NAME"
 
+if [ -d "$ROOT_DIR/Sources/CoreModels/Resources/Languages" ]; then
+    rm -rf "$RESOURCES_DIR/Languages"
+    cp -R "$ROOT_DIR/Sources/CoreModels/Resources/Languages" "$RESOURCES_DIR/Languages"
+fi
+if [ -d "$ROOT_DIR/.build/release/MacComander_CoreModels.bundle" ]; then
+    rm -rf "$RESOURCES_DIR/MacComander_CoreModels.bundle"
+    cp -R "$ROOT_DIR/.build/release/MacComander_CoreModels.bundle" "$RESOURCES_DIR/MacComander_CoreModels.bundle"
+fi
+
 cat > "$CONTENTS_DIR/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

@@ -44,11 +44,11 @@ struct ToolbarSettingsSectionView: View {
 
     private func filterHeader(theme: AppColorTheme) -> some View {
         HStack(spacing: 8) {
-            TextField("Поиск кнопки…", text: $vm.searchQuery)
+            TextField(L10n.t("settings.toolbar.search_placeholder", "Поиск кнопки…"), text: $vm.searchQuery)
                 .textFieldStyle(.roundedBorder)
 
-            Picker("Категория", selection: $vm.selectedCategory) {
-                Text("Все").tag(Optional<ToolbarItemCategory>.none)
+            Picker(L10n.t("settings.toolbar.category_all", "Категория"), selection: $vm.selectedCategory) {
+                Text(L10n.t("settings.toolbar.category_all", "Все")).tag(Optional<ToolbarItemCategory>.none)
                 ForEach(ToolbarItemCategory.allCases) { category in
                     Text(category.title).tag(Optional<ToolbarItemCategory>.some(category))
                 }
@@ -56,7 +56,7 @@ struct ToolbarSettingsSectionView: View {
             .labelsHidden()
             .frame(width: 140)
 
-            Button("Сбросить по умолчанию") {
+            Button(L10n.t("settings.toolbar.reset", "Сбросить по умолчанию")) {
                 toolbarConfig.resetToDefaults()
             }
             .buttonStyle(.bordered)
@@ -72,7 +72,7 @@ struct ToolbarSettingsSectionView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.title2)
                         .foregroundStyle(theme.resolvedSecondaryText)
-                    Text("Кнопки по запросу не найдены")
+                    Text(L10n.t("settings.toolbar.empty", "Кнопки по запросу не найдены"))
                         .foregroundStyle(theme.resolvedSecondaryText)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -149,21 +149,21 @@ struct ToolbarSettingsSectionView: View {
     private func footerBar(theme: AppColorTheme) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
-                Text("Активно кнопок: \(toolbarConfig.enabledItems.count) из \(ToolbarItemID.allCases.count)")
+                Text(L10n.f("settings.toolbar.active_count", "Активно кнопок: %d из %d", toolbarConfig.enabledItems.count, ToolbarItemID.allCases.count))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(theme.resolvedSecondaryText)
                 Spacer()
                 if isFiltering {
-                    Text("Очистите поиск и фильтр, чтобы менять порядок перетаскиванием.")
+                    Text(L10n.t("settings.toolbar.filter_hint", "Очистите поиск и фильтр, чтобы менять порядок перетаскиванием."))
                         .font(.caption)
                         .foregroundStyle(theme.resolvedSecondaryText)
                 } else {
-                    Text("Перетаскивайте строки, чтобы изменить порядок кнопок.")
+                    Text(L10n.t("settings.toolbar.drag_hint", "Перетаскивайте строки, чтобы изменить порядок кнопок."))
                         .font(.caption)
                         .foregroundStyle(theme.resolvedSecondaryText)
                 }
             }
-            Text("Окно настроек всегда доступно по ⌘, и через меню приложения, даже если скрыть кнопку «Настройки».")
+            Text(L10n.t("settings.toolbar.shortcut_note", "Окно настроек всегда доступно по ⌘, и через меню приложения, даже если скрыть кнопку «Настройки»."))
                 .font(.caption2)
                 .foregroundStyle(theme.resolvedSecondaryText.opacity(0.85))
         }

@@ -22,6 +22,7 @@ public struct SettingsWindowView: View {
     }
 
     public var body: some View {
+        let _ = settings.localizationRevision
         let theme = settings.activeTheme
         let initialSize = SettingsWindowPersistence.initialSize()
         VStack(spacing: 0) {
@@ -32,7 +33,7 @@ public struct SettingsWindowView: View {
             Group {
                 switch recorder.selectedTab {
                 case .interface:
-                    tabsSection(theme: theme)
+                    InterfaceSettingsSectionView(settings: settings)
                 case .toolbar:
                     ToolbarSettingsSectionView(settings: settings, toolbarConfig: settings.toolbarConfig)
                 case .shortcuts:
@@ -105,7 +106,7 @@ public struct SettingsWindowView: View {
                                     .offset(x: 5, y: -2)
                             }
                         }
-                        Text(tab.rawValue)
+                        Text(tab.localizedTitle)
                             .font(.caption.weight(isSelected ? .semibold : .regular))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
@@ -146,81 +147,6 @@ public struct SettingsWindowView: View {
             return theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.06) : theme.cardBackground.swiftUIColor.opacity(0.55)
         }
         return .clear
-    }
-
-    private func tabsSection(theme: AppColorTheme) -> some View {
-        Form {
-            Section("Панель инструментов и подсказки") {
-                Toggle("Показывать маленькие подписи под кнопками тулбара", isOn: $settings.showToolbarButtonLabels)
-                Picker("Задержка всплывающих подсказок", selection: $settings.fastTooltipDelayMs) {
-                    Text("150 мс (мгновенно)").tag(150)
-                    Text("250 мс (быстро)").tag(250)
-                    Text("500 мс (умеренно)").tag(500)
-                }
-            }
-            Section("Режимы отображения файлов (Таблица / Список / Папки)") {
-                Picker("Вид для новых вкладок", selection: $settings.defaultPaneViewMode) {
-                    ForEach(PaneViewMode.allCases, id: \.self) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Размер значков в виде «Папки»: \(settings.iconsViewSize) pt")
-                    Slider(
-                        value: Binding(
-                            get: { Double(settings.iconsViewSize) },
-                            set: { settings.iconsViewSize = Int($0.rounded()) }
-                        ),
-                        in: 48...128,
-                        step: 8
-                    )
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Ширина колонки в виде «Список»: \(settings.briefColumnWidth) pt")
-                    Slider(
-                        value: Binding(
-                            get: { Double(settings.briefColumnWidth) },
-                            set: { settings.briefColumnWidth = Int($0.rounded()) }
-                        ),
-                        in: 140...300,
-                        step: 10
-                    )
-                }
-            }
-            Section("Поведение вкладок") {
-                Toggle("Показывать путь и источник в заголовке вкладки", isOn: $settings.showPathInTabTitle)
-                Toggle("Показывать кнопку закрытия (×) на вкладках", isOn: $settings.showTabCloseButtons)
-                Toggle("Закрывать вкладку средней кнопкой мыши", isOn: $settings.closeTabOnMiddleClick)
-                Toggle("Восстанавливать открытые вкладки при запуске", isOn: $settings.restoreTabsOnLaunch)
-            }
-            Section("Скрытые файлы") {
-                Toggle("Не показывать служебные файлы .DS_Store при отображении скрытых", isOn: $settings.hideDSStoreFiles)
-            }
-            Section("Навигация клавиатурой") {
-                Toggle("Переходить на уровень вверх по Backspace", isOn: $settings.goUpOnBackspace)
-                Text("При активном быстром фильтре Backspace всегда стирает последний символ, не выходя из папки.")
-                    .font(.caption)
-                    .foregroundStyle(theme.resolvedSecondaryText)
-            }
-            Section("Управление мышью") {
-                Picker("Правая кнопка мыши", selection: $settings.rightClickMode) {
-                    ForEach(RightClickMode.allCases) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                }
-                Text("В режиме выделения короткий правый клик и перетаскивание выделяют файлы, а удержание (~0,4 с) или Ctrl+ПКМ открывает контекстное меню.")
-                    .font(.caption)
-                    .foregroundStyle(theme.resolvedSecondaryText)
-            }
-            Section("Примечание") {
-                Text("Закреплённые (Locked) и единственная вкладка панели не закрываются средней кнопкой мыши.")
-                    .font(.caption)
-                    .foregroundStyle(theme.resolvedSecondaryText)
-            }
-        }
-        .formStyle(.grouped)
-        .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
-        .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
     }
 
     private func shortcutsSection(theme: AppColorTheme) -> some View {
@@ -276,7 +202,7 @@ public struct SettingsWindowView: View {
                     .font(.caption)
                     .foregroundStyle(theme.resolvedSecondaryText)
                 Spacer()
-                Button("Сбросить") {
+                Button(L10n.t("settings.shortcuts.reset", "Сбросить по умолчанию")) {
                     recorder.recordingAction = nil
                     settings.resetShortcuts()
                 }

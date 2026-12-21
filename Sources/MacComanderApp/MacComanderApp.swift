@@ -106,7 +106,7 @@ struct MacComanderApp: App {
             )
         }
 
-        Window("Настройки приложения «MacComander»", id: SettingsWindowPersistence.windowID) {
+        Window(L10n.t("settings.window_title", "Настройки приложения «MacComander»"), id: SettingsWindowPersistence.windowID) {
             SettingsWindowView(settings: settings)
         }
         .windowResizability(.contentMinSize)
@@ -117,7 +117,7 @@ struct MacComanderApp: App {
             return WindowPlacement(rect.origin, size: rect.size)
         }
 
-        Window("Анализатор диска — MacComander", id: DiskAnalyzerViewModel.windowID) {
+        Window(L10n.t("analyzer.window_title", "Анализатор диска — MacComander"), id: DiskAnalyzerViewModel.windowID) {
             DiskAnalyzerWindowView(viewModel: tools.diskAnalyzer, workspace: workspace, settings: settings)
         }
         .defaultSize(width: 960, height: 640)
