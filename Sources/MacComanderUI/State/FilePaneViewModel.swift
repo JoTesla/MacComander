@@ -15,6 +15,7 @@ public final class FilePaneViewModel: ObservableObject {
     @Published public var cursorID: FileItem.ID?
     @Published public var showHiddenFiles: Bool
     @Published public var hideDSStoreFiles: Bool = true
+    @Published public var autoCalculateFolderSizes: Bool = false
     @Published public internal(set) var isLoading = false
     @Published public private(set) var loadingPath: String = ""
     @Published public var statusMessage: String = ""
@@ -161,6 +162,9 @@ public final class FilePaneViewModel: ObservableObject {
                 self.statusMessage = ""
                 self.restartWatcherIfNeeded(for: targetURL)
                 self.refreshDiskSpace(for: targetURL)
+                if self.autoCalculateFolderSizes {
+                    self.calculateSizesForAllDirectories()
+                }
             } catch is CancellationError {
                 return
             } catch {

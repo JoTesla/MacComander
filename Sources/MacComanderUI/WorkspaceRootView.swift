@@ -48,6 +48,7 @@ public struct WorkspaceRootView: View {
                     workspace: workspace,
                     interfaceScale: $interfaceScale,
                     showToolbarButtonLabels: settings.showToolbarButtonLabels,
+                    toolbarConfig: settings.toolbarConfig,
                     onMultiRename: {
                         tools.openMultiRename(items: selectedOrCursorItems(in: workspace.activePane))
                     },
@@ -76,6 +77,10 @@ public struct WorkspaceRootView: View {
                         tools.openRemoteConnections()
                     },
                     onOpenSettings: {
+                        openWindow(id: SettingsWindowPersistence.windowID)
+                    },
+                    onCustomizeToolbar: {
+                        settings.pendingSettingsTabSelection = "toolbar"
                         openWindow(id: SettingsWindowPersistence.windowID)
                     }
                 )

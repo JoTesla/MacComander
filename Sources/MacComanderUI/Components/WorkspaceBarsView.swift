@@ -5,36 +5,39 @@ import SwiftUI
 /// Верхняя панель инструментов MacComander.
 public struct TopToolbarView: View {
     @ObservedObject var workspace: WorkspaceViewModel
+    @ObservedObject var toolbarConfig: ToolbarConfigurationStore
     @Binding var interfaceScale: InterfaceScale
     let showToolbarButtonLabels: Bool
-    let onMultiRename: () -> Void
-    let onCompare: () -> Void
-    let onSyncDirs: () -> Void
-    let onChecksums: () -> Void
-    let onRemoteConnections: () -> Void
-    let onOpenSettings: () -> Void
+    let handlers: ToolbarActionHandlers
+    let onCustomizeToolbar: () -> Void
     @StateObject private var deckZState = DeckExpandZIndexState()
 
     public init(
         workspace: WorkspaceViewModel,
         interfaceScale: Binding<InterfaceScale>,
         showToolbarButtonLabels: Bool = true,
+        toolbarConfig: ToolbarConfigurationStore? = nil,
         onMultiRename: @escaping () -> Void = {},
         onCompare: @escaping () -> Void = {},
         onSyncDirs: @escaping () -> Void = {},
         onChecksums: @escaping () -> Void = {},
         onRemoteConnections: @escaping () -> Void = {},
-        onOpenSettings: @escaping () -> Void = {}
+        onOpenSettings: @escaping () -> Void = {},
+        onCustomizeToolbar: @escaping () -> Void = {}
     ) {
         self.workspace = workspace
+        self.toolbarConfig = toolbarConfig ?? ToolbarConfigurationStore.ephemeralDefault
         self._interfaceScale = interfaceScale
         self.showToolbarButtonLabels = showToolbarButtonLabels
-        self.onMultiRename = onMultiRename
-        self.onCompare = onCompare
-        self.onSyncDirs = onSyncDirs
-        self.onChecksums = onChecksums
-        self.onRemoteConnections = onRemoteConnections
-        self.onOpenSettings = onOpenSettings
+        self.handlers = ToolbarActionHandlers(
+            onMultiRename: onMultiRename,
+            onCompare: onCompare,
+            onSyncDirs: onSyncDirs,
+            onChecksums: onChecksums,
+            onRemoteConnections: onRemoteConnections,
+            onOpenSettings: onOpenSettings
+        )
+        self.onCustomizeToolbar = onCustomizeToolbar
     }
 
     public var body: some View {
@@ -47,7 +50,7 @@ public struct TopToolbarView: View {
                     interfaceScale: interfaceScale,
                     showLabel: showToolbarButtonLabels,
                     onUnmountVolume: { workspace.unmountVolume($0) },
-                    onConnectNetworkDrive: onRemoteConnections
+                    onConnectNetworkDrive: handlers.onRemoteConnections
                 ) { url in
                     workspace.navigateActivePane(to: url)
                 }
@@ -55,10 +58,17 @@ public struct TopToolbarView: View {
                 .clipped()
                 .layoutPriority(0)
 
-                actionsRow
+                if !toolbarConfig.enabledItems.isEmpty {
+                    ToolbarActionsStripView(
+                        workspace: workspace,
+                        items: toolbarConfig.enabledItems,
+                        showLabel: showToolbarButtonLabels,
+                        handlers: handlers
+                    )
                     .fixedSize(horizontal: true, vertical: false)
                     .layoutPriority(2)
                     .zIndex(1)
+                }
 
                 rightControls(for: rightMode)
                     .fixedSize(horizontal: true, vertical: false)
@@ -71,6 +81,9 @@ public struct TopToolbarView: View {
         .padding(.horizontal, ToolbarMetrics.toolbarHorizontalPadding)
         .padding(.vertical, showToolbarButtonLabels ? 6 : 7)
         .surfaceCard(isActive: false)
+        .contextMenu {
+            Button("Настроить тулбар…", action: onCustomizeToolbar)
+        }
     }
 
     private func resolveRightMode(innerWidth: CGFloat) -> ToolbarRightControlsMode {
@@ -83,7 +96,10 @@ public struct TopToolbarView: View {
             )
         } + spacing
         let compactVolumesW = CGFloat(items.count) * ToolbarVolumesLayoutPlanner.compactItemWidth + spacing
-        let actionsW = ToolbarAdaptiveLayoutPlanner.estimatedActionsWidth(showLabel: showToolbarButtonLabels)
+        let actionsW = ToolbarAdaptiveLayoutPlanner.estimatedActionsWidth(
+            items: toolbarConfig.enabledItems,
+            showLabel: showToolbarButtonLabels
+        )
         return ToolbarAdaptiveLayoutPlanner.mode(
             innerWidth: innerWidth,
             fullVolumesWidth: fullVolumesW,
@@ -132,96 +148,6 @@ public struct TopToolbarView: View {
                 pane: workspace.activePane,
                 interfaceScale: $interfaceScale,
                 showLabel: showToolbarButtonLabels
-            )
-        }
-    }
-
-    private var actionsRow: some View {
-        HStack(spacing: 2) {
-            ToolbarActionButton(
-                title: "Скрытые",
-                systemImage: workspace.activePane.showHiddenFiles ? "eye.fill" : "eye.slash",
-                tooltip: "Скрытые файлы (Cmd+.)",
-                showLabel: showToolbarButtonLabels,
-                isActive: workspace.activePane.showHiddenFiles
-            ) { workspace.toggleHiddenFiles() }
-
-            ToolbarActionButton(
-                title: "Уравнять",
-                systemImage: "equal.square",
-                tooltip: "Уравнять панели (Cmd+E)",
-                showLabel: showToolbarButtonLabels
-            ) { workspace.equalizePanels() }
-
-            ToolbarActionButton(
-                title: "Размеры",
-                systemImage: "chart.bar.xaxis",
-                tooltip: "Подсчитать размеры всех папок (Alt+Shift+Enter)",
-                showLabel: showToolbarButtonLabels
-            ) { workspace.activePane.calculateSizesForAllDirectories() }
-
-            ToolbarActionButton(
-                title: "Имена",
-                systemImage: "pencil.and.outline",
-                tooltip: "Групповое переименование (Cmd+M)",
-                showLabel: showToolbarButtonLabels,
-                action: onMultiRename
-            )
-
-            ToolbarActionButton(
-                title: "Сравнить",
-                systemImage: "rectangle.split.2x1",
-                tooltip: "Сравнить каталоги (Shift+F2) или 2 файла по содержимому",
-                showLabel: showToolbarButtonLabels,
-                action: onCompare
-            )
-
-            ToolbarActionButton(
-                title: "Синхр.",
-                systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard",
-                tooltip: "Синхронизация каталогов",
-                showLabel: showToolbarButtonLabels,
-                action: onSyncDirs
-            )
-
-            ToolbarActionButton(
-                title: "Хэши",
-                systemImage: "checkmark.shield",
-                tooltip: "Контрольные суммы (SHA256 / MD5 / CRC32)",
-                showLabel: showToolbarButtonLabels,
-                action: onChecksums
-            )
-
-            ToolbarActionButton(
-                title: "Сеть",
-                systemImage: "network",
-                tooltip: "Удалённые подключения (Cmd+K)",
-                showLabel: showToolbarButtonLabels,
-                action: onRemoteConnections
-            )
-
-            ToolbarActionButton(
-                title: "Поиск",
-                systemImage: "magnifyingglass",
-                tooltip: "Расширенный поиск (Cmd+F / Alt+F7)",
-                showLabel: showToolbarButtonLabels,
-                isActive: workspace.isSearchPresented
-            ) { workspace.openSearch() }
-
-            ToolbarActionButton(
-                title: "Терминал",
-                systemImage: "terminal",
-                tooltip: "Терминал (Ctrl+O / F9)",
-                showLabel: showToolbarButtonLabels,
-                isActive: workspace.showTerminal
-            ) { workspace.toggleTerminal() }
-
-            ToolbarActionButton(
-                title: "Настройки",
-                systemImage: "gearshape",
-                tooltip: "Настройки (⌘,)",
-                showLabel: showToolbarButtonLabels,
-                action: onOpenSettings
             )
         }
     }

@@ -83,6 +83,7 @@ public final class AppSettingsStore: ObservableObject {
     @Published public internal(set) var previewTheme: AppColorTheme?
 
     public let updater: AppUpdateCoordinator
+    public let toolbarConfig: ToolbarConfigurationStore
     internal let systemIsDarkProvider: @MainActor () -> Bool
     private var systemAppearanceCancellable: AnyCancellable?
     private let defaults: UserDefaults
@@ -107,11 +108,13 @@ public final class AppSettingsStore: ObservableObject {
         defaults: UserDefaults = .standard,
         storageKey: String = AppSettingsStore.defaultStorageKey,
         updater: AppUpdateCoordinator? = nil,
+        toolbarConfig: ToolbarConfigurationStore? = nil,
         systemIsDarkProvider: (@MainActor () -> Bool)? = nil
     ) {
         self.defaults = defaults
         self.storageKey = storageKey
         self.updater = updater ?? AppUpdateCoordinator(defaults: defaults)
+        self.toolbarConfig = toolbarConfig ?? ToolbarConfigurationStore(defaults: defaults)
         self.systemIsDarkProvider = systemIsDarkProvider ?? { SystemAppearanceObserver.shared.isSystemDark }
         self.showTabCloseButtons = true
         self.showPathInTabTitle = true

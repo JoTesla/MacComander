@@ -5,6 +5,7 @@ import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
     case interface = "Интерфейс"
+    case toolbar = "Кнопки тулбара"
     case shortcuts = "Горячие клавиши"
     case themes = "Цветовые схемы"
     case updates = "Обновления"
@@ -15,6 +16,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     var symbolName: String {
         switch self {
         case .interface: return "slider.horizontal.3"
+        case .toolbar: return "menubar.rectangle"
         case .shortcuts: return "keyboard"
         case .themes: return "paintpalette"
         case .updates: return "arrow.down.circle"

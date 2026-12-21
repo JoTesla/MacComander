@@ -37,10 +37,13 @@ struct AboutSettingsTests {
         #expect(body.contains("arm64"))
     }
 
-    @Test("SettingsTab включает вкладку «О программе» последней с иконкой info.circle")
+    @Test("SettingsTab включает вкладки «Кнопки тулбара» и «О программе»")
     func settingsTabIncludesAbout() {
         let all = SettingsTab.allCases
-        #expect(all.count == 6)
+        #expect(all.count == 7)
+        #expect(all.contains(.toolbar))
+        #expect(SettingsTab.toolbar.rawValue == "Кнопки тулбара")
+        #expect(SettingsTab.toolbar.symbolName == "menubar.rectangle")
         #expect(all.last == .about)
         #expect(SettingsTab.about.rawValue == "О программе")
         #expect(SettingsTab.about.symbolName == "info.circle")

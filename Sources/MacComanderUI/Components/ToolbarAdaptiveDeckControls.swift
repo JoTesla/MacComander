@@ -11,11 +11,6 @@ public enum ToolbarRightControlsMode: String, Sendable, Equatable {
 
 /// Расчёт адаптивного переключения правых блоков тулбара: полный вид -> веер карт -> тулбокс-меню.
 public enum ToolbarAdaptiveLayoutPlanner {
-    private static let actionTitles = [
-        "Скрытые", "Уравнять", "Размеры", "Имена", "Сравнить",
-        "Синхр.", "Хэши", "Сеть", "Поиск", "Терминал", "Настройки"
-    ]
-
     public static func viewModeExpandedWidth(showLabel: Bool) -> CGFloat {
         let segW = showLabel ? ToolbarMetrics.scaleLabeledSegmentWidth : ToolbarMetrics.scaleCompactSegmentSize
         return CGFloat(PaneViewMode.allCases.count) * segW
@@ -31,14 +26,18 @@ public enum ToolbarAdaptiveLayoutPlanner {
         showLabel ? 50 : 32
     }
 
-    public static func estimatedActionsWidth(showLabel: Bool) -> CGFloat {
-        let spacing = CGFloat(max(0, actionTitles.count - 1)) * 2
+    public static func estimatedActionsWidth(
+        items: [ToolbarItemID] = ToolbarItemID.defaultEnabledItems,
+        showLabel: Bool
+    ) -> CGFloat {
+        guard !items.isEmpty else { return 0 }
+        let spacing = CGFloat(max(0, items.count - 1)) * 2
         if !showLabel {
-            return CGFloat(actionTitles.count) * ToolbarMetrics.compactButtonSize + spacing
+            return CGFloat(items.count) * ToolbarMetrics.compactButtonSize + spacing
         }
         let font = NSFont.systemFont(ofSize: 9, weight: .medium)
-        let widths = actionTitles.reduce(CGFloat(0)) { total, title in
-            let textW = ceil((title as NSString).size(withAttributes: [.font: font]).width)
+        let widths = items.reduce(CGFloat(0)) { total, item in
+            let textW = ceil((item.title as NSString).size(withAttributes: [.font: font]).width)
             return total + max(ToolbarMetrics.labeledButtonMinWidth, textW + 10)
         }
         return widths + spacing

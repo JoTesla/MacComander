@@ -1,0 +1,171 @@
+import CoreModels
+import SwiftUI
+
+/// Состояние фильтрации и поиска в разделе «Кнопки тулбара».
+@MainActor
+private final class ToolbarSettingsViewState: ObservableObject {
+    @Published var searchQuery = ""
+    @Published var selectedCategory: ToolbarItemCategory? = nil
+}
+
+/// Раздел настроек для управления видимостью и порядком кнопок верхнего тулбара.
+struct ToolbarSettingsSectionView: View {
+    @ObservedObject var settings: AppSettingsStore
+    @ObservedObject var toolbarConfig: ToolbarConfigurationStore
+    @StateObject private var vm = ToolbarSettingsViewState()
+
+    private var isFiltering: Bool {
+        !vm.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || vm.selectedCategory != nil
+    }
+
+    private var filteredItems: [ToolbarItemID] {
+        let query = vm.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return toolbarConfig.orderedItems.filter { item in
+            if let category = vm.selectedCategory, item.category != category {
+                return false
+            }
+            guard !query.isEmpty else { return true }
+            return item.title.lowercased().contains(query)
+                || item.tooltip.lowercased().contains(query)
+                || item.category.title.lowercased().contains(query)
+        }
+    }
+
+    var body: some View {
+        let theme = settings.activeTheme
+        VStack(alignment: .leading, spacing: 10) {
+            filterHeader(theme: theme)
+            listContent(theme: theme)
+            footerBar(theme: theme)
+        }
+        .foregroundStyle(theme.resolvedPrimaryText)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func filterHeader(theme: AppColorTheme) -> some View {
+        HStack(spacing: 8) {
+            TextField("Поиск кнопки…", text: $vm.searchQuery)
+                .textFieldStyle(.roundedBorder)
+
+            Picker("Категория", selection: $vm.selectedCategory) {
+                Text("Все").tag(Optional<ToolbarItemCategory>.none)
+                ForEach(ToolbarItemCategory.allCases) { category in
+                    Text(category.title).tag(Optional<ToolbarItemCategory>.some(category))
+                }
+            }
+            .labelsHidden()
+            .frame(width: 140)
+
+            Button("Сбросить по умолчанию") {
+                toolbarConfig.resetToDefaults()
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+    }
+
+    private func listContent(theme: AppColorTheme) -> some View {
+        let items = filteredItems
+        return Group {
+            if items.isEmpty {
+                VStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.title2)
+                        .foregroundStyle(theme.resolvedSecondaryText)
+                    Text("Кнопки по запросу не найдены")
+                        .foregroundStyle(theme.resolvedSecondaryText)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
+                )
+            } else {
+                List {
+                    ForEach(items) { item in
+                        row(for: item, theme: theme, allowReorder: !isFiltering)
+                    }
+                    .onMove { source, destination in
+                        guard !isFiltering else { return }
+                        toolbarConfig.moveItems(fromOffsets: source, toOffset: destination)
+                    }
+                }
+                .listStyle(.inset)
+                .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
+                )
+            }
+        }
+    }
+
+    private func row(for item: ToolbarItemID, theme: AppColorTheme, allowReorder: Bool) -> some View {
+        let enabledBinding = Binding<Bool>(
+            get: { toolbarConfig.isEnabled(item) },
+            set: { toolbarConfig.setEnabled(item, $0) }
+        )
+        return HStack(spacing: 10) {
+            Image(systemName: "line.3.horizontal")
+                .font(.caption)
+                .foregroundStyle(theme.resolvedSecondaryText.opacity(allowReorder ? 0.85 : 0.25))
+                .frame(width: 14)
+
+            Toggle("", isOn: enabledBinding)
+                .toggleStyle(.checkbox)
+                .labelsHidden()
+
+            Image(systemName: item.symbolName)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(toolbarConfig.isEnabled(item) ? theme.resolvedAccentColor : theme.resolvedSecondaryText)
+                .frame(width: 22)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title)
+                    .font(.body.weight(.medium))
+                    .lineLimit(1)
+                Text(item.tooltip)
+                    .font(.caption)
+                    .foregroundStyle(theme.resolvedSecondaryText)
+                    .lineLimit(1)
+            }
+
+            Spacer()
+
+            Text(item.category.title)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(theme.resolvedSecondaryText)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.06) : theme.elevatedBackground.swiftUIColor)
+                )
+        }
+        .padding(.vertical, 2)
+        .listRowBackground(Color.clear)
+    }
+
+    private func footerBar(theme: AppColorTheme) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text("Активно кнопок: \(toolbarConfig.enabledItems.count) из \(ToolbarItemID.allCases.count)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(theme.resolvedSecondaryText)
+                Spacer()
+                if isFiltering {
+                    Text("Очистите поиск и фильтр, чтобы менять порядок перетаскиванием.")
+                        .font(.caption)
+                        .foregroundStyle(theme.resolvedSecondaryText)
+                } else {
+                    Text("Перетаскивайте строки, чтобы изменить порядок кнопок.")
+                        .font(.caption)
+                        .foregroundStyle(theme.resolvedSecondaryText)
+                }
+            }
+            Text("Окно настроек всегда доступно по ⌘, и через меню приложения, даже если скрыть кнопку «Настройки».")
+                .font(.caption2)
+                .foregroundStyle(theme.resolvedSecondaryText.opacity(0.85))
+        }
+    }
+}

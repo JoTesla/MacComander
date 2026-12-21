@@ -33,6 +33,8 @@ public struct SettingsWindowView: View {
                 switch recorder.selectedTab {
                 case .interface:
                     tabsSection(theme: theme)
+                case .toolbar:
+                    ToolbarSettingsSectionView(settings: settings, toolbarConfig: settings.toolbarConfig)
                 case .shortcuts:
                     shortcutsSection(theme: theme)
                 case .themes:
@@ -71,15 +73,16 @@ public struct SettingsWindowView: View {
     }
 
     private func applyPendingTabSelection(_ requested: String?) {
-        if requested == "updates" { recorder.selectedTab = .updates; settings.pendingSettingsTabSelection = nil }
+        if requested == "toolbar" { recorder.selectedTab = .toolbar; settings.pendingSettingsTabSelection = nil }
+        else if requested == "updates" { recorder.selectedTab = .updates; settings.pendingSettingsTabSelection = nil }
         else if requested == "permissions" { recorder.selectedTab = .permissions; settings.pendingSettingsTabSelection = nil }
         else if requested == "about" { recorder.selectedTab = .about; settings.pendingSettingsTabSelection = nil }
     }
 
     private func settingsTabBar(theme: AppColorTheme) -> some View {
-        HStack(spacing: 4) {
-            Spacer()
-            ForEach(SettingsTab.allCases) { tab in
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 4) {
+                ForEach(SettingsTab.allCases) { tab in
                 let isSelected = recorder.selectedTab == tab
                 let isHovered = recorder.hoveredTab == tab
                 let tabShape = RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -126,11 +129,12 @@ public struct SettingsWindowView: View {
                 .onHover { hovered in
                     recorder.hoveredTab = hovered ? tab : (recorder.hoveredTab == tab ? nil : recorder.hoveredTab)
                 }
+                }
             }
-            Spacer()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
         .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.elevatedBackground.swiftUIColor.opacity(0.8))
     }
 

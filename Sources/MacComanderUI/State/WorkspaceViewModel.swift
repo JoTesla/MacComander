@@ -12,6 +12,7 @@ public final class WorkspaceViewModel: ObservableObject {
     @Published public private(set) var panelFocusToken: UInt64 = 1
     @Published public var showTerminal: Bool = false
     @Published public var isSearchPresented: Bool = false
+    @Published public var autoCalculateFolderSizes: Bool = false
     @Published public internal(set) var volumes: [VolumeEntry] = []
     @Published public var lastNotification: String = "Готово к работе"
     @Published public private(set) var notificationToken: UInt64 = 0
@@ -209,9 +210,24 @@ public final class WorkspaceViewModel: ObservableObject {
         let newValue = !activePane.showHiddenFiles
         leftPane.showHiddenFiles = newValue
         rightPane.showHiddenFiles = newValue
+        objectWillChange.send()
         leftPane.reload(preservingSelection: true)
         rightPane.reload(preservingSelection: true)
         persistSession()
+    }
+
+    /// Переключает автоматический подсчёт размеров папок в обеих панелях.
+    public func toggleAutoFolderSizes() {
+        let newValue = !autoCalculateFolderSizes
+        autoCalculateFolderSizes = newValue
+        leftPane.autoCalculateFolderSizes = newValue
+        rightPane.autoCalculateFolderSizes = newValue
+        if newValue {
+            activePane.calculateSizesForAllDirectories()
+        } else {
+            leftPane.cancelAllSizeCalculations()
+            rightPane.cancelAllSizeCalculations()
+        }
     }
 
     /// Обновляет политику скрытия `.DS_Store` и при необходимости перечитывает открытые панели.
