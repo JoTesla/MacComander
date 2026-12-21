@@ -223,7 +223,10 @@ public final class WorkspaceViewModel: ObservableObject {
         leftPane.autoCalculateFolderSizes = newValue
         rightPane.autoCalculateFolderSizes = newValue
         if newValue {
-            activePane.calculateSizesForAllDirectories()
+            activePane.startAutoFolderSizeScanning(for: activePane.currentURL)
+            if inactivePane.currentURL != activePane.currentURL {
+                inactivePane.startAutoFolderSizeScanning(for: inactivePane.currentURL)
+            }
         } else {
             leftPane.cancelAllSizeCalculations()
             rightPane.cancelAllSizeCalculations()

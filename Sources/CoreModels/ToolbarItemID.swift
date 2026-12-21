@@ -37,6 +37,7 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
     case compareFiles
     case syncDirs
     case checksums
+    case diskAnalyzer
     case network
     case search
     case terminal
@@ -63,6 +64,8 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
             return "Синхр."
         case .checksums:
             return "Хэши"
+        case .diskAnalyzer:
+            return "Анализ"
         case .network:
             return "Сеть"
         case .search:
@@ -93,6 +96,8 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
             return "arrow.triangle.2.circlepath.doc.on.clipboard"
         case .checksums:
             return "checkmark.shield"
+        case .diskAnalyzer:
+            return "chart.pie"
         case .network:
             return "network"
         case .search:
@@ -133,6 +138,8 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
             return "Синхронизация каталогов"
         case .checksums:
             return "Контрольные суммы (SHA256 / MD5 / CRC32)"
+        case .diskAnalyzer:
+            return "Анализатор дискового пространства (Sunburst)"
         case .network:
             return "Удалённые подключения (Cmd+K)"
         case .search:
@@ -151,7 +158,7 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
             return .view
         case .syncPanels, .search:
             return .navigation
-        case .folderSizes, .autoFolderSizes, .multiRename, .compareFiles, .syncDirs, .checksums, .terminal:
+        case .folderSizes, .autoFolderSizes, .multiRename, .compareFiles, .syncDirs, .checksums, .diskAnalyzer, .terminal:
             return .tools
         case .network:
             return .network

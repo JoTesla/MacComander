@@ -21,6 +21,7 @@ public struct TopToolbarView: View {
         onCompare: @escaping () -> Void = {},
         onSyncDirs: @escaping () -> Void = {},
         onChecksums: @escaping () -> Void = {},
+        onDiskAnalyzer: @escaping () -> Void = {},
         onRemoteConnections: @escaping () -> Void = {},
         onOpenSettings: @escaping () -> Void = {},
         onCustomizeToolbar: @escaping () -> Void = {}
@@ -34,6 +35,7 @@ public struct TopToolbarView: View {
             onCompare: onCompare,
             onSyncDirs: onSyncDirs,
             onChecksums: onChecksums,
+            onDiskAnalyzer: onDiskAnalyzer,
             onRemoteConnections: onRemoteConnections,
             onOpenSettings: onOpenSettings
         )

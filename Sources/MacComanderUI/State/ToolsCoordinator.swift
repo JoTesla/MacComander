@@ -42,6 +42,7 @@ public final class ToolsCoordinator: ObservableObject {
     }
     @Published public private(set) var remoteProfileNames: [UUID: String] = [:]
 
+    public let diskAnalyzer = DiskAnalyzerViewModel()
     private let quickLook = QuickLookController.shared
 
     public init() {
@@ -208,6 +209,10 @@ public final class ToolsCoordinator: ObservableObject {
 
     public func openRemoteConnections() {
         isRemoteConnectionsPresented = true
+    }
+
+    public func openDiskAnalyzer(rootURL: URL) {
+        diskAnalyzer.open(rootURL: rootURL)
     }
 
     public func closeRemoteConnections() {

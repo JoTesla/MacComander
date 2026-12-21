@@ -30,6 +30,7 @@ public final class FilePaneViewModel: ObservableObject {
 
     private let fileReader: LocalFileReader
     let sizeCalculator: DirectorySizeCalculator
+    let folderSizeCache: FolderSizeCache = .shared
     private let volumeReader: VolumeInfoReader
     let archiveProvider: ArchiveVFSProvider = ArchiveVFSProvider()
     var networkProvider: NetworkVFSProvider?
@@ -37,6 +38,7 @@ public final class FilePaneViewModel: ObservableObject {
     private var watchedURL: URL?
     private var loadTask: Task<Void, Never>?
     var sizeTask: Task<Void, Never>?
+    var sizeRefreshTask: Task<Void, Never>?
     var itemSizeTasks: [FileItem.ID: Task<Void, Never>] = [:]
     var cachedDirectorySizes: [FileItem.ID: Int64] = [:]
     var cachedDirectorySizesLocation: VFSLocation?
@@ -143,13 +145,12 @@ public final class FilePaneViewModel: ObservableObject {
                 let loaded = try await reader(targetURL, includeHidden)
                 guard !Task.isCancelled, let self else { return }
                 let filtered = Self.excludingDSStore(loaded, hideDSStore: hideDSStore)
-                let sorted = descriptor.sort(filtered)
-                self.items = self.applyCachedDirectorySizes(to: sorted, location: .local(targetURL))
-                if preservingSelection {
-                    self.selectedIDs.formIntersection(Set(sorted.map(\.id)))
-                } else {
-                    self.selectedIDs.removeAll()
-                }
+                let withLocalCache = self.applyCachedDirectorySizes(to: filtered, location: .local(targetURL))
+                let hydrated = self.autoCalculateFolderSizes ? await self.applyTreeCacheSizes(to: withLocalCache) : withLocalCache
+                guard !Task.isCancelled else { return }
+                let sorted = descriptor.sort(hydrated)
+                self.items = sorted
+                if preservingSelection { self.selectedIDs.formIntersection(Set(sorted.map(\.id))) } else { self.selectedIDs.removeAll() }
                 let effectivePending = pendingCursorID ?? self.pendingNavigationCursorID
                 self.pendingNavigationCursorID = nil
                 if let effectivePending, sorted.contains(where: { $0.id == effectivePending }) {
@@ -157,14 +158,10 @@ public final class FilePaneViewModel: ObservableObject {
                 } else if self.cursorID == nil || !sorted.contains(where: { $0.id == self.cursorID }) {
                     self.cursorID = sorted.first?.id
                 }
-                self.isLoading = false
-                self.loadingPath = ""
-                self.statusMessage = ""
+                self.isLoading = false; self.loadingPath = ""; self.statusMessage = ""
                 self.restartWatcherIfNeeded(for: targetURL)
                 self.refreshDiskSpace(for: targetURL)
-                if self.autoCalculateFolderSizes {
-                    self.calculateSizesForAllDirectories()
-                }
+                if self.autoCalculateFolderSizes { self.startAutoFolderSizeScanning(for: targetURL) }
             } catch is CancellationError {
                 return
             } catch {
@@ -280,15 +277,13 @@ public final class FilePaneViewModel: ObservableObject {
         guard watchedURL != normalized else { return }
         directoryWatcher?.stop()
         watchedURL = normalized
-        let watcher = DirectoryWatcher(
-            directoryURL: normalized,
-            debounceInterval: watcherDebounceInterval
-        ) { [weak self] in
+        let watcher = DirectoryWatcher(directoryURL: normalized, debounceInterval: watcherDebounceInterval) { [weak self] in
             Task { @MainActor [weak self] in
-                self?.reload(preservingSelection: true)
+                guard let self else { return }
+                if self.autoCalculateFolderSizes { await self.folderSizeCache.invalidate(url: normalized) }
+                self.reload(preservingSelection: true)
             }
         }
-        watcher.startAsync()
-        directoryWatcher = watcher
+        watcher.startAsync(); directoryWatcher = watcher
     }
 }

@@ -14,7 +14,7 @@ struct ToolbarConfigurationTests {
         return (defaults, suite)
     }
 
-    @Test("Набор по умолчанию при чистых UserDefaults включает 11 кнопок без autoFolderSizes")
+    @Test("Набор по умолчанию при чистых UserDefaults включает 12 кнопок без autoFolderSizes")
     @MainActor
     func defaultsOnFreshStorage() {
         let (defaults, suite) = makeDefaults("Defaults")
@@ -24,9 +24,10 @@ struct ToolbarConfigurationTests {
         #expect(store.enabledItems == ToolbarItemID.defaultEnabledItems)
         #expect(store.orderedItems == ToolbarItemID.allCases)
         #expect(!store.isEnabled(.autoFolderSizes))
+        #expect(store.isEnabled(.diskAnalyzer))
         #expect(store.isEnabled(.settings))
-        #expect(store.enabledItems.count == 11)
-        #expect(ToolbarItemID.allCases.count == 12)
+        #expect(store.enabledItems.count == 12)
+        #expect(ToolbarItemID.allCases.count == 13)
     }
 
     @Test("Сериализация видимости кнопок (включая скрытие settings и пустой список)")

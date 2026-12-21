@@ -116,6 +116,11 @@ struct MacComanderApp: App {
             )
             return WindowPlacement(rect.origin, size: rect.size)
         }
+
+        Window("Анализатор диска — MacComander", id: DiskAnalyzerViewModel.windowID) {
+            DiskAnalyzerWindowView(viewModel: tools.diskAnalyzer, workspace: workspace, settings: settings)
+        }
+        .defaultSize(width: 960, height: 640)
     }
 }
 

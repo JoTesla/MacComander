@@ -12,11 +12,11 @@ private final class MaskDialogState: ObservableObject {
 
 /// Корневое представление рабочего пространства MacComander.
 public struct WorkspaceRootView: View {
-    @Environment(\.openWindow) private var openWindow
-    @Binding private var interfaceScale: InterfaceScale
-    @ObservedObject private var workspace: WorkspaceViewModel
-    @ObservedObject private var tools: ToolsCoordinator
-    @ObservedObject private var settings: AppSettingsStore
+    @Environment(\.openWindow) var openWindow
+    @Binding var interfaceScale: InterfaceScale
+    @ObservedObject var workspace: WorkspaceViewModel
+    @ObservedObject var tools: ToolsCoordinator
+    @ObservedObject var settings: AppSettingsStore
     @StateObject private var operations = OperationsCoordinator()
     @StateObject private var maskDialog = MaskDialogState()
     @StateObject private var driveAnchors = PanelDriveMenuAnchors()
@@ -44,47 +44,8 @@ public struct WorkspaceRootView: View {
             }
 
             VStack(spacing: interfaceScale.padding) {
-                TopToolbarView(
-                    workspace: workspace,
-                    interfaceScale: $interfaceScale,
-                    showToolbarButtonLabels: settings.showToolbarButtonLabels,
-                    toolbarConfig: settings.toolbarConfig,
-                    onMultiRename: {
-                        tools.openMultiRename(items: selectedOrCursorItems(in: workspace.activePane))
-                    },
-                    onCompare: {
-                        if let message = tools.openCompare(
-                            activePane: workspace.activePane,
-                            leftPane: workspace.leftPane,
-                            rightPane: workspace.rightPane
-                        ) {
-                            workspace.postNotification(message)
-                        }
-                    },
-                    onSyncDirs: {
-                        tools.openSyncDirs(
-                            leftURL: workspace.leftPane.currentURL,
-                            rightURL: workspace.rightPane.currentURL
-                        )
-                    },
-                    onChecksums: {
-                        tools.openChecksums(
-                            items: selectedOrCursorItems(in: workspace.activePane),
-                            directory: workspace.activePane.currentURL
-                        )
-                    },
-                    onRemoteConnections: {
-                        tools.openRemoteConnections()
-                    },
-                    onOpenSettings: {
-                        openWindow(id: SettingsWindowPersistence.windowID)
-                    },
-                    onCustomizeToolbar: {
-                        settings.pendingSettingsTabSelection = "toolbar"
-                        openWindow(id: SettingsWindowPersistence.windowID)
-                    }
-                )
-                .zIndex(20)
+                topToolbarView()
+                    .zIndex(20)
 
                 HSplitView {
                     panelCard(side: .left, pane: workspace.leftPane)
@@ -267,7 +228,7 @@ public struct WorkspaceRootView: View {
         return pane.visibleItems.first(where: { $0.id == id })
     }
 
-    private func selectedOrCursorItems(in pane: FilePaneViewModel) -> [FileItem] {
+    func selectedOrCursorItems(in pane: FilePaneViewModel) -> [FileItem] {
         let selected = pane.visibleItems.filter { pane.selectedIDs.contains($0.id) && !$0.isParentEntry }
         return selected.isEmpty ? (currentCursorItem(in: pane).map { [$0] } ?? []) : selected
     }

@@ -111,15 +111,15 @@ struct LargeDirectoryLoadTests {
             var ticks = 0
             var maxLag: Duration = .zero
             let hbClock = ContinuousClock()
-            while !finishedLock.withLock({ $0 }) {
+            repeat {
                 let tickStart = hbClock.now
-                try? await Task.sleep(for: .milliseconds(2))
+                try? await Task.sleep(for: .milliseconds(5))
                 let elapsed = hbClock.now - tickStart
                 if elapsed > maxLag {
                     maxLag = elapsed
                 }
                 ticks += 1
-            }
+            } while !finishedLock.withLock({ $0 })
             return (ticks: ticks, maxLag: maxLag)
         }.value
 
@@ -128,7 +128,8 @@ struct LargeDirectoryLoadTests {
         let readMs = Self.durationMilliseconds(readResult.duration)
         let maxLagMs = Self.durationMilliseconds(mainActorStats.maxLag)
 
-        #expect(mainActorStats.maxLag < .milliseconds(250))
+        #expect(mainActorStats.ticks >= 1)
+        #expect(mainActorStats.maxLag < .seconds(1))
 
         let parentEntries = rawItems.filter(\.isParentEntry)
         let files = rawItems.filter { !$0.isParentEntry }

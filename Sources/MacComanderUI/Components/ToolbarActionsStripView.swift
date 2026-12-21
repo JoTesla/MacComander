@@ -7,6 +7,7 @@ public struct ToolbarActionHandlers {
     public let onCompare: () -> Void
     public let onSyncDirs: () -> Void
     public let onChecksums: () -> Void
+    public let onDiskAnalyzer: () -> Void
     public let onRemoteConnections: () -> Void
     public let onOpenSettings: () -> Void
 
@@ -15,6 +16,7 @@ public struct ToolbarActionHandlers {
         onCompare: @escaping () -> Void = {},
         onSyncDirs: @escaping () -> Void = {},
         onChecksums: @escaping () -> Void = {},
+        onDiskAnalyzer: @escaping () -> Void = {},
         onRemoteConnections: @escaping () -> Void = {},
         onOpenSettings: @escaping () -> Void = {}
     ) {
@@ -22,6 +24,7 @@ public struct ToolbarActionHandlers {
         self.onCompare = onCompare
         self.onSyncDirs = onSyncDirs
         self.onChecksums = onChecksums
+        self.onDiskAnalyzer = onDiskAnalyzer
         self.onRemoteConnections = onRemoteConnections
         self.onOpenSettings = onOpenSettings
     }
@@ -96,6 +99,8 @@ public struct ToolbarActionsStripView: View {
             handlers.onSyncDirs()
         case .checksums:
             handlers.onChecksums()
+        case .diskAnalyzer:
+            handlers.onDiskAnalyzer()
         case .network:
             handlers.onRemoteConnections()
         case .search:

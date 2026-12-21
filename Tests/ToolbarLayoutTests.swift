@@ -113,7 +113,7 @@ struct ToolbarLayoutTests {
         let actionsW = ToolbarAdaptiveLayoutPlanner.estimatedActionsWidth(showLabel: true)
 
         let wideMode = ToolbarAdaptiveLayoutPlanner.mode(
-            innerWidth: 1500, fullVolumesWidth: fullVolumesW, compactVolumesWidth: compactVolumesW,
+            innerWidth: 1580, fullVolumesWidth: fullVolumesW, compactVolumesWidth: compactVolumesW,
             actionsWidth: actionsW, showLabel: true
         )
         #expect(wideMode == .expanded)

@@ -107,6 +107,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
                 itemSizes: visibleItems.map(\.size),
                 selectedIDs: pane.selectedIDs,
                 calculatingSizeIDs: pane.calculatingSizeIDs,
+                showSizeBars: pane.autoCalculateFolderSizes,
                 quickFilterText: pane.quickFilterText,
                 scale: scale,
                 theme: theme
@@ -114,6 +115,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             let didReload = context.coordinator.lastSignature != signature
             if didReload {
                 context.coordinator.lastSignature = signature
+                context.coordinator.cachedSizeBarFractions = ThemedTableViews.sizeBarFractions(for: visibleItems, enabled: pane.autoCalculateFolderSizes)
                 context.coordinator.isProgrammaticSelection = true
                 tableView.reloadData()
                 context.coordinator.isProgrammaticSelection = false
@@ -145,6 +147,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
             let itemSizes: [Int64?]
             let selectedIDs: Set<String>
             let calculatingSizeIDs: Set<String>
+            let showSizeBars: Bool
             let quickFilterText: String
             let scale: InterfaceScale
             let theme: AppColorTheme
@@ -153,6 +156,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         var parent: FileTableViewRepresentable
         weak var tableView: CommanderTableView?
         var lastSignature: RenderSignature?
+        var cachedSizeBarFractions: [FileItem.ID: CGFloat] = [:]
         var lastTheme: AppColorTheme?
         var lastIsActivePanel: Bool?
         var lastScale: InterfaceScale?
@@ -272,21 +276,15 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         }
 
         public func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-            let rowView = (tableView.makeView(withIdentifier: Self.rowReuseIdentifier, owner: nil) as? ThemedTableRowView)
-                ?? ThemedTableRowView()
+            let rowView = (tableView.makeView(withIdentifier: Self.rowReuseIdentifier, owner: nil) as? ThemedTableRowView) ?? ThemedTableRowView()
             rowView.identifier = Self.rowReuseIdentifier
-            rowView.theme = parent.theme
-            rowView.isActivePanel = parent.isActivePanel
-            let items = parent.pane.visibleItems
-            if items.indices.contains(row) {
-                let id = items[row].id
-                rowView.isMarkedItem = parent.pane.selectedIDs.contains(id)
-                rowView.isCalculatingSize = parent.pane.calculatingSizeIDs.contains(id)
-            } else {
-                rowView.isMarkedItem = false
-                rowView.isCalculatingSize = false
-            }
-            rowView.updateShimmer()
+            let items = parent.pane.visibleItems, item = items.indices.contains(row) ? items[row] : nil
+            ThemedTableViews.configureRowView(
+                rowView, item: item, theme: parent.theme, isActivePanel: parent.isActivePanel,
+                isMarked: item.map { parent.pane.selectedIDs.contains($0.id) } ?? false,
+                isCalculating: item.map { parent.pane.calculatingSizeIDs.contains($0.id) } ?? false,
+                sizeBarFraction: item.flatMap { cachedSizeBarFractions[$0.id] } ?? 0
+            )
             return rowView
         }
 
