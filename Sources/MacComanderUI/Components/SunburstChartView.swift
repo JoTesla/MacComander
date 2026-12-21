@@ -2,140 +2,8 @@ import CoreFileSystem
 import CoreModels
 import SwiftUI
 
-/// Один сектор кольцевой диаграммы Sunburst.
-public struct SunburstSegment: Identifiable, Sendable {
-    public let id: String
-    public let node: FolderSizeNode
-    public let ring: Int
-    public let startAngle: Double
-    public let endAngle: Double
-    public let colorIndex: Int
-    public let share: Double
-
-    public init(
-        id: String,
-        node: FolderSizeNode,
-        ring: Int,
-        startAngle: Double,
-        endAngle: Double,
-        colorIndex: Int,
-        share: Double
-    ) {
-        self.id = id
-        self.node = node
-        self.ring = ring
-        self.startAngle = startAngle
-        self.endAngle = endAngle
-        self.colorIndex = colorIndex
-        self.share = share
-    }
-}
-
-/// Чистый расчёт геометрии и hit-test интерактивной диаграммы Sunburst.
-public enum SunburstLayoutBuilder {
-    public static func buildSegments(
-        root: FolderSizeNode,
-        maxRings: Int = 4,
-        minShare: Double = 0.012
-    ) -> [SunburstSegment] {
-        guard root.sizeBytes > 0 else { return [] }
-        var output: [SunburstSegment] = []
-        let total = Double(root.sizeBytes)
-
-        func appendLevel(
-            children: [FolderSizeNode],
-            parentTotal: Double,
-            startAngle: Double,
-            endAngle: Double,
-            ring: Int,
-            baseColorIndex: Int
-        ) {
-            guard ring < maxRings, parentTotal > 0, endAngle > startAngle else { return }
-            let span = endAngle - startAngle
-            var cursor = startAngle
-            for (idx, child) in children.enumerated() where child.sizeBytes > 0 {
-                let globalShare = Double(child.sizeBytes) / total
-                let localRatio = Double(child.sizeBytes) / parentTotal
-                let sweep = span * localRatio
-                guard globalShare >= minShare, sweep > 0.01 else {
-                    cursor += sweep
-                    continue
-                }
-                let segStart = cursor
-                let segEnd = min(endAngle, cursor + sweep)
-                let colorIdx = ring == 0 ? idx : baseColorIndex
-                output.append(
-                    SunburstSegment(
-                        id: "\(ring):\(child.id)",
-                        node: child,
-                        ring: ring,
-                        startAngle: segStart,
-                        endAngle: segEnd,
-                        colorIndex: colorIdx,
-                        share: globalShare
-                    )
-                )
-                if child.isDirectory && !child.children.isEmpty {
-                    appendLevel(
-                        children: child.children,
-                        parentTotal: Double(child.sizeBytes),
-                        startAngle: segStart,
-                        endAngle: segEnd,
-                        ring: ring + 1,
-                        baseColorIndex: colorIdx
-                    )
-                }
-                cursor = segEnd
-            }
-        }
-
-        appendLevel(
-            children: root.children,
-            parentTotal: total,
-            startAngle: -.pi / 2,
-            endAngle: 1.5 * .pi,
-            ring: 0,
-            baseColorIndex: 0
-        )
-        return output
-    }
-
-    public static func hitTest(
-        point: CGPoint,
-        center: CGPoint,
-        innerRadius: CGFloat,
-        ringWidth: CGFloat,
-        segments: [SunburstSegment]
-    ) -> SunburstSegment? {
-        let dx = point.x - center.x
-        let dy = point.y - center.y
-        let distance = hypot(dx, dy)
-        guard distance >= innerRadius, ringWidth > 0 else { return nil }
-        let ring = Int((distance - innerRadius) / ringWidth)
-        var angle = atan2(dy, dx)
-        if angle < -.pi / 2 {
-            angle += 2 * .pi
-        }
-        return segments.first { seg in
-            seg.ring == ring && angle >= seg.startAngle && angle <= seg.endAngle
-        }
-    }
-
-    public static func paletteColor(index: Int, ring: Int) -> Color {
-        let base: [Color] = [
-            Color(red: 0.24, green: 0.56, blue: 0.98),
-            Color(red: 0.19, green: 0.75, blue: 0.62),
-            Color(red: 0.97, green: 0.62, blue: 0.21),
-            Color(red: 0.92, green: 0.36, blue: 0.42),
-            Color(red: 0.64, green: 0.47, blue: 0.95),
-            Color(red: 0.25, green: 0.72, blue: 0.90),
-            Color(red: 0.89, green: 0.78, blue: 0.22),
-            Color(red: 0.93, green: 0.47, blue: 0.72)
-        ]
-        let color = base[abs(index) % base.count]
-        let opacity = max(0.45, 0.92 - Double(ring) * 0.12)
-        return color.opacity(opacity)
-    }
+private final class SunburstHoverState: ObservableObject {
+    @Published var isCenterHovered: Bool = false
 }
 
 /// Интерактивная круговая диаграмма Sunburst в духе DaisyDisk на SwiftUI `Canvas`.
@@ -143,15 +11,36 @@ struct SunburstChartView: View {
     let root: FolderSizeNode
     @Binding var hoveredNodeID: FolderSizeNode.ID?
     let canNavigateUp: Bool
+    let parentFolderName: String?
     let theme: AppColorTheme
     let onSelectSegment: (FolderSizeNode) -> Void
     let onNavigateUp: () -> Void
 
+    @StateObject private var hoverState = SunburstHoverState()
     private let maxRings = 4
+
+    init(
+        root: FolderSizeNode,
+        hoveredNodeID: Binding<FolderSizeNode.ID?>,
+        canNavigateUp: Bool,
+        parentFolderName: String? = nil,
+        theme: AppColorTheme,
+        onSelectSegment: @escaping (FolderSizeNode) -> Void,
+        onNavigateUp: @escaping () -> Void
+    ) {
+        self.root = root
+        self._hoveredNodeID = hoveredNodeID
+        self.canNavigateUp = canNavigateUp
+        self.parentFolderName = parentFolderName
+        self.theme = theme
+        self.onSelectSegment = onSelectSegment
+        self.onNavigateUp = onNavigateUp
+    }
 
     var body: some View {
         let segments = SunburstLayoutBuilder.buildSegments(root: root, maxRings: maxRings)
         let hoveredSeg = segments.first(where: { $0.node.id == hoveredNodeID })
+        let activeChain = hoveredNodeID.map { SunburstLayoutBuilder.ancestorIDs(for: $0, in: root) } ?? []
 
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
@@ -163,39 +52,29 @@ struct SunburstChartView: View {
             ZStack {
                 Canvas { context, _ in
                     for seg in segments {
-                        let r0 = innerRadius + CGFloat(seg.ring) * ringWidth + 1.5
-                        let r1 = innerRadius + CGFloat(seg.ring + 1) * ringWidth - 1.5
-                        guard r1 > r0 else { continue }
-                        var path = Path()
-                        path.addArc(
-                            center: center, radius: r1,
-                            startAngle: .radians(seg.startAngle), endAngle: .radians(seg.endAngle), clockwise: false
-                        )
-                        path.addArc(
-                            center: center, radius: r0,
-                            startAngle: .radians(seg.endAngle), endAngle: .radians(seg.startAngle), clockwise: true
-                        )
-                        path.closeSubpath()
-
-                        let isHovered = seg.node.id == hoveredNodeID
-                        let baseColor = SunburstLayoutBuilder.paletteColor(index: seg.colorIndex, ring: seg.ring)
-                        context.fill(path, with: .color(isHovered ? baseColor.opacity(1.0) : baseColor))
-                        context.stroke(
-                            path,
-                            with: .color(isHovered ? theme.resolvedPrimaryText.opacity(0.9) : Color.black.opacity(0.16)),
-                            lineWidth: isHovered ? 2.0 : 0.75
-                        )
+                        drawSegment(seg, in: &context, center: center, innerRadius: innerRadius, ringWidth: ringWidth, activeChain: activeChain)
+                    }
+                    for seg in segments {
+                        drawLabelIfFits(seg, in: &context, center: center, innerRadius: innerRadius, ringWidth: ringWidth, activeChain: activeChain)
                     }
                 }
                 .onContinuousHover { phase in
                     switch phase {
                     case .active(let location):
-                        let hit = SunburstLayoutBuilder.hitTest(
-                            point: location, center: center, innerRadius: innerRadius,
-                            ringWidth: ringWidth, segments: segments
-                        )
-                        hoveredNodeID = hit?.node.id
+                        let dist = hypot(location.x - center.x, location.y - center.y)
+                        if dist < innerRadius {
+                            hoverState.isCenterHovered = canNavigateUp
+                            hoveredNodeID = nil
+                        } else {
+                            hoverState.isCenterHovered = false
+                            let hit = SunburstLayoutBuilder.hitTest(
+                                point: location, center: center, innerRadius: innerRadius,
+                                ringWidth: ringWidth, segments: segments
+                            )
+                            hoveredNodeID = hit?.node.id
+                        }
                     case .ended:
+                        hoverState.isCenterHovered = false
                         hoveredNodeID = nil
                     }
                 }
@@ -221,29 +100,191 @@ struct SunburstChartView: View {
         }
     }
 
-    private func centerReadout(hovered: SunburstSegment?, innerRadius: CGFloat) -> some View {
-        let sizeText = ByteCountFormatter.string(
-            fromByteCount: hovered?.node.sizeBytes ?? root.sizeBytes,
-            countStyle: .file
+    private func drawSegment(
+        _ seg: SunburstSegment,
+        in context: inout GraphicsContext,
+        center: CGPoint,
+        innerRadius: CGFloat,
+        ringWidth: CGFloat,
+        activeChain: Set<FolderSizeNode.ID>
+    ) {
+        let r0 = innerRadius + CGFloat(seg.ring) * ringWidth + 1.5
+        let r1 = innerRadius + CGFloat(seg.ring + 1) * ringWidth - 1.5
+        guard r1 > r0 else { return }
+
+        var path = Path()
+        path.addArc(
+            center: center, radius: r1,
+            startAngle: .radians(seg.startAngle), endAngle: .radians(seg.endAngle), clockwise: false
         )
-        let titleText = hovered?.node.name ?? root.name
-        let subtitle = hovered.map { String(format: "%.1f%%", $0.share * 100) }
-            ?? (canNavigateUp ? L10n.t("analyzer.click_up", "Клик — выше") : L10n.f("analyzer.items_count", "%d эл.", root.itemCount))
-        return VStack(spacing: 3) {
-            Text(sizeText)
-                .font(.system(size: max(12, min(20, innerRadius * 0.25)), weight: .bold).monospacedDigit())
-                .foregroundStyle(theme.resolvedPrimaryText)
-                .lineLimit(1)
-            Text(titleText)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(theme.resolvedPrimaryText.opacity(0.9))
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-            Text(subtitle)
-                .font(.caption2)
-                .foregroundStyle(theme.resolvedSecondaryText)
-                .lineLimit(1)
+        path.addArc(
+            center: center, radius: r0,
+            startAngle: .radians(seg.endAngle), endAngle: .radians(seg.startAngle), clockwise: true
+        )
+        path.closeSubpath()
+
+        let hasHover = !activeChain.isEmpty
+        let isHovered = seg.node.id == hoveredNodeID
+        let isInChain = activeChain.contains(seg.node.id)
+        let isDimmed = hasHover && !isInChain
+
+        let baseColor = SunburstLayoutBuilder.paletteColor(index: seg.colorIndex, ring: seg.ring)
+        let fillOpacity: Double = seg.node.isDirectory
+            ? (isDimmed ? 0.24 : (isInChain ? 0.85 : 0.62))
+            : (isDimmed ? 0.32 : (isInChain ? 1.0 : 0.94))
+        context.fill(path, with: .color(baseColor.opacity(fillOpacity)))
+
+        if seg.node.isDirectory {
+            let bounds = path.boundingRect
+            context.drawLayer { layer in
+                layer.clip(to: path)
+                var hatch = Path()
+                let step: CGFloat = 8
+                let span = bounds.width + bounds.height
+                var offset: CGFloat = -bounds.height
+                while offset <= span {
+                    hatch.move(to: CGPoint(x: bounds.minX + offset, y: bounds.minY))
+                    hatch.addLine(to: CGPoint(x: bounds.minX + offset - bounds.height, y: bounds.maxY))
+                    offset += step
+                }
+                layer.stroke(hatch, with: .color(Color.white.opacity(isDimmed ? 0.08 : 0.22)), lineWidth: 1.0)
+            }
         }
-        .frame(width: max(60, innerRadius * 1.65))
+
+        let strokeColor: Color
+        let strokeWidth: CGFloat
+        if isHovered {
+            strokeColor = Color.white.opacity(0.95)
+            strokeWidth = 2.2
+        } else if isInChain {
+            strokeColor = Color.white.opacity(0.75)
+            strokeWidth = 1.6
+        } else if !seg.node.isDirectory {
+            strokeColor = Color.white.opacity(isDimmed ? 0.16 : 0.45)
+            strokeWidth = 1.3
+        } else {
+            strokeColor = Color.black.opacity(isDimmed ? 0.08 : 0.2)
+            strokeWidth = 0.8
+        }
+        context.stroke(path, with: .color(strokeColor), lineWidth: strokeWidth)
+    }
+
+    private func drawLabelIfFits(
+        _ seg: SunburstSegment,
+        in context: inout GraphicsContext,
+        center: CGPoint,
+        innerRadius: CGFloat,
+        ringWidth: CGFloat,
+        activeChain: Set<FolderSizeNode.ID>
+    ) {
+        let sweep = seg.endAngle - seg.startAngle
+        guard sweep >= 0.52, ringWidth >= 22 else { return }
+        let r0 = innerRadius + CGFloat(seg.ring) * ringWidth + 1.5
+        let r1 = innerRadius + CGFloat(seg.ring + 1) * ringWidth - 1.5
+        let midR = (r0 + r1) / 2
+        let arcLen = midR * CGFloat(sweep)
+        guard arcLen >= 42 else { return }
+
+        let isDimmed = !activeChain.isEmpty && !activeChain.contains(seg.node.id)
+        let midAngle = (seg.startAngle + seg.endAngle) / 2
+        let point = CGPoint(x: center.x + cos(midAngle) * midR, y: center.y + sin(midAngle) * midR)
+        let rawLabel = seg.node.isDirectory ? "\(seg.node.name)/" : seg.node.name
+        let maxChars = max(5, Int((arcLen - 16) / 6.2))
+        let display = rawLabel.count > maxChars ? String(rawLabel.prefix(maxChars - 1)) + "…" : rawLabel
+
+        let text = Text(display)
+            .font(.system(size: min(11, max(9, ringWidth * 0.34)), weight: seg.node.isDirectory ? .medium : .semibold))
+            .foregroundStyle(Color.white.opacity(isDimmed ? 0.35 : 0.96))
+        let resolved = context.resolve(text)
+        let size = resolved.measure(in: CGSize(width: arcLen, height: ringWidth))
+        let pillRect = CGRect(
+            x: point.x - size.width / 2 - 4,
+            y: point.y - size.height / 2 - 1.5,
+            width: size.width + 8,
+            height: size.height + 3
+        )
+        context.fill(
+            Path(roundedRect: pillRect, cornerRadius: 4),
+            with: .color(Color.black.opacity(isDimmed ? 0.14 : 0.36))
+        )
+        context.draw(resolved, at: point, anchor: .center)
+    }
+
+    @ViewBuilder
+    private func centerReadout(hovered: SunburstSegment?, innerRadius: CGFloat) -> some View {
+        let width = max(64, innerRadius * 1.65)
+        if let hovered {
+            let relPath = SunburstLayoutBuilder.relativePath(for: hovered.node.id, in: root)
+            let sizeText = ByteCountFormatter.string(fromByteCount: hovered.node.sizeBytes, countStyle: .file)
+            VStack(spacing: 2) {
+                Text(L10n.t(hovered.node.isDirectory ? "analyzer.folder_label" : "analyzer.file_label"))
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(theme.resolvedAccentColor)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(Capsule().fill(theme.resolvedAccentColor.opacity(0.16)))
+                Text(sizeText)
+                    .font(.system(size: max(12, min(19, innerRadius * 0.24)), weight: .bold).monospacedDigit())
+                    .foregroundStyle(theme.resolvedPrimaryText)
+                    .lineLimit(1)
+                Text(hovered.node.name)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(theme.resolvedPrimaryText.opacity(0.92))
+                    .lineLimit(1)
+                Text(String(format: "%.1f%%", hovered.share * 100))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(theme.resolvedSecondaryText)
+                if let relPath {
+                    Text(relPath)
+                        .font(.system(size: 9))
+                        .foregroundStyle(theme.resolvedSecondaryText)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                }
+                if hovered.node.isSparse {
+                    let logical = ByteCountFormatter.string(fromByteCount: hovered.node.logicalSizeBytes, countStyle: .file)
+                    Text(L10n.f("analyzer.sparse_badge", "* макс. %@", logical))
+                        .font(.system(size: 9))
+                        .foregroundStyle(theme.resolvedSecondaryText)
+                        .lineLimit(1)
+                }
+            }
+            .frame(width: width)
+        } else if hoverState.isCenterHovered && canNavigateUp {
+            VStack(spacing: 4) {
+                Image(systemName: "arrow.up.circle.fill")
+                    .font(.system(size: max(18, min(28, innerRadius * 0.34))))
+                    .foregroundStyle(theme.resolvedAccentColor)
+                Text(L10n.t("analyzer.up"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.resolvedPrimaryText)
+                if let parentName = parentFolderName {
+                    Text(L10n.f("analyzer.up_to_folder", "В «%@»", parentName))
+                        .font(.caption2)
+                        .foregroundStyle(theme.resolvedSecondaryText)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .frame(width: width)
+        } else {
+            let sizeText = ByteCountFormatter.string(fromByteCount: root.sizeBytes, countStyle: .file)
+            VStack(spacing: 3) {
+                Text(sizeText)
+                    .font(.system(size: max(12, min(20, innerRadius * 0.25)), weight: .bold).monospacedDigit())
+                    .foregroundStyle(theme.resolvedPrimaryText)
+                    .lineLimit(1)
+                Text(root.name)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(theme.resolvedPrimaryText.opacity(0.9))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                Text(L10n.f("analyzer.items_count", "%d эл.", root.itemCount))
+                    .font(.caption2)
+                    .foregroundStyle(theme.resolvedSecondaryText)
+                    .lineLimit(1)
+            }
+            .frame(width: width)
+        }
     }
 }

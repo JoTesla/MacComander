@@ -19,12 +19,25 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     @Published public private(set) var scannedBytes: Int64 = 0
     @Published public var errorMessage: String?
     @Published public var pendingTrashNode: FolderSizeNode?
+    @Published public private(set) var mountedExternalVolumes: [MountedExternalVolume] = []
+    @Published public var includedExternalVolumePaths: Set<String> = []
 
     private let cache: FolderSizeCache
     private var scanTask: Task<Void, Never>?
 
     public init(cache: FolderSizeCache = .shared) {
         self.cache = cache
+    }
+
+    public var isScanningSystemRoot: Bool {
+        scanRootURL.standardizedFileURL.path == "/"
+    }
+
+    public var parentFolderName: String? {
+        guard canNavigateUp else { return nil }
+        let parent = currentURL.deletingLastPathComponent().standardizedFileURL
+        if parent.path == "/" { return "Macintosh HD" }
+        return parent.lastPathComponent.isEmpty ? parent.path : parent.lastPathComponent
     }
 
     public var breadcrumbs: [URL] {
@@ -57,8 +70,11 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         currentURL.standardizedFileURL.path != scanRootURL.standardizedFileURL.path
     }
 
-    public func open(rootURL: URL) {
-        let normalized = rootURL.standardizedFileURL
+    public func open(rootURL: URL) { switchRoot(to: rootURL) }
+
+    public func switchRoot(to url: URL) {
+        let normalized = url.standardizedFileURL
+        reloadMountedExternalVolumes()
         scanRootURL = normalized
         currentURL = normalized
         selectedNodeID = nil
@@ -67,49 +83,56 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         startScan(at: normalized, forceRefresh: false)
     }
 
-    public func switchRoot(to url: URL) {
-        let normalized = url.standardizedFileURL
-        scanRootURL = normalized
-        currentURL = normalized
-        selectedNodeID = nil
-        hoveredNodeID = nil
-        errorMessage = nil
-        startScan(at: normalized, forceRefresh: false)
+    public func reloadMountedExternalVolumes() {
+        let volumes = FolderSizeTreeScanner.mountedExternalVolumes()
+        mountedExternalVolumes = volumes
+        let validPaths = Set(volumes.map(\.id))
+        includedExternalVolumePaths = includedExternalVolumePaths.intersection(validPaths)
+    }
+
+    public func toggleExternalVolume(path: String) {
+        if !includedExternalVolumePaths.insert(path).inserted {
+            includedExternalVolumePaths.remove(path)
+        }
+        if isScanningSystemRoot {
+            errorMessage = nil
+            startScan(at: scanRootURL, forceRefresh: true)
+        }
     }
 
     public func refresh() {
         errorMessage = nil
-        startScan(at: scanRootURL, forceRefresh: true)
+        reloadMountedExternalVolumes()
+        let branch = currentURL.standardizedFileURL
+        let root = scanRootURL.standardizedFileURL
+        if branch == root { startScan(at: root, forceRefresh: true); return }
+        runScan(target: branch, isBranchRescan: true, branchRoot: root, forceRefresh: true)
+    }
+
+    public func handleChartSelection(_ node: FolderSizeNode) {
+        if node.isDirectory { selectedNodeID = node.id; drillDown(to: node); return }
+        let parentURL = node.url.deletingLastPathComponent().standardizedFileURL
+        selectedNodeID = node.id
+        guard parentURL != currentURL.standardizedFileURL else { return }
+        currentURL = parentURL
+        hoveredNodeID = nil
+        if let found = rootNode.flatMap({ Self.findNode(url: parentURL, in: $0) }),
+           !found.children.isEmpty || found.itemCount == 0 {
+            currentNode = found; return
+        }
+        Task { [weak self] in
+            if let cached = await self?.cache.buildTree(at: parentURL, maxDepth: 4) { self?.currentNode = cached }
+        }
     }
 
     public func drillDown(to node: FolderSizeNode) {
-        guard node.isDirectory else {
-            selectedNodeID = node.id
-            return
-        }
-        let targetURL = node.url.standardizedFileURL
-        currentURL = targetURL
-        selectedNodeID = nil
-        hoveredNodeID = nil
-        if let existing = rootNode.flatMap({ Self.findNode(url: targetURL, in: $0) }),
-           !existing.children.isEmpty || existing.itemCount == 0 {
-            currentNode = existing
-            return
-        }
-        Task { [weak self] in
-            guard let self else { return }
-            if let cached = await self.cache.buildTree(at: targetURL, maxDepth: 4) {
-                self.currentNode = cached
-            } else {
-                self.startScan(at: targetURL, forceRefresh: false)
-            }
-        }
+        guard node.isDirectory else { selectedNodeID = node.id; return }
+        navigateBreadcrumb(to: node.url)
     }
 
     public func navigateUp() {
         guard canNavigateUp else { return }
-        let parent = currentURL.deletingLastPathComponent().standardizedFileURL
-        navigateBreadcrumb(to: parent)
+        navigateBreadcrumb(to: currentURL.deletingLastPathComponent())
     }
 
     public func navigateBreadcrumb(to url: URL) {
@@ -117,14 +140,10 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         currentURL = target
         selectedNodeID = nil
         hoveredNodeID = nil
-        if target == scanRootURL.standardizedFileURL, let rootNode {
-            currentNode = rootNode
-            return
-        }
+        if target == scanRootURL.standardizedFileURL, let rootNode { currentNode = rootNode; return }
         if let found = rootNode.flatMap({ Self.findNode(url: target, in: $0) }),
            !found.children.isEmpty || found.itemCount == 0 {
-            currentNode = found
-            return
+            currentNode = found; return
         }
         Task { [weak self] in
             guard let self else { return }
@@ -167,32 +186,48 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         }
     }
 
+    private func scanVolumeFilters() -> (excluded: Set<String>, included: Set<String>) {
+        if isScanningSystemRoot {
+            let allPaths = Set(mountedExternalVolumes.map(\.id))
+            return (allPaths.subtracting(includedExternalVolumePaths), includedExternalVolumePaths)
+        }
+        return ([], [scanRootURL.standardizedFileURL.path])
+    }
+
     private func startScan(at targetURL: URL, forceRefresh: Bool) {
+        runScan(target: targetURL.standardizedFileURL, isBranchRescan: false, branchRoot: nil, forceRefresh: forceRefresh)
+    }
+
+    private func runScan(target: URL, isBranchRescan: Bool, branchRoot: URL?, forceRefresh: Bool) {
         scanTask?.cancel()
         isScanning = true
         scannedFilesCount = 0
         scannedBytes = 0
         let cacheRef = cache
-        let normalized = targetURL.standardizedFileURL
+        let filters = scanVolumeFilters()
         scanTask = Task { [weak self] in
             do {
-                for try await progress in await cacheRef.scanDirectoryTree(at: normalized, forceRefresh: forceRefresh) {
+                let stream: AsyncThrowingStream<FolderScanProgress, Error>
+                if isBranchRescan, let root = branchRoot {
+                    stream = await cacheRef.rescanBranch(
+                        at: target, under: root,
+                        excludedPaths: filters.excluded, includedMountPaths: filters.included
+                    )
+                } else {
+                    stream = await cacheRef.scanDirectoryTree(
+                        at: target, forceRefresh: forceRefresh,
+                        excludedPaths: filters.excluded, includedMountPaths: filters.included
+                    )
+                }
+                for try await progress in stream {
                     guard !Task.isCancelled, let self else { return }
                     self.scannedFilesCount = progress.scannedFiles
                     self.scannedBytes = progress.scannedBytes
                     if progress.isComplete, let snapshot = progress.rootSnapshot {
-                        if normalized == self.scanRootURL.standardizedFileURL {
-                            self.rootNode = snapshot
-                            self.currentNode = Self.findNode(url: self.currentURL, in: snapshot) ?? snapshot
-                        } else if normalized == self.currentURL.standardizedFileURL {
-                            self.currentNode = snapshot
-                        }
-                        self.isScanning = false
+                        await self.applyScanSnapshot(snapshot, target: target, branchRoot: branchRoot, cacheRef: cacheRef)
                     }
                 }
-                if !Task.isCancelled {
-                    self?.isScanning = false
-                }
+                if !Task.isCancelled { self?.isScanning = false }
             } catch is CancellationError {
                 self?.isScanning = false
             } catch {
@@ -201,6 +236,24 @@ public final class DiskAnalyzerViewModel: ObservableObject {
                 self.errorMessage = error.localizedDescription
             }
         }
+    }
+
+    private func applyScanSnapshot(_ snapshot: FolderSizeNode, target: URL, branchRoot: URL?, cacheRef: FolderSizeCache) async {
+        if let root = branchRoot {
+            currentNode = snapshot
+            if let updatedRoot = await cacheRef.buildTree(at: root, maxDepth: 4) {
+                rootNode = updatedRoot
+            }
+            if let selectedID = selectedNodeID, Self.findNode(id: selectedID, in: snapshot) == nil {
+                selectedNodeID = nil
+            }
+        } else if target == scanRootURL.standardizedFileURL {
+            rootNode = snapshot
+            currentNode = Self.findNode(url: currentURL, in: snapshot) ?? snapshot
+        } else if target == currentURL.standardizedFileURL {
+            currentNode = snapshot
+        }
+        isScanning = false
     }
 
     private static func findNode(url: URL, in root: FolderSizeNode) -> FolderSizeNode? {

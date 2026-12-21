@@ -14,6 +14,10 @@ public struct DiskAnalyzerWindowView: View {
         self.settings = settings
     }
 
+    private var rootVolumeName: String {
+        workspace.volumes.first(where: { $0.url.standardizedFileURL.path == "/" })?.name ?? "Macintosh HD"
+    }
+
     public var body: some View {
         let _ = settings.localizationRevision
         let theme = settings.activeTheme
@@ -46,12 +50,12 @@ public struct DiskAnalyzerWindowView: View {
             ),
             titleVisibility: .visible
         ) {
-            Button(L10n.t("analyzer.trash", "Удалить в Корзину"), role: .destructive) {
+            Button(L10n.t("analyzer.trash"), role: .destructive) {
                 if let node = viewModel.pendingTrashNode {
                     viewModel.trashNode(node)
                 }
             }
-            Button(L10n.t("analyzer.cancel", "Отмена"), role: .cancel) {
+            Button(L10n.t("analyzer.cancel"), role: .cancel) {
                 viewModel.pendingTrashNode = nil
             }
         }
@@ -80,18 +84,18 @@ public struct DiskAnalyzerWindowView: View {
         }
 
         return HStack(spacing: 8) {
-            Picker("Область", selection: scopeBinding) {
+            Picker(L10n.t("analyzer.scope"), selection: scopeBinding) {
                 ForEach(rootOptions, id: \.1) { option in
                     Text(option.0).tag(option.1)
                 }
             }
             .labelsHidden()
-            .frame(maxWidth: 280)
+            .frame(maxWidth: 260)
 
             Button {
                 viewModel.navigateUp()
             } label: {
-                Label(L10n.t("analyzer.up", "Наверх"), systemImage: "arrow.up")
+                Label(L10n.t("analyzer.up"), systemImage: "arrow.up")
             }
             .disabled(!viewModel.canNavigateUp)
 
@@ -99,62 +103,61 @@ public struct DiskAnalyzerWindowView: View {
 
             if viewModel.isScanning {
                 ProgressView().controlSize(.small)
-                Text("\(viewModel.scannedFilesCount) ф. • \(ByteCountFormatter.string(fromByteCount: viewModel.scannedBytes, countStyle: .file))")
+                Text("\(L10n.f("analyzer.scanning_files_short", "%d ф.", viewModel.scannedFilesCount)) • \(ByteCountFormatter.string(fromByteCount: viewModel.scannedBytes, countStyle: .file))")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(theme.resolvedSecondaryText)
+            }
+
+            if viewModel.isScanningSystemRoot && !viewModel.mountedExternalVolumes.isEmpty {
+                ExternalVolumesFilterButton(
+                    volumes: viewModel.mountedExternalVolumes,
+                    includedPaths: viewModel.includedExternalVolumePaths,
+                    theme: theme,
+                    onToggle: { viewModel.toggleExternalVolume(path: $0) }
+                )
             }
 
             Button {
                 let target = viewModel.selectedNode.map { $0.isDirectory ? $0.url : $0.url.deletingLastPathComponent() } ?? viewModel.currentURL
                 workspace.navigateActivePane(to: target)
             } label: {
-                Label(L10n.t("analyzer.reveal", "Показать в панели"), systemImage: "sidebar.left")
+                Label(L10n.t("analyzer.reveal"), systemImage: "sidebar.left")
             }
 
             Button {
                 viewModel.refresh()
             } label: {
-                Label(L10n.t("analyzer.refresh", "Обновить"), systemImage: "arrow.clockwise")
+                Label(L10n.t("analyzer.refresh"), systemImage: "arrow.clockwise")
             }
             .disabled(viewModel.isScanning)
 
             Button(role: .destructive) {
                 viewModel.pendingTrashNode = viewModel.selectedNode
             } label: {
-                Label(L10n.t("analyzer.trash", "Удалить в Корзину"), systemImage: "trash")
+                Label(L10n.t("analyzer.trash"), systemImage: "trash")
             }
             .disabled(viewModel.selectedNode == nil)
         }
     }
 
     private func pathAndBreadcrumbsBar(theme: AppColorTheme) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(viewModel.currentURL.path)
-                .font(.caption.monospaced())
-                .foregroundStyle(theme.resolvedSecondaryText)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .textSelection(.enabled)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    let crumbs = viewModel.breadcrumbs
-                    ForEach(Array(crumbs.enumerated()), id: \.offset) { idx, crumb in
-                        let title = crumb.path == "/" ? "/" : (crumb.lastPathComponent.isEmpty ? crumb.path : crumb.lastPathComponent)
-                        Button(title) {
-                            viewModel.navigateBreadcrumb(to: crumb)
-                        }
-                        .buttonStyle(.borderless)
-                        .font(.caption.weight(idx == crumbs.count - 1 ? .semibold : .regular))
-                        .foregroundStyle(idx == crumbs.count - 1 ? theme.resolvedAccentColor : theme.resolvedPrimaryText)
-                        if idx < crumbs.count - 1 {
-                            Image(systemName: "chevron.right")
-                                .font(.caption2)
-                                .foregroundStyle(theme.resolvedSecondaryText)
-                        }
-                    }
-                }
+        VStack(alignment: .leading, spacing: 5) {
+            if viewModel.currentURL.standardizedFileURL.path != "/" {
+                Text(viewModel.currentURL.path)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(theme.resolvedSecondaryText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
             }
+
+            DiskAnalyzerBreadcrumbsView(
+                breadcrumbs: viewModel.breadcrumbs,
+                rootVolumeName: rootVolumeName,
+                theme: theme,
+                onSelect: { viewModel.navigateBreadcrumb(to: $0) }
+            )
+            .help(viewModel.currentURL.path)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
@@ -170,7 +173,7 @@ public struct DiskAnalyzerWindowView: View {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             Text(message).font(.caption).lineLimit(2)
             Spacer()
-            Button(L10n.t("analyzer.hide_error", "Скрыть")) { viewModel.errorMessage = nil }.controlSize(.small)
+            Button(L10n.t("analyzer.hide_error")) { viewModel.errorMessage = nil }.controlSize(.small)
         }
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.14)))
@@ -188,61 +191,56 @@ public struct DiskAnalyzerWindowView: View {
     private func entriesListPanel(theme: AppColorTheme) -> some View {
         let children = viewModel.currentNode?.children ?? []
         let total = max(Int64(1), viewModel.currentNode?.sizeBytes ?? 1)
-        return List {
-            ForEach(Array(children.enumerated()), id: \.element.id) { idx, child in
-                let fraction = min(1.0, Double(child.sizeBytes) / Double(total))
-                let isSelected = viewModel.selectedNodeID == child.id
-                let isHovered = viewModel.hoveredNodeID == child.id
-                let barColor = SunburstLayoutBuilder.paletteColor(index: idx, ring: 0)
+        return VStack(spacing: 0) {
+            List {
+                ForEach(Array(children.enumerated()), id: \.element.id) { idx, child in
+                    let fraction = min(1.0, Double(child.sizeBytes) / Double(total))
+                    let isSelected = viewModel.selectedNodeID == child.id
+                    let isHovered = viewModel.hoveredNodeID == child.id
+                    let barColor = SunburstLayoutBuilder.paletteColor(index: idx, ring: 0)
 
-                ZStack(alignment: .leading) {
-                    GeometryReader { geo in
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(barColor.opacity(isHovered ? 0.34 : 0.2))
-                            .frame(width: max(2, geo.size.width * fraction))
+                    DiskAnalyzerRowView(
+                        item: child,
+                        fraction: fraction,
+                        barColor: barColor,
+                        isSelected: isSelected,
+                        isHovered: isHovered,
+                        theme: theme
+                    )
+                    .listRowBackground(isSelected ? theme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
+                    .contentShape(Rectangle())
+                    .onHover { hovering in
+                        viewModel.hoveredNodeID = hovering ? child.id : (viewModel.hoveredNodeID == child.id ? nil : viewModel.hoveredNodeID)
                     }
-                    HStack(spacing: 8) {
-                        Image(systemName: child.isDirectory ? "folder.fill" : "doc.fill")
-                            .foregroundStyle(child.isDirectory ? theme.resolvedAccentColor : theme.resolvedSecondaryText)
-                            .frame(width: 16)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(child.name).lineLimit(1).font(.callout.weight(isSelected ? .semibold : .regular))
-                            Text(child.isDirectory ? L10n.f("analyzer.items_count", "%d эл.", child.itemCount) : L10n.t("analyzer.file_label", "Файл"))
-                                .font(.caption2)
-                                .foregroundStyle(theme.resolvedSecondaryText)
+                    .onTapGesture {
+                        viewModel.selectedNodeID = child.id
+                        if child.isDirectory { viewModel.drillDown(to: child) }
+                    }
+                    .contextMenu {
+                        Button(L10n.t("analyzer.reveal")) {
+                            workspace.navigateActivePane(to: child.isDirectory ? child.url : child.url.deletingLastPathComponent())
                         }
-                        Spacer()
-                        Text(String(format: "%.1f%%", fraction * 100))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(theme.resolvedSecondaryText)
-                        Text(ByteCountFormatter.string(fromByteCount: child.sizeBytes, countStyle: .file))
-                            .font(.callout.monospacedDigit().weight(.medium))
-                            .frame(minWidth: 72, alignment: .trailing)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 4)
-                }
-                .listRowBackground(isSelected ? theme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
-                .contentShape(Rectangle())
-                .onHover { hovering in
-                    viewModel.hoveredNodeID = hovering ? child.id : (viewModel.hoveredNodeID == child.id ? nil : viewModel.hoveredNodeID)
-                }
-                .onTapGesture {
-                    viewModel.selectedNodeID = child.id
-                    if child.isDirectory { viewModel.drillDown(to: child) }
-                }
-                .contextMenu {
-                    Button(L10n.t("analyzer.reveal", "Показать в панели")) {
-                        workspace.navigateActivePane(to: child.isDirectory ? child.url : child.url.deletingLastPathComponent())
-                    }
-                    Button(L10n.t("analyzer.trash", "Удалить в Корзину"), role: .destructive) {
-                        viewModel.pendingTrashNode = child
+                        Button(L10n.t("analyzer.trash"), role: .destructive) {
+                            viewModel.pendingTrashNode = child
+                        }
                     }
                 }
             }
+            .listStyle(.inset)
+            .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
+
+            if let selected = viewModel.selectedNode, selected.isSparse {
+                let actual = ByteCountFormatter.string(fromByteCount: selected.sizeBytes, countStyle: .file)
+                let logical = ByteCountFormatter.string(fromByteCount: selected.logicalSizeBytes, countStyle: .file)
+                Text(L10n.f("analyzer.sparse_detail", "* Разрежённый файл: на диске %@, лимит %@", actual, logical))
+                    .font(.caption2)
+                    .foregroundStyle(theme.resolvedSecondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(theme.resolvedAccentColor.opacity(0.08))
+            }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.03) : theme.cardBackground.swiftUIColor)
@@ -256,16 +254,14 @@ public struct DiskAnalyzerWindowView: View {
                     root: node,
                     hoveredNodeID: $viewModel.hoveredNodeID,
                     canNavigateUp: viewModel.canNavigateUp,
+                    parentFolderName: viewModel.parentFolderName,
                     theme: theme,
-                    onSelectSegment: { selected in
-                        viewModel.selectedNodeID = selected.id
-                        if selected.isDirectory { viewModel.drillDown(to: selected) }
-                    },
+                    onSelectSegment: { viewModel.handleChartSelection($0) },
                     onNavigateUp: { viewModel.navigateUp() }
                 )
                 .padding(12)
             } else {
-                ProgressView(L10n.t("analyzer.loading", "Анализ каталога…"))
+                ProgressView(L10n.t("analyzer.loading"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }

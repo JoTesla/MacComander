@@ -269,6 +269,17 @@ analyzer.hide_error = Скрыть
 analyzer.confirm_trash = Удалить «%@» в Корзину?
 analyzer.cancel = Отмена
 analyzer.trash_error = Не удалось удалить «%@» в Корзину: %@
+analyzer.scope = Область
+analyzer.scanning_files_short = %d ф.
+analyzer.external_volumes = Внешние диски (%d/%d)
+analyzer.external_volumes_title = Учитывать примонтированные диски
+analyzer.external_volumes_hint = Внешние и сетевые диски по умолчанию исключены при сканировании системного диска.
+analyzer.folder_label = Папка
+analyzer.sparse_badge = * макс. %@
+analyzer.sparse_detail = * Разрежённый файл: на диске %@, лимит %@
+analyzer.network_volume = Сетевой диск
+analyzer.external_volume = Внешний диск
+analyzer.up_to_folder = В «%@»
 
 # --- Общие кнопки и баннеры ---
 common.save = Сохранить

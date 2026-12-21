@@ -7,17 +7,20 @@ public struct FolderSizeNode: Identifiable, Hashable, Sendable {
     public let name: String
     public let isDirectory: Bool
     public let sizeBytes: Int64
+    public let logicalSizeBytes: Int64
     public let itemCount: Int
     public let modificationDate: Date
     public let children: [FolderSizeNode]
 
     public var id: String { url.standardizedFileURL.path }
+    public var isSparse: Bool { !isDirectory && logicalSizeBytes > sizeBytes }
 
     public init(
         url: URL,
         name: String,
         isDirectory: Bool,
         sizeBytes: Int64,
+        logicalSizeBytes: Int64? = nil,
         itemCount: Int,
         modificationDate: Date,
         children: [FolderSizeNode] = []
@@ -26,9 +29,26 @@ public struct FolderSizeNode: Identifiable, Hashable, Sendable {
         self.name = name
         self.isDirectory = isDirectory
         self.sizeBytes = sizeBytes
+        self.logicalSizeBytes = logicalSizeBytes ?? sizeBytes
         self.itemCount = itemCount
         self.modificationDate = modificationDate
         self.children = children
+    }
+}
+
+/// Описание примонтированного внешнего или сетевого тома для фильтрации сканирования.
+public struct MountedExternalVolume: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let url: URL
+    public let name: String
+    public let isNetwork: Bool
+
+    public init(url: URL, name: String, isNetwork: Bool) {
+        let normalized = url.standardizedFileURL
+        self.id = normalized.path
+        self.url = normalized
+        self.name = name
+        self.isNetwork = isNetwork
     }
 }
 
@@ -52,8 +72,27 @@ struct CachedChildEntry: Sendable {
     let name: String
     let isDirectory: Bool
     let sizeBytes: Int64
+    let logicalSizeBytes: Int64
     let itemCount: Int
     let modificationDate: Date
+
+    init(
+        url: URL,
+        name: String,
+        isDirectory: Bool,
+        sizeBytes: Int64,
+        logicalSizeBytes: Int64? = nil,
+        itemCount: Int,
+        modificationDate: Date
+    ) {
+        self.url = url
+        self.name = name
+        self.isDirectory = isDirectory
+        self.sizeBytes = sizeBytes
+        self.logicalSizeBytes = logicalSizeBytes ?? sizeBytes
+        self.itemCount = itemCount
+        self.modificationDate = modificationDate
+    }
 }
 
 struct CachedFolderRecord: Sendable {
@@ -77,8 +116,26 @@ private struct DeviceInode: Hashable, Sendable {
 }
 
 /// POSIX-сканер дерева директорий для `FolderSizeCache` (без следования по симлинкам и с защитой от циклов).
-enum FolderSizeTreeScanner {
+public enum FolderSizeTreeScanner {
     private static let skippedAbsolutePaths: Set<String> = ["/dev", "/System/Volumes/Data"]
+
+    public static func mountedExternalVolumes() -> [MountedExternalVolume] {
+        let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsLocalKey, .volumeIsRootFileSystemKey]
+        guard let urls = FileManager.default.mountedVolumeURLs(
+            includingResourceValuesForKeys: keys,
+            options: [.skipHiddenVolumes]
+        ) else { return [] }
+        return urls.compactMap { url -> MountedExternalVolume? in
+            let std = url.standardizedFileURL
+            if std.path == "/" { return nil }
+            let vals = try? std.resourceValues(forKeys: Set(keys))
+            if vals?.volumeIsRootFileSystem == true { return nil }
+            let name = vals?.volumeName ?? (std.lastPathComponent.isEmpty ? std.path : std.lastPathComponent)
+            let isNetwork = vals?.volumeIsLocal == false
+            return MountedExternalVolume(url: std, name: name, isNetwork: isNetwork)
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
 
     static func cacheKey(for url: URL) -> String {
         url.standardizedFileURL.path
@@ -92,10 +149,19 @@ enum FolderSizeTreeScanner {
 
     static func performTreeScan(
         at rootURL: URL,
-        onProgress: (@Sendable (Int, Int64) -> Void)?
+        excludedPaths: Set<String> = [],
+        includedMountPaths: Set<String> = [],
+        onProgress: (@Sendable (Int, Int64) -> Void)? = nil
     ) async throws -> FolderTreeScanResult {
         try await BlockingIOExecutor.run(label: "com.maccomander.fs.treescan", qos: .utility) { isCancelled in
-            let scanningRootIsSlash = rootURL.path == "/"
+            let normalizedRoot = rootURL.standardizedFileURL
+            let scanningRootIsSlash = normalizedRoot.path == "/"
+            var rootStat = stat()
+            let hasRootStat = Darwin.lstat(normalizedRoot.path, &rootStat) == 0
+            let rootDev = hasRootStat ? rootStat.st_dev : 0
+            let normalizedExcluded = Set(excludedPaths.map { URL(fileURLWithPath: $0).standardizedFileURL.path })
+            let normalizedIncluded = Set(includedMountPaths.map { URL(fileURLWithPath: $0).standardizedFileURL.path })
+
             var collected: [String: CachedFolderRecord] = [:]
             var visitedDirs = Set<DeviceInode>()
             var scannedFiles = 0
@@ -103,16 +169,23 @@ enum FolderSizeTreeScanner {
             var lastEmit = ContinuousClock.now
             let clock = ContinuousClock()
 
+            func shouldSkipMount(path: String, dev: dev_t) -> Bool {
+                guard scanningRootIsSlash, hasRootStat else { return false }
+                return path.hasPrefix("/Volumes/") && dev != rootDev && !normalizedIncluded.contains(path)
+            }
+
             func scanFolder(_ url: URL) throws -> (bytes: Int64, items: Int, mtime: TimeInterval, modDate: Date) {
                 if isCancelled() || Task.isCancelled { throw CancellationError() }
                 let stdURL = url.standardizedFileURL
                 let path = stdURL.path
+                if normalizedExcluded.contains(path) { return (0, 0, 0, .distantPast) }
                 if scanningRootIsSlash && Self.skippedAbsolutePaths.contains(path) {
                     return (0, 0, 0, .distantPast)
                 }
 
                 var st = stat()
                 guard Darwin.lstat(path, &st) == 0 else { return (0, 0, 0, .distantPast) }
+                if shouldSkipMount(path: path, dev: st.st_dev) { return (0, 0, 0, .distantPast) }
                 let fileType = st.st_mode & S_IFMT
                 if fileType == S_IFLNK || fileType != S_IFDIR {
                     return (0, 0, 0, .distantPast)
@@ -142,10 +215,12 @@ enum FolderSizeTreeScanner {
                     }
                     if name == "." || name == ".." { continue }
                     let childPath = childPrefix + name
+                    if normalizedExcluded.contains(childPath) { continue }
                     if scanningRootIsSlash && Self.skippedAbsolutePaths.contains(childPath) { continue }
 
                     var childStat = stat()
                     guard Darwin.lstat(childPath, &childStat) == 0 else { continue }
+                    if shouldSkipMount(path: childPath, dev: childStat.st_dev) { continue }
                     let childType = childStat.st_mode & S_IFMT
                     let childURL = URL(fileURLWithPath: childPath, isDirectory: childType == S_IFDIR)
                     let childModDate = Date(
@@ -164,15 +239,18 @@ enum FolderSizeTreeScanner {
                             )
                         )
                     } else if childType == S_IFREG {
-                        let size = max(0, Int64(childStat.st_size))
-                        totalBytes += size
+                        let logicalSize = max(0, Int64(childStat.st_size))
+                        let allocatedBytes = max(0, Int64(childStat.st_blocks) * 512)
+                        let physicalSize = (logicalSize >= 4096 && allocatedBytes < logicalSize) ? allocatedBytes : logicalSize
+                        totalBytes += physicalSize
                         totalItems += 1
                         scannedFiles += 1
-                        scannedBytes += size
+                        scannedBytes += physicalSize
                         directChildren.append(
                             CachedChildEntry(
                                 url: childURL, name: name, isDirectory: false,
-                                sizeBytes: size, itemCount: 1, modificationDate: childModDate
+                                sizeBytes: physicalSize, logicalSizeBytes: logicalSize,
+                                itemCount: 1, modificationDate: childModDate
                             )
                         )
                         if let onProgress, clock.now - lastEmit >= .milliseconds(120) {
@@ -190,7 +268,7 @@ enum FolderSizeTreeScanner {
                 return (totalBytes, totalItems, dirMTime, dirModDate)
             }
 
-            _ = try scanFolder(rootURL)
+            _ = try scanFolder(normalizedRoot)
             return FolderTreeScanResult(records: collected, scannedFiles: scannedFiles, scannedBytes: scannedBytes)
         }
     }

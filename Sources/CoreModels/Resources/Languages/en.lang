@@ -269,6 +269,17 @@ analyzer.hide_error = Dismiss
 analyzer.confirm_trash = Move "%@" to Trash?
 analyzer.cancel = Cancel
 analyzer.trash_error = Could not move "%@" to Trash: %@
+analyzer.scope = Scope
+analyzer.scanning_files_short = %d f.
+analyzer.external_volumes = External Drives (%d/%d)
+analyzer.external_volumes_title = Include mounted volumes
+analyzer.external_volumes_hint = External and network volumes are excluded by default when scanning the system drive.
+analyzer.folder_label = Folder
+analyzer.sparse_badge = * logical %@
+analyzer.sparse_detail = * Sparse file: %@ on disk, %@ logical limit
+analyzer.network_volume = Network volume
+analyzer.external_volume = External volume
+analyzer.up_to_folder = To "%@"
 
 # --- Common buttons & banners ---
 common.save = Save

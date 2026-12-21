@@ -30,10 +30,7 @@ public actor FolderSizeCache {
 
     public func invalidate(url: URL) {
         let targetKey = FolderSizeTreeScanner.cacheKey(for: url)
-        let prefix = targetKey == "/" ? "/" : targetKey + "/"
-        for key in records.keys.filter({ $0 == targetKey || $0.hasPrefix(prefix) }) {
-            records.removeValue(forKey: key)
-        }
+        removeSubtree(at: targetKey)
         var ancestor = url.standardizedFileURL.deletingLastPathComponent()
         while ancestor.path != targetKey {
             let ancestorKey = FolderSizeTreeScanner.cacheKey(for: ancestor)
@@ -45,67 +42,82 @@ public actor FolderSizeCache {
         }
     }
 
-    public func invalidateAll() {
-        records.removeAll()
-    }
+    public func invalidateAll() { records.removeAll() }
 
     /// Рекурсивно сканирует дерево директорий в фоне, кэшируя размеры всех встреченных подпапок.
     public func scanDirectoryTree(
         at rootURL: URL,
-        forceRefresh: Bool = false
+        forceRefresh: Bool = false,
+        excludedPaths: Set<String> = [],
+        includedMountPaths: Set<String> = []
     ) -> AsyncThrowingStream<FolderScanProgress, Error> {
         let normalizedRoot = rootURL.standardizedFileURL
         let rootKey = FolderSizeTreeScanner.cacheKey(for: normalizedRoot)
         let cachedRoot = forceRefresh ? nil : buildTree(at: normalizedRoot, maxDepth: 4)
         let cachedRecord = forceRefresh ? nil : records[rootKey]
+        if let cachedRoot, let cachedRecord {
+            return AsyncThrowingStream { cont in
+                cont.yield(FolderScanProgress(scannedFiles: cachedRecord.itemCount, scannedBytes: cachedRecord.totalBytes, isComplete: true, rootSnapshot: cachedRoot))
+                cont.finish()
+            }
+        }
+        return runScanStream(
+            target: normalizedRoot, forceRefresh: forceRefresh,
+            branchParentRoot: nil, excludedPaths: excludedPaths, includedMountPaths: includedMountPaths
+        )
+    }
 
+    /// Пересканирует только указанную ветку `branchURL` и пересчитывает размеры предков до `scanRootURL`.
+    public func rescanBranch(
+        at branchURL: URL,
+        under scanRootURL: URL,
+        excludedPaths: Set<String> = [],
+        includedMountPaths: Set<String> = []
+    ) -> AsyncThrowingStream<FolderScanProgress, Error> {
+        let normalizedBranch = branchURL.standardizedFileURL
+        let normalizedRoot = scanRootURL.standardizedFileURL
+        if FolderSizeTreeScanner.cacheKey(for: normalizedBranch) == FolderSizeTreeScanner.cacheKey(for: normalizedRoot) {
+            return scanDirectoryTree(at: normalizedRoot, forceRefresh: true, excludedPaths: excludedPaths, includedMountPaths: includedMountPaths)
+        }
+        return runScanStream(
+            target: normalizedBranch, forceRefresh: true,
+            branchParentRoot: normalizedRoot, excludedPaths: excludedPaths, includedMountPaths: includedMountPaths
+        )
+    }
+
+    private func runScanStream(
+        target: URL,
+        forceRefresh: Bool,
+        branchParentRoot: URL?,
+        excludedPaths: Set<String>,
+        includedMountPaths: Set<String>
+    ) -> AsyncThrowingStream<FolderScanProgress, Error> {
+        let targetKey = FolderSizeTreeScanner.cacheKey(for: target)
         return AsyncThrowingStream { continuation in
             let task = Task {
-                if let cachedRoot, let cachedRecord {
-                    continuation.yield(
-                        FolderScanProgress(
-                            scannedFiles: cachedRecord.itemCount,
-                            scannedBytes: cachedRecord.totalBytes,
-                            isComplete: true,
-                            rootSnapshot: cachedRoot
-                        )
-                    )
-                    continuation.finish()
-                    return
-                }
                 do {
                     let result = try await FolderSizeTreeScanner.performTreeScan(
-                        at: normalizedRoot,
+                        at: target,
+                        excludedPaths: excludedPaths,
+                        includedMountPaths: includedMountPaths,
                         onProgress: { files, bytes in
-                            continuation.yield(
-                                FolderScanProgress(
-                                    scannedFiles: files,
-                                    scannedBytes: bytes,
-                                    isComplete: false,
-                                    rootSnapshot: nil
-                                )
-                            )
+                            continuation.yield(FolderScanProgress(scannedFiles: files, scannedBytes: bytes, isComplete: false, rootSnapshot: nil))
                         }
                     )
                     try Task.checkCancellation()
+                    if forceRefresh { self.removeSubtree(at: targetKey) }
                     self.mergeRecords(result.records)
-                    let snapshot = self.buildTree(at: normalizedRoot, maxDepth: 4)
-                    continuation.yield(
-                        FolderScanProgress(
-                            scannedFiles: result.scannedFiles,
-                            scannedBytes: result.scannedBytes,
-                            isComplete: true,
-                            rootSnapshot: snapshot
-                        )
-                    )
+                    if let parentRoot = branchParentRoot {
+                        self.recomputeAncestors(from: target, upTo: parentRoot)
+                    }
+                    let snapshot = self.buildTree(at: target, maxDepth: 4)
+                    continuation.yield(FolderScanProgress(scannedFiles: result.scannedFiles, scannedBytes: result.scannedBytes, isComplete: true, rootSnapshot: snapshot))
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)
                 }
             }
-            continuation.onTermination = { @Sendable _ in
-                task.cancel()
-            }
+            continuation.onTermination = { @Sendable _ in task.cancel() }
         }
     }
 
@@ -173,6 +185,28 @@ public actor FolderSizeCache {
         }
     }
 
+    private func removeSubtree(at targetKey: String) {
+        let prefix = targetKey == "/" ? "/" : targetKey + "/"
+        for key in records.keys.filter({ $0 == targetKey || $0.hasPrefix(prefix) }) {
+            records.removeValue(forKey: key)
+        }
+    }
+
+    private func recomputeAncestors(from branchURL: URL, upTo scanRootURL: URL) {
+        let rootKey = FolderSizeTreeScanner.cacheKey(for: scanRootURL)
+        var cursor = branchURL.deletingLastPathComponent().standardizedFileURL
+        while true {
+            let cursorKey = FolderSizeTreeScanner.cacheKey(for: cursor)
+            if records[cursorKey] != nil {
+                recomputeParent(at: cursor, mtime: FolderSizeTreeScanner.directoryMTime(at: cursor))
+            }
+            if cursorKey == rootKey || cursorKey == "/" { break }
+            let next = cursor.deletingLastPathComponent().standardizedFileURL
+            if next.path == cursor.path { break }
+            cursor = next
+        }
+    }
+
     private func recomputeParent(at rootURL: URL, mtime: TimeInterval) {
         let rootKey = FolderSizeTreeScanner.cacheKey(for: rootURL)
         guard let current = records[rootKey] else { return }
@@ -180,15 +214,21 @@ public actor FolderSizeCache {
         var totalItems = 0
         var newChildren: [CachedChildEntry] = []
         for child in current.directChildren {
-            if child.isDirectory, let sub = records[FolderSizeTreeScanner.cacheKey(for: child.url)] {
-                totalBytes += sub.totalBytes
-                totalItems += sub.itemCount
-                newChildren.append(
-                    CachedChildEntry(
-                        url: child.url, name: child.name, isDirectory: true,
-                        sizeBytes: sub.totalBytes, itemCount: sub.itemCount, modificationDate: sub.modificationDate
+            if child.isDirectory {
+                if let sub = records[FolderSizeTreeScanner.cacheKey(for: child.url)] {
+                    totalBytes += sub.totalBytes
+                    totalItems += sub.itemCount
+                    newChildren.append(
+                        CachedChildEntry(
+                            url: child.url, name: child.name, isDirectory: true,
+                            sizeBytes: sub.totalBytes, itemCount: sub.itemCount, modificationDate: sub.modificationDate
+                        )
                     )
-                )
+                } else if FileManager.default.fileExists(atPath: child.url.path) {
+                    totalBytes += child.sizeBytes
+                    totalItems += child.itemCount
+                    newChildren.append(child)
+                }
             } else {
                 totalBytes += child.sizeBytes
                 totalItems += child.itemCount
@@ -211,8 +251,8 @@ public actor FolderSizeCache {
                 }
                 return FolderSizeNode(
                     url: entry.url, name: entry.name, isDirectory: entry.isDirectory,
-                    sizeBytes: entry.sizeBytes, itemCount: entry.itemCount,
-                    modificationDate: entry.modificationDate, children: []
+                    sizeBytes: entry.sizeBytes, logicalSizeBytes: entry.logicalSizeBytes,
+                    itemCount: entry.itemCount, modificationDate: entry.modificationDate, children: []
                 )
             }
         } else {
@@ -223,6 +263,7 @@ public actor FolderSizeCache {
             name: record.url.lastPathComponent.isEmpty ? record.url.path : record.url.lastPathComponent,
             isDirectory: true,
             sizeBytes: record.totalBytes,
+            logicalSizeBytes: record.totalBytes,
             itemCount: record.itemCount,
             modificationDate: record.modificationDate,
             children: children
