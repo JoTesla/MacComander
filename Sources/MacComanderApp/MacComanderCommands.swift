@@ -116,7 +116,7 @@ struct MacComanderCommands: Commands {
     private var toolbarToolsCommands: some View {
         Button(L10n.t("menu.panels.toggle_hidden", "Показать/скрыть скрытые файлы")) { workspace.toggleHiddenFiles() }
             .boundShortcut(settings.shortcut(for: .toggleHiddenFiles))
-        Button(L10n.t("menu.panels.equalize", "Уравнять панели")) { workspace.equalizePanels() }
+        Button(L10n.t("menu.panels.equalize", "Синхронизировать путь")) { workspace.equalizePanels() }
             .boundShortcut(settings.shortcut(for: .equalizePanels))
         Divider()
         Button(L10n.t("menu.tools.folder_sizes", "Подсчитать размеры папок")) {

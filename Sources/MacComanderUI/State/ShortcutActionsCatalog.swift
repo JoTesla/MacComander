@@ -68,7 +68,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         case .selectRightDrive: return L10n.t("shortcuts.act.right_drive", "Выбор диска для правой панели")
         case .activateLeftPanel: return L10n.t("shortcuts.act.activate_left", "Активировать левую панель")
         case .activateRightPanel: return L10n.t("shortcuts.act.activate_right", "Активировать правую панель")
-        case .equalizePanels: return L10n.t("shortcuts.act.equalize_panels", "Уравнять панели")
+        case .equalizePanels: return L10n.t("shortcuts.act.equalize_panels", "Синхронизировать путь (открыть в соседней панели)")
         case .openCursorInRightPanel: return L10n.t("shortcuts.act.open_in_right", "Открыть курсор в правой панели")
         case .openCursorInLeftPanel: return L10n.t("shortcuts.act.open_in_left", "Открыть курсор в левой панели")
         case .toggleHiddenFiles: return L10n.t("shortcuts.act.toggle_hidden", "Показать/скрыть скрытые файлы")

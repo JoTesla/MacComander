@@ -44,14 +44,14 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
     public var title: String {
         switch self {
         case .showHidden: return L10n.t("toolbar.item.show_hidden.title", "Скрытые")
-        case .syncPanels: return L10n.t("toolbar.item.sync_panels.title", "Уравнять")
+        case .syncPanels: return L10n.t("toolbar.item.sync_panels.title", "Синхр. путь")
         case .folderSizes: return L10n.t("toolbar.item.folder_sizes.title", "Размеры")
         case .autoFolderSizes: return L10n.t("toolbar.item.auto_folder_sizes.title", "Авторазмеры")
         case .multiRename: return L10n.t("toolbar.item.multi_rename.title", "Имена")
         case .compareFiles: return L10n.t("toolbar.item.compare_files.title", "Сравнить")
         case .syncDirs: return L10n.t("toolbar.item.sync_dirs.title", "Синхр.")
         case .checksums: return L10n.t("toolbar.item.checksums.title", "Хэши")
-        case .diskAnalyzer: return L10n.t("toolbar.item.disk_analyzer.title", "Анализ")
+        case .diskAnalyzer: return L10n.t("toolbar.item.disk_analyzer.title", "Диск")
         case .network: return L10n.t("toolbar.item.network.title", "Сеть")
         case .search: return L10n.t("toolbar.item.search.title", "Поиск")
         case .terminal: return L10n.t("toolbar.item.terminal.title", "Терминал")
@@ -65,7 +65,7 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
         case .showHidden:
             return "eye.slash"
         case .syncPanels:
-            return "equal.square"
+            return "arrow.left.arrow.right.square"
         case .folderSizes:
             return "chart.bar.xaxis"
         case .autoFolderSizes:
@@ -75,7 +75,7 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
         case .compareFiles:
             return "rectangle.split.2x1"
         case .syncDirs:
-            return "arrow.triangle.2.circlepath.doc.on.clipboard"
+            return "arrow.triangle.2.circlepath"
         case .checksums:
             return "checkmark.shield"
         case .diskAnalyzer:
@@ -105,14 +105,14 @@ public enum ToolbarItemID: String, CaseIterable, Identifiable, Codable, Sendable
     public var tooltip: String {
         switch self {
         case .showHidden: return L10n.t("toolbar.item.show_hidden.tooltip", "Скрытые файлы (Cmd+.)")
-        case .syncPanels: return L10n.t("toolbar.item.sync_panels.tooltip", "Уравнять панели (Cmd+E)")
+        case .syncPanels: return L10n.t("toolbar.item.sync_panels.tooltip", "Синхронизировать путь: открыть текущую папку в соседней панели (Cmd+E)")
         case .folderSizes: return L10n.t("toolbar.item.folder_sizes.tooltip", "Подсчитать размеры всех папок (Alt+Shift+Enter)")
         case .autoFolderSizes: return L10n.t("toolbar.item.auto_folder_sizes.tooltip", "Автоматически подсчитывать размеры папок при открытии")
         case .multiRename: return L10n.t("toolbar.item.multi_rename.tooltip", "Групповое переименование (Cmd+M)")
         case .compareFiles: return L10n.t("toolbar.item.compare_files.tooltip", "Сравнить каталоги (Shift+F2) или 2 файла по содержимому")
-        case .syncDirs: return L10n.t("toolbar.item.sync_dirs.tooltip", "Синхронизация каталогов")
+        case .syncDirs: return L10n.t("toolbar.item.sync_dirs.tooltip", "Сравнить и синхронизировать папки слева и справа")
         case .checksums: return L10n.t("toolbar.item.checksums.tooltip", "Контрольные суммы (SHA256 / MD5 / CRC32)")
-        case .diskAnalyzer: return L10n.t("toolbar.item.disk_analyzer.tooltip", "Анализатор дискового пространства (Sunburst)")
+        case .diskAnalyzer: return L10n.t("toolbar.item.disk_analyzer.tooltip", "Анализатор дискового пространства")
         case .network: return L10n.t("toolbar.item.network.tooltip", "Удалённые подключения (Cmd+K)")
         case .search: return L10n.t("toolbar.item.search.tooltip", "Расширенный поиск (Cmd+F / Alt+F7)")
         case .terminal: return L10n.t("toolbar.item.terminal.tooltip", "Терминал (Ctrl+O / F9)")

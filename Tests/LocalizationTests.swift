@@ -85,6 +85,10 @@ struct LocalizationTests {
         let store = AppSettingsStore(defaults: defaults, storageKey: "l10n.settings")
         #expect(store.appLanguageCode == "ru")
         #expect(ToolbarItemID.showHidden.title == "Скрытые")
+        #expect(ToolbarItemID.syncPanels.title == "Синхр. путь")
+        #expect(ToolbarItemID.syncPanels.symbolName == "arrow.left.arrow.right.square")
+        #expect(ToolbarItemID.syncDirs.symbolName == "arrow.triangle.2.circlepath")
+        #expect(ToolbarItemID.diskAnalyzer.title == "Диск")
         #expect(InterfaceScale.compact.displayName == "Компактный")
         #expect(SettingsTab.toolbar.localizedTitle == "Кнопки тулбара")
 
@@ -92,6 +96,8 @@ struct LocalizationTests {
         store.appLanguageCode = "en"
         #expect(store.localizationRevision > prevRevision)
         #expect(ToolbarItemID.showHidden.title == "Hidden")
+        #expect(ToolbarItemID.syncPanels.title == "Sync Path")
+        #expect(ToolbarItemID.diskAnalyzer.title == "Disk")
         #expect(InterfaceScale.compact.displayName == "Compact")
         #expect(SettingsTab.toolbar.localizedTitle == "Toolbar Buttons")
         #expect(L10n.f("status_bar.selected", nil, 3, 10, "4 KB") == "Selected 3 of 10 files (4 KB)")
