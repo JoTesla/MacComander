@@ -158,6 +158,8 @@ extension DiskAnalyzerViewModel {
                     } else {
                         self.needsBranchRescanAfterTrash = true
                     }
+                } catch is CancellationError {
+                    // Пользователь отменил системный запрос Touch ID / пароля — не показываем ошибку.
                 } catch {
                     self.errorMessage = moveToTrash
                         ? L10n.f("analyzer.trash_error", "Не удалось удалить «%@» в Корзину: %@", node.name, error.localizedDescription)

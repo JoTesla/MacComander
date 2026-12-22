@@ -9,18 +9,22 @@ public struct FileOperationsWorker: Sendable {
 
     private let copyEngine: FileCopyEngine
     private let renameHandler: @Sendable (String, String) -> Int32
+    private let privilegedDeleter: @Sendable ([URL], Bool) throws -> Void
 
     public init() {
         self.copyEngine = FileCopyEngine()
         self.renameHandler = { Darwin.rename($0, $1) }
+        self.privilegedDeleter = PrivilegedFileDeleter.deleteItems
     }
 
     internal init(
         copyEngine: FileCopyEngine = FileCopyEngine(),
-        renameHandler: @escaping @Sendable (String, String) -> Int32 = { Darwin.rename($0, $1) }
+        renameHandler: @escaping @Sendable (String, String) -> Int32 = { Darwin.rename($0, $1) },
+        privilegedDeleter: @escaping @Sendable ([URL], Bool) throws -> Void = PrivilegedFileDeleter.deleteItems
     ) {
         self.copyEngine = copyEngine
         self.renameHandler = renameHandler
+        self.privilegedDeleter = privilegedDeleter
     }
 
     /// Определяет ошибку неподдержки Корзины (характерно для сетевых томов SMB/FTP и части внешних ФС).
@@ -159,9 +163,10 @@ public struct FileOperationsWorker: Sendable {
         return dst
     }
 
-    /// Удаляет элементы в Корзину (`F8`) или безвозвратно (`Shift+F8`).
+    /// Удаляет элементы в Корзину (`F8`) или безвозвратно (`Shift+F8`), при нехватке прав запрашивая Touch ID / пароль администратора.
     public func deleteItems(_ urls: [URL], moveToTrash: Bool) throws {
         let fm = FileManager.default
+        var permissionDeniedURLs: [URL] = []
         for url in urls {
             try Task.checkCancellation()
             let target = url.standardizedFileURL
@@ -173,11 +178,27 @@ public struct FileOperationsWorker: Sendable {
                     if Self.isTrashUnsupportedError(error) {
                         throw VFSError.ioError("\(Self.trashUnsupportedErrorPrefix) \(target.lastPathComponent)")
                     }
+                    if PrivilegedFileDeleter.isPermissionDeniedError(error) {
+                        permissionDeniedURLs.append(target)
+                        continue
+                    }
                     throw error
                 }
             } else {
-                try fm.removeItem(at: target)
+                do {
+                    try fm.removeItem(at: target)
+                } catch {
+                    if PrivilegedFileDeleter.isPermissionDeniedError(error) {
+                        permissionDeniedURLs.append(target)
+                        continue
+                    }
+                    throw error
+                }
             }
+        }
+        if !permissionDeniedURLs.isEmpty {
+            try Task.checkCancellation()
+            try privilegedDeleter(permissionDeniedURLs, moveToTrash)
         }
     }
 

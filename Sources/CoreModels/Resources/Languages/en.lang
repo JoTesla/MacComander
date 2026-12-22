@@ -912,3 +912,6 @@ menu.tools.folder_sizes = Calculate Folder Sizes
 menu.tools.auto_folder_sizes = Auto Folder Sizes
 menu.tools.disk_analyzer = Disk Space Analyzer
 menu.tools.customize_toolbar = Customize Toolbar Buttons…
+privileged.delete.prompt_trash = MacComander needs administrator privileges to move protected items to the Trash.
+privileged.delete.prompt_permanent = MacComander needs administrator privileges to permanently delete protected items.
+privileged.delete.canceled_token = user canceled
