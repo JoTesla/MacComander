@@ -81,7 +81,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         tableView.setDraggingSourceOperationMask(TableDragDropSupport.localDragMask, forLocal: true)
         tableView.setDraggingSourceOperationMask(TableDragDropSupport.externalDragMask, forLocal: false)
         ThemedTableViews.configureColumns(on: tableView)
-
+        ThemedTableHeaderView.syncSortIndicator(sortDescriptor: pane.sortDescriptor, on: tableView)
         context.coordinator.bindTableActions(to: tableView)
         scrollView.documentView = tableView
         context.coordinator.tableView = tableView
@@ -103,15 +103,11 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         if !context.coordinator.isEditingName {
             let visibleItems = pane.visibleItems
             let signature = Coordinator.RenderSignature(
-                itemIDs: visibleItems.map(\.id),
-                itemSizes: visibleItems.map(\.size),
-                selectedIDs: pane.selectedIDs,
-                calculatingSizeIDs: pane.calculatingSizeIDs,
-                showSizeBars: pane.autoCalculateFolderSizes,
+                itemIDs: visibleItems.map(\.id), itemSizes: visibleItems.map(\.size),
+                selectedIDs: pane.selectedIDs, calculatingSizeIDs: pane.calculatingSizeIDs,
+                showSizeBars: pane.autoCalculateFolderSizes, sortDescriptor: pane.sortDescriptor,
                 languageCode: LocalizationManager.shared.currentLanguageCode,
-                quickFilterText: pane.quickFilterText,
-                scale: scale,
-                theme: theme
+                quickFilterText: pane.quickFilterText, scale: scale, theme: theme
             )
             let didReload = context.coordinator.lastSignature != signature
             if didReload {
@@ -144,15 +140,11 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
     @MainActor
     public final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate {
         struct RenderSignature: Equatable {
-            let itemIDs: [String]
-            let itemSizes: [Int64?]
-            let selectedIDs: Set<String>
-            let calculatingSizeIDs: Set<String>
-            let showSizeBars: Bool
-            let languageCode: String
-            let quickFilterText: String
-            let scale: InterfaceScale
-            let theme: AppColorTheme
+            let itemIDs: [String]; let itemSizes: [Int64?]
+            let selectedIDs: Set<String>; let calculatingSizeIDs: Set<String>
+            let showSizeBars: Bool; let sortDescriptor: FileSortDescriptor
+            let languageCode: String; let quickFilterText: String
+            let scale: InterfaceScale; let theme: AppColorTheme
         }
         private static let rowReuseIdentifier = NSUserInterfaceItemIdentifier("ThemedTableRow")
         var parent: FileTableViewRepresentable
@@ -247,6 +239,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         public func tableView(_ tableView: NSTableView, didClick tableColumn: NSTableColumn) {
             guard let column = FileSortColumn(rawValue: tableColumn.identifier.rawValue) else { return }
             parent.pane.setSortColumn(column)
+            ThemedTableHeaderView.syncSortIndicator(sortDescriptor: parent.pane.sortDescriptor, on: tableView)
         }
 
         public func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {

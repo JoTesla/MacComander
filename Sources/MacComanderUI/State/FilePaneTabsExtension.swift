@@ -125,7 +125,7 @@ extension FilePaneViewModel {
         cancelAllSizeCalculations()
         let target = (url ?? currentURL).standardizedFileURL
         let resolvedMode = viewMode ?? activeTab.viewMode
-        tabs.append(PaneTabState(currentURL: target, viewMode: resolvedMode))
+        tabs.append(PaneTabState(currentURL: target, sortDescriptor: FileSortDescriptor(foldersFirst: foldersAlwaysOnTop), viewMode: resolvedMode))
         activeTabIndex = tabs.count - 1
         reload()
         onSessionChanged?()
@@ -194,7 +194,23 @@ extension FilePaneViewModel {
             descriptor.column = column
             descriptor.direction = .ascending
         }
+        descriptor.foldersFirst = foldersAlwaysOnTop
         sortDescriptor = descriptor
+    }
+
+    /// Обновляет режим «папки всегда сверху» для всех вкладок и сразу пересортирует текущий список.
+    public func setFoldersAlwaysOnTop(_ enabled: Bool) {
+        let changed = foldersAlwaysOnTop != enabled
+        foldersAlwaysOnTop = enabled
+        var updatedActive = false
+        for i in tabs.indices where tabs[i].sortDescriptor.foldersFirst != enabled {
+            tabs[i].sortDescriptor.foldersFirst = enabled
+            if i == activeTabIndex { updatedActive = true }
+        }
+        if changed || updatedActive {
+            items = activeTab.sortDescriptor.sort(items)
+            onSessionChanged?()
+        }
     }
 
     /// Выводит все вкладки (включая неактивные и закреплённые) с отключаемого тома и закрывает его watcher.
@@ -231,5 +247,13 @@ extension FilePaneViewModel {
         }
         if touchedAny { onSessionChanged?() }
         return touchedAny
+    }
+}
+
+extension WorkspaceViewModel {
+    /// Синхронизирует настройку «Показывать папки всегда сверху» между обеими панелями.
+    public func setFoldersAlwaysOnTop(_ enabled: Bool) {
+        leftPane.setFoldersAlwaysOnTop(enabled)
+        rightPane.setFoldersAlwaysOnTop(enabled)
     }
 }

@@ -109,6 +109,10 @@ struct InterfaceSettingsSectionView: View {
 
             Section(L10n.t("settings.interface.hidden_section", "Скрытые файлы")) {
                 Toggle(L10n.t("settings.interface.hide_ds_store", "Не показывать служебные файлы .DS_Store при отображении скрытых"), isOn: $settings.hideDSStoreFiles)
+                Toggle(L10n.t("settings.interface.folders_always_on_top", "Показывать папки всегда сверху"), isOn: $settings.foldersAlwaysOnTop)
+                Text(L10n.t("settings.interface.folders_always_on_top_hint", "При выключении папки и файлы сортируются в общем списке."))
+                    .font(.system(size: interfaceScale.captionFontSize))
+                    .foregroundStyle(theme.resolvedSecondaryText)
             }
 
             Section(L10n.t("settings.interface.keyboard_section", "Навигация клавиатурой")) {

@@ -111,9 +111,11 @@ public struct WorkspaceRootView: View {
         .onAppear {
             operations.attach(workspace: workspace)
             workspace.setHideDSStoreFiles(settings.hideDSStoreFiles)
+            workspace.setFoldersAlwaysOnTop(settings.foldersAlwaysOnTop)
             dismissSeparateAnalyzerIfEmbedded()
         }
         .onChange(of: settings.hideDSStoreFiles) { _, hide in workspace.setHideDSStoreFiles(hide) }
+        .onChange(of: settings.foldersAlwaysOnTop) { _, alwaysOnTop in workspace.setFoldersAlwaysOnTop(alwaysOnTop) }
         .onChange(of: settings.diskAnalyzerDisplayMode) { _, newMode in handleDiskAnalyzerDisplayModeChange(newMode) }
         .onChange(of: workspace.terminalSyncURL) { _, url in tools.bottomPanel.syncActiveTerminalDirectory(to: url) }
         .sheet(isPresented: $maskDialog.isPresented) {

@@ -905,3 +905,5 @@ shortcuts.builtin.term_eof = Завершить ввод (EOF)
 settings.shortcuts.search_placeholder = Поиск по действию или сочетанию...
 settings.shortcuts.builtin_badge = Встроенные
 settings.shortcuts.builtin_hint = Встроенные клавиши показаны для справки и не переназначаются.
+settings.interface.folders_always_on_top = Показывать папки всегда сверху
+settings.interface.folders_always_on_top_hint = При выключении папки и файлы сортируются в общем списке.

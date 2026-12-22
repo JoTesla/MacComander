@@ -905,3 +905,5 @@ shortcuts.builtin.term_eof = End of input (EOF)
 settings.shortcuts.search_placeholder = Search by action or shortcut...
 settings.shortcuts.builtin_badge = Built-in
 settings.shortcuts.builtin_hint = Built-in shortcuts are shown for reference and cannot be reassigned.
+settings.interface.folders_always_on_top = Always show folders on top
+settings.interface.folders_always_on_top_hint = When off, folders and files are sorted together in a single list.

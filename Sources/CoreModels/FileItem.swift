@@ -159,6 +159,14 @@ public struct FileItem: Identifiable, Hashable, Sendable {
         return (nsName.deletingPathExtension, nsName.pathExtension)
     }
 
+    public var isAppBundle: Bool {
+        isDirectory && name.lowercased().hasSuffix(".app")
+    }
+
+    public var isFolderForSorting: Bool {
+        isDirectory && !isAppBundle
+    }
+
     /// Фабрика служебной записи перехода в родительскую директорию (`..`).
     public static func parentEntry(at location: VFSLocation) -> FileItem {
         FileItem(

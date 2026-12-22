@@ -47,8 +47,8 @@ public struct FileSortDescriptor: Hashable, Codable, Sendable {
         if lhs.isParentEntry != rhs.isParentEntry {
             return lhs.isParentEntry
         }
-        if foldersFirst && lhs.isDirectory != rhs.isDirectory {
-            return lhs.isDirectory
+        if foldersFirst && lhs.isFolderForSorting != rhs.isFolderForSorting {
+            return lhs.isFolderForSorting
         }
 
         let order = primaryOrder(lhs, rhs)

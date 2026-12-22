@@ -30,8 +30,10 @@ struct ThemedHeaderCellCopyTests {
 
         let cell = ThemedTableHeaderCell(textCell: "Имя")
         cell.theme = dynamicTheme
+        cell.sortAscending = false
         #expect(cell.theme.id == dynamicTheme.id)
         #expect(cell.theme.name == dynamicTheme.name)
+        #expect(cell.sortAscending == false)
 
         var copies: [ThemedTableHeaderCell] = []
         for _ in 0..<200 {
@@ -39,6 +41,7 @@ struct ThemedHeaderCellCopyTests {
                 let copied = try #require(cell.copy() as? ThemedTableHeaderCell)
                 #expect(copied.theme.id == dynamicTheme.id)
                 #expect(copied.theme.name == dynamicTheme.name)
+                #expect(copied.sortAscending == false)
                 copies.append(copied)
             }
         }

@@ -13,6 +13,7 @@ public final class AppSettingsStore: ObservableObject {
     @Published public var showTabCloseButtons: Bool { didSet { save() } }
     @Published public var showPathInTabTitle: Bool { didSet { save() } }
     @Published public var hideDSStoreFiles: Bool { didSet { save() } }
+    @Published public var foldersAlwaysOnTop: Bool { didSet { save() } }
     @Published public var closeTabOnMiddleClick: Bool { didSet { save() } }
     @Published public var restoreTabsOnLaunch: Bool { didSet { save() } }
     @Published public var showToolbarButtonLabels: Bool { didSet { save() } }
@@ -126,7 +127,7 @@ public final class AppSettingsStore: ObservableObject {
         self.updater = updater ?? AppUpdateCoordinator(defaults: defaults)
         self.toolbarConfig = toolbarConfig ?? ToolbarConfigurationStore(defaults: defaults)
         self.systemIsDarkProvider = systemIsDarkProvider ?? { SystemAppearanceObserver.shared.isSystemDark }
-        self.showTabCloseButtons = true; self.showPathInTabTitle = true; self.hideDSStoreFiles = true
+        self.showTabCloseButtons = true; self.showPathInTabTitle = true; self.hideDSStoreFiles = true; self.foldersAlwaysOnTop = true
         self.closeTabOnMiddleClick = true; self.restoreTabsOnLaunch = true; self.showToolbarButtonLabels = true
         self.fastTooltipDelayMs = 250; self.defaultPaneViewMode = .table; self.iconsViewSize = 72; self.briefColumnWidth = 190
         self.shortcuts = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, $0.defaultShortcut) })
@@ -189,6 +190,7 @@ public final class AppSettingsStore: ObservableObject {
         showTabCloseButtons = payload.showTabCloseButtons
         showPathInTabTitle = payload.showPathInTabTitle
         hideDSStoreFiles = payload.hideDSStoreFiles
+        foldersAlwaysOnTop = payload.foldersAlwaysOnTop
         closeTabOnMiddleClick = payload.closeTabOnMiddleClick
         restoreTabsOnLaunch = payload.restoreTabsOnLaunch
         showToolbarButtonLabels = payload.showToolbarButtonLabels
@@ -250,6 +252,7 @@ public final class AppSettingsStore: ObservableObject {
             showTabCloseButtons: showTabCloseButtons,
             showPathInTabTitle: showPathInTabTitle,
             hideDSStoreFiles: hideDSStoreFiles,
+            foldersAlwaysOnTop: foldersAlwaysOnTop,
             closeTabOnMiddleClick: closeTabOnMiddleClick,
             restoreTabsOnLaunch: restoreTabsOnLaunch,
             showToolbarButtonLabels: showToolbarButtonLabels,

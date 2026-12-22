@@ -6,6 +6,7 @@ struct AppSettingsPayload: Codable {
     var showTabCloseButtons: Bool
     var showPathInTabTitle: Bool
     var hideDSStoreFiles: Bool
+    var foldersAlwaysOnTop: Bool
     var closeTabOnMiddleClick: Bool
     var restoreTabsOnLaunch: Bool
     var showToolbarButtonLabels: Bool
@@ -36,6 +37,7 @@ struct AppSettingsPayload: Codable {
         showTabCloseButtons: Bool,
         showPathInTabTitle: Bool = true,
         hideDSStoreFiles: Bool = true,
+        foldersAlwaysOnTop: Bool = true,
         closeTabOnMiddleClick: Bool,
         restoreTabsOnLaunch: Bool,
         showToolbarButtonLabels: Bool,
@@ -65,6 +67,7 @@ struct AppSettingsPayload: Codable {
         self.showTabCloseButtons = showTabCloseButtons
         self.showPathInTabTitle = showPathInTabTitle
         self.hideDSStoreFiles = hideDSStoreFiles
+        self.foldersAlwaysOnTop = foldersAlwaysOnTop
         self.closeTabOnMiddleClick = closeTabOnMiddleClick
         self.restoreTabsOnLaunch = restoreTabsOnLaunch
         self.showToolbarButtonLabels = showToolbarButtonLabels
@@ -97,6 +100,7 @@ struct AppSettingsPayload: Codable {
         showTabCloseButtons = try c.decodeIfPresent(Bool.self, forKey: .showTabCloseButtons) ?? true
         showPathInTabTitle = try c.decodeIfPresent(Bool.self, forKey: .showPathInTabTitle) ?? true
         hideDSStoreFiles = try c.decodeIfPresent(Bool.self, forKey: .hideDSStoreFiles) ?? true
+        foldersAlwaysOnTop = try c.decodeIfPresent(Bool.self, forKey: .foldersAlwaysOnTop) ?? true
         closeTabOnMiddleClick = try c.decodeIfPresent(Bool.self, forKey: .closeTabOnMiddleClick) ?? true
         restoreTabsOnLaunch = try c.decodeIfPresent(Bool.self, forKey: .restoreTabsOnLaunch) ?? true
         showToolbarButtonLabels = try c.decodeIfPresent(Bool.self, forKey: .showToolbarButtonLabels) ?? true

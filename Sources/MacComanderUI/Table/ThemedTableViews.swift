@@ -1,6 +1,5 @@
 import AppKit
 import CoreModels
-import ObjectiveC
 
 /// Тематизированная строка `NSTableView` с поддержкой курсора активной/неактивной панели и отмеченных элементов.
 public final class ThemedTableRowView: NSTableRowView {
@@ -106,95 +105,6 @@ public final class ThemedTableRowView: NSTableRowView {
     }
 }
 
-private final class HeaderThemeBox: NSObject, Sendable {
-    let theme: AppColorTheme
-    init(_ theme: AppColorTheme) { self.theme = theme }
-}
-
-private nonisolated(unsafe) var headerThemeAssociationKey: UInt8 = 0
-
-/// Тематизированная ячейка заголовка колонки таблицы (без хранимых Swift-полей из-за `NSCopyObject`).
-public final class ThemedTableHeaderCell: NSTableHeaderCell {
-    public var theme: AppColorTheme {
-        get {
-            (objc_getAssociatedObject(self, &headerThemeAssociationKey) as? HeaderThemeBox)?.theme
-                ?? .macComanderAdaptive
-        }
-        set {
-            objc_setAssociatedObject(
-                self,
-                &headerThemeAssociationKey,
-                HeaderThemeBox(newValue),
-                .OBJC_ASSOCIATION_RETAIN_NONATOMIC
-            )
-        }
-    }
-
-    public override func copy(with zone: NSZone? = nil) -> Any {
-        let copied = super.copy(with: zone)
-        if let cell = copied as? ThemedTableHeaderCell {
-            cell.theme = theme
-        }
-        return copied
-    }
-
-    public override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
-        let activeTheme = (controlView as? ThemedTableHeaderView)?.theme ?? theme
-        if activeTheme.isAdaptiveSystemDefault {
-            super.draw(withFrame: cellFrame, in: controlView)
-            return
-        }
-        activeTheme.elevatedBackground.nsColor.setFill()
-        cellFrame.fill()
-
-        activeTheme.borderColor.nsColor.setFill()
-        NSRect(x: cellFrame.minX, y: cellFrame.maxY - 1, width: cellFrame.width, height: 1).fill()
-        NSRect(x: cellFrame.maxX - 1, y: cellFrame.minY + 4, width: 1, height: max(0, cellFrame.height - 8)).fill()
-
-        let titleRect = NSRect(
-            x: cellFrame.minX + 6,
-            y: cellFrame.minY + max(0, (cellFrame.height - 15) / 2),
-            width: max(0, cellFrame.width - 20),
-            height: 15
-        )
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 11, weight: .semibold),
-            .foregroundColor: activeTheme.secondaryText.nsColor
-        ]
-        (stringValue as NSString).draw(in: titleRect, withAttributes: attrs)
-    }
-
-    public override func drawSortIndicator(withFrame cellFrame: NSRect, in controlView: NSView, ascending: Bool, priority: Int) {
-        let activeTheme = (controlView as? ThemedTableHeaderView)?.theme ?? theme
-        if activeTheme.isAdaptiveSystemDefault {
-            super.drawSortIndicator(withFrame: cellFrame, in: controlView, ascending: ascending, priority: priority)
-            return
-        }
-        let symbol = ascending ? "▲" : "▼"
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 8.5, weight: .bold),
-            .foregroundColor: activeTheme.accentColor.nsColor
-        ]
-        let point = NSPoint(x: cellFrame.maxX - 14, y: cellFrame.minY + max(0, (cellFrame.height - 11) / 2))
-        (symbol as NSString).draw(at: point, withAttributes: attrs)
-    }
-}
-
-/// Тематизированный заголовок таблицы, закрашивающий всю ширину полосы колонок.
-public final class ThemedTableHeaderView: NSTableHeaderView {
-    public var theme: AppColorTheme = .macComanderAdaptive
-
-    public override func draw(_ dirtyRect: NSRect) {
-        if !theme.isAdaptiveSystemDefault {
-            theme.elevatedBackground.nsColor.setFill()
-            bounds.fill()
-            theme.borderColor.nsColor.setFill()
-            NSRect(x: 0, y: bounds.maxY - 1, width: bounds.width, height: 1).fill()
-        }
-        super.draw(dirtyRect)
-    }
-}
-
 /// Вспомогательные методы конфигурации и синхронизации темы таблицы.
 @MainActor
 public enum ThemedTableViews {
@@ -273,6 +183,7 @@ public enum ThemedTableViews {
             }
             if let cell = column.headerCell as? ThemedTableHeaderCell { cell.theme = theme }
         }
+        ThemedTableHeaderView.syncSortIndicator(sortDescriptor: pane.sortDescriptor, on: tableView)
         let visibleItems = pane.visibleItems
         let fractions = sizeBarFractions(for: visibleItems, enabled: pane.autoCalculateFolderSizes)
         tableView.enumerateAvailableRowViews { rowView, row in
