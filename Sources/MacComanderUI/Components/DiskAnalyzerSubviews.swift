@@ -20,6 +20,7 @@ struct DiskAnalyzerBreadcrumbsView: View {
     let theme: AppColorTheme
     var scale: InterfaceScale = .standard
     var isCompact: Bool = false
+    var isScanning: Bool = false
     let onSelect: (URL) -> Void
 
     @StateObject private var hoverStore = BreadcrumbHoverStore()
@@ -219,6 +220,7 @@ struct DiskAnalyzerRowView: View {
     let theme: AppColorTheme
     var scale: InterfaceScale = .standard
     var isCompact: Bool = false
+    var isScanning: Bool = false
 
     private var isAppBundle: Bool {
         item.isDirectory && item.name.lowercased().hasSuffix(".app")
@@ -252,10 +254,13 @@ struct DiskAnalyzerRowView: View {
                     }
                 }
                 Spacer(minLength: 4)
+                if isScanning {
+                    ProgressView().controlSize(.mini)
+                }
                 Text(String(format: "%.1f%%", fraction * 100))
                     .font(.system(size: metaFont).monospacedDigit())
                     .foregroundStyle(theme.resolvedSecondaryText)
-                Text(L10n.formatBytes(item.sizeBytes))
+                Text(isScanning && item.sizeBytes == 0 ? L10n.t("analyzer.item_scanning", "Считается…") : L10n.formatBytes(item.sizeBytes))
                     .font(.system(size: primaryFont, weight: .medium).monospacedDigit())
                     .frame(minWidth: isCompact ? 62 : round(72 * scale.scaleFactor), alignment: .trailing)
             }

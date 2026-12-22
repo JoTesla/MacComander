@@ -58,56 +58,21 @@ public struct FolderScanProgress: Sendable {
     public let scannedBytes: Int64
     public let isComplete: Bool
     public let rootSnapshot: FolderSizeNode?
+    public let scanningPaths: Set<String>
 
-    public init(scannedFiles: Int, scannedBytes: Int64, isComplete: Bool, rootSnapshot: FolderSizeNode?) {
+    public init(
+        scannedFiles: Int,
+        scannedBytes: Int64,
+        isComplete: Bool,
+        rootSnapshot: FolderSizeNode?,
+        scanningPaths: Set<String> = []
+    ) {
         self.scannedFiles = scannedFiles
         self.scannedBytes = scannedBytes
         self.isComplete = isComplete
         self.rootSnapshot = rootSnapshot
+        self.scanningPaths = scanningPaths
     }
-}
-
-struct CachedChildEntry: Sendable {
-    let url: URL
-    let name: String
-    let isDirectory: Bool
-    let sizeBytes: Int64
-    let logicalSizeBytes: Int64
-    let itemCount: Int
-    let modificationDate: Date
-
-    init(
-        url: URL,
-        name: String,
-        isDirectory: Bool,
-        sizeBytes: Int64,
-        logicalSizeBytes: Int64? = nil,
-        itemCount: Int,
-        modificationDate: Date
-    ) {
-        self.url = url
-        self.name = name
-        self.isDirectory = isDirectory
-        self.sizeBytes = sizeBytes
-        self.logicalSizeBytes = logicalSizeBytes ?? sizeBytes
-        self.itemCount = itemCount
-        self.modificationDate = modificationDate
-    }
-}
-
-struct CachedFolderRecord: Sendable {
-    let url: URL
-    let totalBytes: Int64
-    let itemCount: Int
-    let dirMTime: TimeInterval
-    let modificationDate: Date
-    let directChildren: [CachedChildEntry]
-}
-
-struct FolderTreeScanResult: Sendable {
-    let records: [String: CachedFolderRecord]
-    let scannedFiles: Int
-    let scannedBytes: Int64
 }
 
 private struct DeviceInode: Hashable, Sendable {
@@ -151,7 +116,8 @@ public enum FolderSizeTreeScanner {
         at rootURL: URL,
         excludedPaths: Set<String> = [],
         includedMountPaths: Set<String> = [],
-        onProgress: (@Sendable (Int, Int64) -> Void)? = nil
+        onProgress: (@Sendable (Int, Int64) -> Void)? = nil,
+        onLiveSnapshot: (@Sendable (Int, Int64, FolderSizeNode, Set<String>) -> Void)? = nil
     ) async throws -> FolderTreeScanResult {
         try await BlockingIOExecutor.run(label: "com.maccomander.fs.treescan", qos: .utility) { isCancelled in
             let normalizedRoot = rootURL.standardizedFileURL
@@ -167,7 +133,11 @@ public enum FolderSizeTreeScanner {
             var scannedFiles = 0
             var scannedBytes: Int64 = 0
             var lastEmit = ContinuousClock.now
+            var lastLiveEmit = ContinuousClock.now
             let clock = ContinuousClock()
+            var liveAccumulator: LiveScanAccumulator?
+            var activeStartFiles = 0
+            var activeStartBytes: Int64 = 0
 
             func shouldSkipMount(path: String, dev: dev_t) -> Bool {
                 guard scanningRootIsSlash, hasRootStat else { return false }
@@ -257,6 +227,13 @@ public enum FolderSizeTreeScanner {
                             lastEmit = clock.now
                             onProgress(scannedFiles, scannedBytes)
                         }
+                        if let onLiveSnapshot, var acc = liveAccumulator, clock.now - lastLiveEmit >= .milliseconds(250) {
+                            lastLiveEmit = clock.now
+                            acc.updateActiveSubdir(bytes: scannedBytes - activeStartBytes, items: scannedFiles - activeStartFiles)
+                            liveAccumulator = acc
+                            let snap = acc.makeSnapshot(from: collected)
+                            onLiveSnapshot(scannedFiles, scannedBytes, snap.node, snap.scanningPaths)
+                        }
                     }
                 }
 
@@ -268,7 +245,30 @@ public enum FolderSizeTreeScanner {
                 return (totalBytes, totalItems, dirMTime, dirModDate)
             }
 
-            _ = try scanFolder(normalizedRoot)
+            if let onLiveSnapshot, hasRootStat, (rootStat.st_mode & S_IFMT) == S_IFDIR,
+               let plan = LiveScanAccumulator.scanDirectRootEntries(
+                   rootURL: normalizedRoot, dirStat: rootStat, scanningRootIsSlash: scanningRootIsSlash,
+                   skippedAbsolutePaths: Self.skippedAbsolutePaths, excludedPaths: normalizedExcluded,
+                   shouldSkipMount: { shouldSkipMount(path: $0, dev: $1) }
+               ) {
+                visitedDirs.insert(DeviceInode(dev: rootStat.st_dev, ino: rootStat.st_ino))
+                scannedFiles = plan.directFileCount; scannedBytes = plan.directFileBytes
+                let rootRecord = try LiveScanAccumulator.runLiveRootScan(
+                    plan: plan,
+                    currentCounters: { (scannedFiles, scannedBytes) },
+                    makeSnapshot: { $0.makeSnapshot(from: collected) },
+                    emit: onLiveSnapshot,
+                    beginSubdir: { acc, sf, sb in liveAccumulator = acc; activeStartFiles = sf; activeStartBytes = sb },
+                    scanSubdir: { try scanFolder($0) },
+                    completeSubdir: { acc, sub, b, i, md in
+                        acc.completeSubdir(path: sub.path, url: sub.url, name: sub.name, sizeBytes: b, itemCount: i, modDate: md, collected: collected)
+                    },
+                    afterSubdir: { acc in liveAccumulator = acc; lastLiveEmit = clock.now }
+                )
+                collected[normalizedRoot.path] = rootRecord
+            } else {
+                _ = try scanFolder(normalizedRoot)
+            }
             return FolderTreeScanResult(records: collected, scannedFiles: scannedFiles, scannedBytes: scannedBytes)
         }
     }

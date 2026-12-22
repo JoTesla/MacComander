@@ -847,6 +847,7 @@ bottom_panel.close_tab_tooltip = Close tab
 bottom_panel.hide_tooltip = Hide bottom panel
 analyzer.err.unreadable = Cannot read folder "%@"
 analyzer.no_data = No data to display
+analyzer.item_scanning = Calculating…
 
 # --- Full keyboard shortcuts catalog ---
 shortcuts.cat.panels = Panels and View

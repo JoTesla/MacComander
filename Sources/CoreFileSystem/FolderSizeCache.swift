@@ -122,6 +122,9 @@ public actor FolderSizeCache {
                         includedMountPaths: includedMountPaths,
                         onProgress: { files, bytes in
                             continuation.yield(FolderScanProgress(scannedFiles: files, scannedBytes: bytes, isComplete: false, rootSnapshot: nil))
+                        },
+                        onLiveSnapshot: { files, bytes, snapshot, pending in
+                            continuation.yield(FolderScanProgress(scannedFiles: files, scannedBytes: bytes, isComplete: false, rootSnapshot: snapshot, scanningPaths: pending))
                         }
                     )
                     try Task.checkCancellation()

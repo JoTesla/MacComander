@@ -61,6 +61,15 @@ extension DiskAnalyzerViewModel {
         }
     }
 
+    internal func applyLiveScanSnapshot(_ snapshot: FolderSizeNode, target: URL) {
+        if target == scanRootURL.standardizedFileURL {
+            rootNode = snapshot
+            currentNode = Self.findNode(url: currentURL, in: snapshot) ?? snapshot
+        } else if target == currentURL.standardizedFileURL {
+            currentNode = snapshot
+        }
+    }
+
     public static var userTrashURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".Trash", isDirectory: true)

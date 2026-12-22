@@ -847,6 +847,7 @@ bottom_panel.close_tab_tooltip = Закрыть вкладку
 bottom_panel.hide_tooltip = Свернуть нижнюю панель
 analyzer.err.unreadable = Нет доступа к каталогу «%@»
 analyzer.no_data = Нет данных для отображения
+analyzer.item_scanning = Считается…
 
 # --- Полный справочник горячих клавиш ---
 shortcuts.cat.panels = Панели и вид

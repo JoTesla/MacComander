@@ -17,6 +17,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     @Published public private(set) var isScanning: Bool = false
     @Published public private(set) var scannedFilesCount: Int = 0
     @Published public private(set) var scannedBytes: Int64 = 0
+    @Published public private(set) var scanningPaths: Set<String> = []
     @Published public var errorMessage: String?
     @Published public var pendingTrashNode: FolderSizeNode?
     @Published public var isSeparateWindowPresented: Bool = false
@@ -187,10 +188,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     }
 
     public func cancelScan() {
-        scanGeneration &+= 1
-        scanTask?.cancel()
-        scanTask = nil
-        isScanning = false
+        scanGeneration &+= 1; scanTask?.cancel(); scanTask = nil; isScanning = false; scanningPaths = []
     }
 
     internal func scanVolumeFilters() -> (excluded: Set<String>, included: Set<String>) {
@@ -207,7 +205,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
 
     internal func runScan(target: URL, isBranchRescan: Bool, branchRoot: URL?, forceRefresh: Bool) {
         scanTask?.cancel(); scanGeneration &+= 1
-        let gen = scanGeneration; isScanning = true; scannedFilesCount = 0; scannedBytes = 0
+        let gen = scanGeneration; isScanning = true; scannedFilesCount = 0; scannedBytes = 0; scanningPaths = []
         let cacheRef = cache; let filters = scanVolumeFilters()
         scanTask = Task { [weak self] in
             do {
@@ -227,21 +225,24 @@ public final class DiskAnalyzerViewModel: ObservableObject {
                     guard !Task.isCancelled, let self, self.scanGeneration == gen else { return }
                     self.scannedFilesCount = progress.scannedFiles
                     self.scannedBytes = progress.scannedBytes
+                    self.scanningPaths = progress.scanningPaths
                     if progress.isComplete {
+                        self.scanningPaths = []
                         if let snapshot = progress.rootSnapshot {
                             await self.applyScanSnapshot(snapshot, target: target, branchRoot: branchRoot, cacheRef: cacheRef, generation: gen)
                         } else {
                             self.handleEmptyScanCompletion(target: target, branchRoot: branchRoot)
                         }
+                    } else if let live = progress.rootSnapshot, branchRoot == nil {
+                        self.applyLiveScanSnapshot(live, target: target)
                     }
                 }
-                if !Task.isCancelled, let self, self.scanGeneration == gen { self.isScanning = false }
+                if !Task.isCancelled, let self, self.scanGeneration == gen { self.isScanning = false; self.scanningPaths = [] }
             } catch is CancellationError {
-                if let self, self.scanGeneration == gen { self.isScanning = false }
+                if let self, self.scanGeneration == gen { self.isScanning = false; self.scanningPaths = [] }
             } catch {
                 guard let self, self.scanGeneration == gen else { return }
-                self.isScanning = false
-                self.errorMessage = error.localizedDescription
+                self.isScanning = false; self.scanningPaths = []; self.errorMessage = error.localizedDescription
             }
         }
     }

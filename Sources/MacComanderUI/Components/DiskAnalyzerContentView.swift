@@ -222,7 +222,8 @@ public struct DiskAnalyzerContentView: View {
                     DiskAnalyzerRowView(
                         item: child, fraction: fraction, barColor: barColor,
                         isSelected: isSelected, isHovered: isHovered,
-                        theme: theme, scale: interfaceScale, isCompact: isCompact
+                        theme: theme, scale: interfaceScale, isCompact: isCompact,
+                        isScanning: viewModel.scanningPaths.contains(child.url.standardizedFileURL.path)
                     )
                     .listRowBackground(isSelected ? theme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
                     .contentShape(Rectangle())
