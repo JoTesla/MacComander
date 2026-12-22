@@ -127,6 +127,10 @@ public enum ShortcutCategory: String, CaseIterable, Sendable, Identifiable {
     case tabs
     case navigation
     case drives
+    case panels
+    case terminal
+    case tools
+    case scale
 
     public var id: String { rawValue }
 
@@ -135,63 +139,10 @@ public enum ShortcutCategory: String, CaseIterable, Sendable, Identifiable {
         case .tabs: return L10n.t("shortcuts.cat.tabs", "Команды вкладок")
         case .navigation: return L10n.t("shortcuts.cat.navigation", "Навигация по списку")
         case .drives: return L10n.t("shortcuts.cat.drives", "Выбор дисков")
-        }
-    }
-}
-
-/// Действия с настраиваемыми горячими клавишами.
-public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiable {
-    case newTab
-    case closeTab
-    case duplicateTab
-    case scrollToTop
-    case scrollToBottom
-    case pageUp
-    case pageDown
-    case selectLeftDrive
-    case selectRightDrive
-
-    public var id: String { rawValue }
-
-    public var category: ShortcutCategory {
-        switch self {
-        case .newTab, .closeTab, .duplicateTab: return .tabs
-        case .scrollToTop, .scrollToBottom, .pageUp, .pageDown: return .navigation
-        case .selectLeftDrive, .selectRightDrive: return .drives
-        }
-    }
-
-    public var allowsModifierlessSpecialKey: Bool { category == .navigation }
-
-    public static func actions(in category: ShortcutCategory) -> [ShortcutAction] {
-        allCases.filter { $0.category == category }
-    }
-
-    public var title: String {
-        switch self {
-        case .newTab: return L10n.t("pane.tab.new", "Новая вкладка")
-        case .closeTab: return L10n.t("pane.tab.close", "Закрыть вкладку")
-        case .duplicateTab: return L10n.t("pane.tab.duplicate", "Дублировать вкладку")
-        case .scrollToTop: return L10n.t("shortcuts.act.top", "В начало списка")
-        case .scrollToBottom: return L10n.t("shortcuts.act.bottom", "В конец списка")
-        case .pageUp: return L10n.t("shortcuts.act.page_up", "Страница вверх")
-        case .pageDown: return L10n.t("shortcuts.act.page_down", "Страница вниз")
-        case .selectLeftDrive: return L10n.t("shortcuts.act.left_drive", "Выбор диска для левой панели")
-        case .selectRightDrive: return L10n.t("shortcuts.act.right_drive", "Выбор диска для правой панели")
-        }
-    }
-
-    public var defaultShortcut: KeyShortcutSpec {
-        switch self {
-        case .newTab: return KeyShortcutSpec(key: "t", command: true)
-        case .closeTab: return KeyShortcutSpec(key: "w", command: true)
-        case .duplicateTab: return KeyShortcutSpec(key: "d", command: true)
-        case .scrollToTop: return KeyShortcutSpec(key: "home", command: false)
-        case .scrollToBottom: return KeyShortcutSpec(key: "end", command: false)
-        case .pageUp: return KeyShortcutSpec(key: "pageup", command: false)
-        case .pageDown: return KeyShortcutSpec(key: "pagedown", command: false)
-        case .selectLeftDrive: return KeyShortcutSpec(key: "f1", command: false, control: true)
-        case .selectRightDrive: return KeyShortcutSpec(key: "f2", command: false, control: true)
+        case .panels: return L10n.t("shortcuts.cat.panels", "Панели и вид")
+        case .terminal: return L10n.t("shortcuts.cat.terminal", "Терминал")
+        case .tools: return L10n.t("shortcuts.cat.tools", "Инструменты и поиск")
+        case .scale: return L10n.t("shortcuts.cat.scale", "Масштаб и приложение")
         }
     }
 }

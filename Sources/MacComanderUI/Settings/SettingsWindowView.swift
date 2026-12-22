@@ -4,7 +4,6 @@ import SwiftUI
 
 @MainActor
 private final class ShortcutRecordingState: ObservableObject {
-    @Published var recordingAction: ShortcutAction?
     @Published var selectedTab: SettingsTab = .interface
     @Published var hoveredTab: SettingsTab?
     let windowPersistence = SettingsWindowPersistence()
@@ -40,7 +39,7 @@ public struct SettingsWindowView: View {
                 case .toolbar:
                     ToolbarSettingsSectionView(settings: settings, toolbarConfig: settings.toolbarConfig)
                 case .shortcuts:
-                    shortcutsSection(theme: theme)
+                    ShortcutsSettingsSectionView(settings: settings)
                 case .themes:
                     ThemeSettingsSectionView(settings: settings)
                 case .updates:
@@ -170,69 +169,5 @@ public struct SettingsWindowView: View {
             return theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.06) : theme.cardBackground.swiftUIColor.opacity(0.55)
         }
         return .clear
-    }
-
-    private func shortcutsSection(theme: AppColorTheme) -> some View {
-        let conflicts = settings.shortcutConflicts()
-        return VStack(alignment: .leading, spacing: 12) {
-            Form {
-                ForEach(ShortcutCategory.allCases) { category in
-                    Section(category.title) {
-                        ForEach(ShortcutAction.actions(in: category)) { action in
-                            HStack {
-                                Text(action.title)
-                                Spacer()
-                                if recorder.recordingAction == action {
-                                    ShortcutCaptureField(allowModifierlessSpecialKeys: action.allowsModifierlessSpecialKey) { spec in
-                                        if let spec {
-                                            settings.setShortcut(spec, for: action)
-                                        }
-                                        recorder.recordingAction = nil
-                                    }
-                                    .frame(width: round(140 * interfaceScale.scaleFactor), height: round(24 * interfaceScale.scaleFactor))
-                                } else {
-                                    Button(settings.shortcut(for: action).displayString) {
-                                        recorder.recordingAction = action
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .font(.system(size: interfaceScale.fontSize, design: .monospaced))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            .formStyle(.grouped)
-            .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
-            .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.cardBackground.swiftUIColor)
-
-            if !conflicts.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L10n.t("settings.shortcuts.conflicts", "Обнаружены конфликты сочетаний:"))
-                        .font(.system(size: interfaceScale.captionFontSize, weight: .semibold))
-                        .foregroundStyle(.red)
-                    ForEach(Array(conflicts.enumerated()), id: \.offset) { _, pair in
-                        Text("• \(L10n.f("settings.shortcuts.conflict_pair", "%@ и %@", pair.0.title, pair.1.title)) (\(settings.shortcut(for: pair.0).displayString))")
-                            .font(.system(size: interfaceScale.captionFontSize))
-                            .foregroundStyle(.red)
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
-
-            HStack {
-                Text(L10n.t("settings.shortcuts.hint", "Нажмите на сочетание, чтобы записать новое. Esc — отмена."))
-                    .font(.system(size: interfaceScale.captionFontSize))
-                    .foregroundStyle(theme.resolvedSecondaryText)
-                Spacer()
-                Button(L10n.t("settings.shortcuts.reset", "Сбросить по умолчанию")) {
-                    recorder.recordingAction = nil
-                    settings.resetShortcuts()
-                }
-                .buttonStyle(.bordered)
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 8)
-        }
     }
 }

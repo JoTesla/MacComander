@@ -35,37 +35,37 @@ struct MacComanderCommands: Commands {
 
         CommandMenu(L10n.t("menu.scale", "Масштаб")) {
             Button(L10n.t("menu.scale.zoom_in", "Увеличить")) { interfaceScale.wrappedValue = interfaceScale.wrappedValue.zoomIn() }
-                .keyboardShortcut("+", modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .zoomIn))
             Button(L10n.t("menu.scale.zoom_out", "Уменьшить")) { interfaceScale.wrappedValue = interfaceScale.wrappedValue.zoomOut() }
-                .keyboardShortcut("-", modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .zoomOut))
             Button(L10n.t("menu.scale.reset", "Стандартный")) { interfaceScale.wrappedValue = InterfaceScale.reset() }
-                .keyboardShortcut("0", modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .zoomReset))
         }
 
         CommandMenu(L10n.t("menu.panels", "Панели")) {
             Button(L10n.t("menu.panels.activate_left", "Активировать левую панель")) { workspace.activatePanel(.left) }
-                .keyboardShortcut("1", modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .activateLeftPanel))
             Button(L10n.t("menu.panels.activate_right", "Активировать правую панель")) { workspace.activatePanel(.right) }
-                .keyboardShortcut("2", modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .activateRightPanel))
             Button(L10n.t("menu.panels.equalize", "Уравнять панели")) { workspace.equalizePanels() }
-                .keyboardShortcut("e", modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .equalizePanels))
             Button(L10n.t("menu.panels.open_in_right", "Открыть курсор в правой панели")) { workspace.openCursorInOppositePanel(targetSide: .right) }
-                .keyboardShortcut(.rightArrow, modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .openCursorInRightPanel))
             Button(L10n.t("menu.panels.open_in_left", "Открыть курсор в левой панели")) { workspace.openCursorInOppositePanel(targetSide: .left) }
-                .keyboardShortcut(.leftArrow, modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .openCursorInLeftPanel))
             Divider()
             Button(L10n.t("menu.panels.toggle_hidden", "Показать/скрыть скрытые файлы")) { workspace.toggleHiddenFiles() }
-                .keyboardShortcut(".", modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .toggleHiddenFiles))
             Button(L10n.t("menu.panels.terminal", "Встроенный терминал")) {
                 tools.bottomPanel.toggleTerminal(syncURL: workspace.activePane.currentURL)
                 workspace.showTerminal = tools.bottomPanel.isVisible
             }
-            .keyboardShortcut("o", modifiers: [.control])
+            .boundShortcut(settings.shortcut(for: .toggleTerminal))
             Button(L10n.t("menu.panels.new_terminal", "Новая вкладка терминала")) {
                 _ = tools.bottomPanel.openNewTerminalTab(syncURL: workspace.activePane.currentURL)
                 workspace.showTerminal = tools.bottomPanel.isVisible
             }
-            .keyboardShortcut("t", modifiers: [.command, .option])
+            .boundShortcut(settings.shortcut(for: .newTerminalTab))
             Divider()
             Menu(L10n.t("menu.panels.view_mode", "Вид вкладки")) {
                 ForEach(PaneViewMode.allCases, id: \.self) { mode in
@@ -74,12 +74,12 @@ struct MacComanderCommands: Commands {
             }
             Divider()
             Button(L10n.t("menu.panels.connect_server", "Подключиться к серверу…")) { tools.openRemoteConnections() }
-                .keyboardShortcut("k", modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .connectServer))
             Divider()
             Button(L10n.t("menu.panels.search", "Расширенный поиск…")) { workspace.openSearch() }
-                .keyboardShortcut("f", modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .advancedSearch))
             Button(L10n.t("menu.panels.quick_filter", "Быстрый фильтр")) { workspace.activePane.openQuickFilter() }
-                .keyboardShortcut("s", modifiers: [.command])
+                .boundShortcut(settings.shortcut(for: .quickFilter))
             Divider()
             toolCommands
         }
@@ -100,7 +100,7 @@ struct MacComanderCommands: Commands {
 
         CommandGroup(replacing: .appTermination) {
             Button(L10n.t("menu.app.quit", "Выход из MacComander")) { NSApp.terminate(nil) }
-                .keyboardShortcut("q", modifiers: [.command, .option])
+                .boundShortcut(settings.shortcut(for: .quitApp))
         }
     }
 
@@ -123,7 +123,7 @@ struct MacComanderCommands: Commands {
             let item = pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }
             tools.toggleQuickView(activeSide: workspace.activePanel, targetItem: item)
         }
-        .keyboardShortcut("q", modifiers: [.command])
+        .boundShortcut(settings.shortcut(for: .quickView))
         Button(L10n.t("menu.panels.quick_look", "QuickLook")) {
             let pane = workspace.activePane
             let items = pane.visibleItems.filter { pane.selectedIDs.contains($0.id) && !$0.isParentEntry }
@@ -133,7 +133,7 @@ struct MacComanderCommands: Commands {
             let urls: [URL] = chosen.compactMap { if case .local(let u) = $0.location, !$0.isParentEntry { return u }; return nil }
             tools.openQuickLook(urls: urls)
         }
-        .keyboardShortcut("y", modifiers: [.command])
+        .boundShortcut(settings.shortcut(for: .quickLook))
         Button(L10n.t("menu.panels.multi_rename", "Групповое переименование…")) {
             let pane = workspace.activePane
             let selected = pane.visibleItems.filter { pane.selectedIDs.contains($0.id) && !$0.isParentEntry }
@@ -142,7 +142,7 @@ struct MacComanderCommands: Commands {
                 : selected
             tools.openMultiRename(items: chosen)
         }
-        .keyboardShortcut("m", modifiers: [.command])
+        .boundShortcut(settings.shortcut(for: .multiRename))
         Button(L10n.t("menu.panels.compare_dirs", "Сравнить каталоги")) {
             let summary = tools.compareDirectories(leftPane: workspace.leftPane, rightPane: workspace.rightPane)
             workspace.postNotification(summary.statusMessage)
@@ -165,5 +165,11 @@ struct MacComanderCommands: Commands {
                 : selected
             tools.openChecksums(items: chosen, directory: pane.currentURL)
         }
+    }
+}
+
+private extension View {
+    func boundShortcut(_ spec: KeyShortcutSpec) -> some View {
+        keyboardShortcut(spec.swiftUIKeyEquivalent, modifiers: spec.swiftUIModifiers)
     }
 }
