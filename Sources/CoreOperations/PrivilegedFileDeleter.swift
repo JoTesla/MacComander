@@ -1,14 +1,31 @@
 import CoreModels
 import Darwin
 import Foundation
+import Synchronization
 
-/// Удаление защищённых файлов и папок через стандартный системный запрос macOS (Touch ID / пароль администратора).
+/// Удаление защищённых файлов и папок (Touch ID / пароль администратора или прямое sudo с FDA).
 public enum PrivilegedFileDeleter: Sendable {
+    public typealias PasswordPromptHandler = @Sendable (_ prompt: String) -> String?
+
+    private static let passwordPromptStorage = Mutex<PasswordPromptHandler?>(nil)
+
     private static let protectedRoots: Set<String> = [
         "/", "/System", "/Library", "/Applications", "/Users", "/Volumes",
         "/bin", "/sbin", "/usr", "/etc", "/var", "/private",
         "/private/var", "/private/etc", "/dev", "/tmp", "/private/tmp"
     ]
+
+    /// Регистрирует UI-диалог запроса пароля администратора для прямого `sudo` с сохранением Full Disk Access.
+    public static func configurePasswordPrompt(_ handler: PasswordPromptHandler?) {
+        passwordPromptStorage.withLock { $0 = handler }
+    }
+
+    /// Проверяет, лежат ли пути внутри TCC-защищённых папок пользователя, где `osascript` не наследует FDA.
+    public static func requiresDirectSudoForFDA(paths: [String]) -> Bool {
+        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+        let prefixes = ["/.Trash/", "/Desktop/", "/Documents/", "/Downloads/", "/Library/"].map { home + $0 }
+        return paths.contains { path in prefixes.contains(where: { path.hasPrefix($0) }) }
+    }
 
     /// Проверяет, связана ли ошибка (напрямую или через `NSUnderlyingErrorKey`) с нехваткой прав доступа.
     public static func isPermissionDeniedError(_ error: Error) -> Bool {
@@ -80,10 +97,10 @@ public enum PrivilegedFileDeleter: Sendable {
         for p in \(quotedPaths); do
           if [ -e "$p" ] || [ -L "$p" ]; then
             if [ -d "$p" ] && [ ! -L "$p" ]; then
-              chflags -R nouchg -- "$p" || true
-              chmod -RN -- "$p" || true
+              chflags -R nouchg "$p" || true
+              chmod -RN "$p" || true
             else
-              chflags -h nouchg -- "$p" || true
+              chflags -h nouchg "$p" || true
             fi
             rm -rf -- "$p"
           fi
@@ -166,7 +183,7 @@ public enum PrivilegedFileDeleter: Sendable {
                 "MacComander запрашивает права администратора для безвозвратного удаления защищённых файлов."
             )
             let shell = buildPermanentDeleteScript(paths: validatedPaths)
-            try runAppleScript(buildAppleScript(shellCommand: shell, prompt: prompt))
+            try executePrivilegedShell(shell, paths: validatedPaths, prompt: prompt)
             return
         }
 
@@ -187,8 +204,52 @@ public enum PrivilegedFileDeleter: Sendable {
         for trashDir in order {
             guard let groupPaths = grouped[trashDir], !groupPaths.isEmpty else { continue }
             let shell = buildMoveToTrashScript(paths: groupPaths, trashDirectoryPath: trashDir)
-            try runAppleScript(buildAppleScript(shellCommand: shell, prompt: prompt))
+            try executePrivilegedShell(shell, paths: groupPaths, prompt: prompt)
         }
+    }
+
+    private static func executePrivilegedShell(_ shellCommand: String, paths: [String], prompt: String) throws {
+        let passwordProvider = passwordPromptStorage.withLock { $0 }
+        if requiresDirectSudoForFDA(paths: paths), let passwordProvider {
+            try runWithDirectSudo(shellCommand: shellCommand, prompt: prompt, passwordProvider: passwordProvider)
+            return
+        }
+        do {
+            try runAppleScript(buildAppleScript(shellCommand: shellCommand, prompt: prompt))
+        } catch VFSError.ioError(let message) where message.lowercased().contains("operation not permitted") {
+            if let passwordProvider {
+                try runWithDirectSudo(shellCommand: shellCommand, prompt: prompt, passwordProvider: passwordProvider)
+                return
+            }
+            throw VFSError.ioError(message)
+        }
+    }
+
+    internal static func runWithDirectSudo(
+        shellCommand: String,
+        prompt: String,
+        passwordProvider: PasswordPromptHandler
+    ) throws {
+        guard let password = passwordProvider(prompt) else { throw CancellationError() }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/sudo")
+        process.arguments = ["-k", "-S", "-p", "", "/bin/sh", "-c", shellCommand]
+        let stdinPipe = Pipe(), stderrPipe = Pipe()
+        process.standardInput = stdinPipe
+        process.standardError = stderrPipe
+        try process.run()
+        if let data = (password + "\n").data(using: .utf8) { stdinPipe.fileHandleForWriting.write(data) }
+        try? stdinPipe.fileHandleForWriting.close()
+        let stderrData = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        let exitCode = process.terminationStatus
+        guard exitCode != 0 else { return }
+        let stderr = String(data: stderrData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let lower = stderr.lowercased()
+        if lower.contains("incorrect password") || lower.contains("sorry, try again") || lower.contains("no password was provided") {
+            throw VFSError.permissionDenied(L10n.t("privileged.delete.wrong_password", "Неверный пароль администратора."))
+        }
+        throw VFSError.ioError(stderr.isEmpty ? "sudo exited with status \(exitCode)" : stderr)
     }
 
     private static func runAppleScript(_ script: String) throws {

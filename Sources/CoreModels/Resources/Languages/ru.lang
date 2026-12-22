@@ -915,3 +915,6 @@ menu.tools.customize_toolbar = Настроить кнопки тулбара…
 privileged.delete.prompt_trash = MacComander запрашивает права администратора для перемещения защищённых файлов в Корзину.
 privileged.delete.prompt_permanent = MacComander запрашивает права администратора для безвозвратного удаления защищённых файлов.
 privileged.delete.canceled_token = отменено пользователем
+privileged.delete.auth_title = Требуются права администратора
+privileged.delete.confirm_button = Подтвердить
+privileged.delete.wrong_password = Неверный пароль администратора.

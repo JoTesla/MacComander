@@ -915,3 +915,6 @@ menu.tools.customize_toolbar = Customize Toolbar Buttons…
 privileged.delete.prompt_trash = MacComander needs administrator privileges to move protected items to the Trash.
 privileged.delete.prompt_permanent = MacComander needs administrator privileges to permanently delete protected items.
 privileged.delete.canceled_token = user canceled
+privileged.delete.auth_title = Administrator Privileges Required
+privileged.delete.confirm_button = Authenticate
+privileged.delete.wrong_password = Incorrect administrator password.

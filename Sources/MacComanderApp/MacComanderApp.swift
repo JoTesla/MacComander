@@ -50,6 +50,7 @@ struct MacComanderApp: App {
 
     init() {
         Self.migrateLegacyInterfaceScaleIfNeeded()
+        AdminPasswordPrompt.register()
         let store = AppSettingsStore()
         store.applyStartupThemePolicy()
         _settings = StateObject(wrappedValue: store)

@@ -66,6 +66,8 @@ struct PrivilegedDeleteTests {
         let permScript = PrivilegedFileDeleter.buildPermanentDeleteScript(paths: [tricky])
         #expect(permScript.contains("chflags -R nouchg"))
         #expect(permScript.contains("chmod -RN"))
+        #expect(!permScript.contains("nouchg --"))
+        #expect(!permScript.contains("-RN --"))
         #expect(permScript.contains("rm -rf --"))
         #expect(permScript.contains(quoted))
         #expect(!permScript.contains("/dev/null"))
@@ -175,6 +177,7 @@ struct PrivilegedDeleteTests {
 
         let permExec = try Self.runProcess("/usr/bin/osascript", args: ["-"], stdin: "do shell script \(permLiteral)")
         #expect(permExec.status == 0, "stderr: \(permExec.stderr)")
+        #expect(permExec.stderr.isEmpty, "unexpected stderr: \(permExec.stderr)")
         #expect(!fm.fileExists(atPath: trickyDir.path))
         #expect(!fm.fileExists(atPath: symlink.path))
         #expect(fm.fileExists(atPath: targetFile.path))
@@ -191,9 +194,23 @@ struct PrivilegedDeleteTests {
 
         let trashExec = try Self.runProcess("/usr/bin/osascript", args: ["-"], stdin: "do shell script \(trashLiteral)")
         #expect(trashExec.status == 0, "stderr: \(trashExec.stderr)")
+        #expect(trashExec.stderr.isEmpty, "unexpected stderr: \(trashExec.stderr)")
         #expect(!fm.fileExists(atPath: sourceReport.path))
         #expect(fm.fileExists(atPath: trashDir.appendingPathComponent("report.txt").path))
         #expect(fm.fileExists(atPath: trashDir.appendingPathComponent("report 2.txt").path))
+    }
+
+    @Test("requiresDirectSudoForFDA выбирает прямое sudo для TCC-папок и отмена пароля бросает CancellationError")
+    func directSudoRoutingAndCancel() {
+        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+        #expect(PrivilegedFileDeleter.requiresDirectSudoForFDA(paths: [home + "/.Trash/CapCut_2026-12-14_16-56-10"]))
+        #expect(PrivilegedFileDeleter.requiresDirectSudoForFDA(paths: [home + "/Desktop/locked"]))
+        #expect(!PrivilegedFileDeleter.requiresDirectSudoForFDA(paths: ["/Applications/SomeApp.app"]))
+        #expect(!PrivilegedFileDeleter.requiresDirectSudoForFDA(paths: ["/tmp/some_file"]))
+
+        #expect(throws: CancellationError.self) {
+            try PrivilegedFileDeleter.runWithDirectSudo(shellCommand: "true", prompt: "test", passwordProvider: { _ in nil })
+        }
     }
 
     private static func runProcess(_ executable: String, args: [String], stdin: String) throws -> (status: Int32, stdout: String, stderr: String) {
