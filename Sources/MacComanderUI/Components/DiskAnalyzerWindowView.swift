@@ -6,11 +6,18 @@ public struct DiskAnalyzerWindowView: View {
     @ObservedObject var viewModel: DiskAnalyzerViewModel
     @ObservedObject var workspace: WorkspaceViewModel
     @ObservedObject var settings: AppSettingsStore
+    let bottomPanel: BottomPanelCoordinator?
 
-    public init(viewModel: DiskAnalyzerViewModel, workspace: WorkspaceViewModel, settings: AppSettingsStore) {
+    public init(
+        viewModel: DiskAnalyzerViewModel,
+        workspace: WorkspaceViewModel,
+        settings: AppSettingsStore,
+        bottomPanel: BottomPanelCoordinator? = nil
+    ) {
         self.viewModel = viewModel
         self.workspace = workspace
         self.settings = settings
+        self.bottomPanel = bottomPanel
     }
 
     public var body: some View {
@@ -35,6 +42,10 @@ public struct DiskAnalyzerWindowView: View {
         .applyMacComanderTheme(theme, applyWindowBackground: false)
         .navigationTitle(windowTitle)
         .syncWindowTitle(windowTitle)
-        .onDisappear { viewModel.cancelScan() }
+        .onDisappear {
+            if bottomPanel?.isDiskAnalyzerOpen != true {
+                viewModel.cancelScan()
+            }
+        }
     }
 }

@@ -221,7 +221,10 @@ public struct BottomPanelHostView: View {
 
     private var addAnalyzerButton: some View {
         Button {
-            bottomPanel.openDiskAnalyzerTab(syncURL: workspace.activePane.currentURL) { url in
+            bottomPanel.openDiskAnalyzerTab(
+                syncURL: workspace.activePane.currentURL,
+                hasLoadedContent: tools.diskAnalyzer.currentNode != nil || tools.diskAnalyzer.isScanning
+            ) { url in
                 tools.openDiskAnalyzer(rootURL: url)
             }
             workspace.showTerminal = bottomPanel.isVisible

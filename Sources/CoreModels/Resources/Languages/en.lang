@@ -845,3 +845,5 @@ bottom_panel.new_terminal_tooltip = New terminal (⌘⌥T)
 bottom_panel.add_analyzer_tooltip = Open Disk Analyzer in a tab
 bottom_panel.close_tab_tooltip = Close tab
 bottom_panel.hide_tooltip = Hide bottom panel
+analyzer.err.unreadable = Cannot read folder "%@"
+analyzer.no_data = No data to display

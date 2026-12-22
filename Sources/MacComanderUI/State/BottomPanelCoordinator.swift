@@ -104,6 +104,7 @@ public final class BottomPanelCoordinator: ObservableObject {
     public func openOrToggleDiskAnalyzer(
         syncURL: URL?,
         currentScanRoot: URL?,
+        hasLoadedContent: Bool = true,
         onOpenRoot: (URL) -> Void
     ) {
         if !isDiskAnalyzerOpen {
@@ -116,9 +117,10 @@ public final class BottomPanelCoordinator: ObservableObject {
         if !isVisible || !isDiskAnalyzerTabActive {
             activeTab = .diskAnalyzer
             isVisible = true
+            if !hasLoadedContent, let syncURL { onOpenRoot(syncURL) }
             return
         }
-        if let syncURL, currentScanRoot?.standardizedFileURL != syncURL.standardizedFileURL {
+        if let syncURL, currentScanRoot?.standardizedFileURL != syncURL.standardizedFileURL || !hasLoadedContent {
             onOpenRoot(syncURL)
         } else {
             isVisible = false
@@ -126,12 +128,16 @@ public final class BottomPanelCoordinator: ObservableObject {
     }
 
     /// Открывает или активирует вкладку анализатора из таббара нижней панели.
-    public func openDiskAnalyzerTab(syncURL: URL?, onOpenRoot: (URL) -> Void) {
+    public func openDiskAnalyzerTab(
+        syncURL: URL?,
+        hasLoadedContent: Bool = true,
+        onOpenRoot: (URL) -> Void
+    ) {
         let wasOpen = isDiskAnalyzerOpen
         isDiskAnalyzerOpen = true
         activeTab = .diskAnalyzer
         isVisible = true
-        if !wasOpen, let syncURL {
+        if (!wasOpen || !hasLoadedContent), let syncURL {
             onOpenRoot(syncURL)
         }
     }

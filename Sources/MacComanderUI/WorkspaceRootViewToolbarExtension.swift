@@ -38,7 +38,8 @@ extension WorkspaceRootView {
                     dismissWindow(id: DiskAnalyzerViewModel.windowID)
                     tools.bottomPanel.openOrToggleDiskAnalyzer(
                         syncURL: workspace.activePane.currentURL,
-                        currentScanRoot: tools.diskAnalyzer.scanRootURL
+                        currentScanRoot: tools.diskAnalyzer.scanRootURL,
+                        hasLoadedContent: tools.diskAnalyzer.currentNode != nil || tools.diskAnalyzer.isScanning
                     ) { url in
                         tools.openDiskAnalyzer(rootURL: url)
                     }

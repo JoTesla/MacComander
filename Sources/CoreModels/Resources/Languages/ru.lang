@@ -845,3 +845,5 @@ bottom_panel.new_terminal_tooltip = Новый терминал (⌘⌥T)
 bottom_panel.add_analyzer_tooltip = Открыть анализатор диска во вкладке
 bottom_panel.close_tab_tooltip = Закрыть вкладку
 bottom_panel.hide_tooltip = Свернуть нижнюю панель
+analyzer.err.unreadable = Нет доступа к каталогу «%@»
+analyzer.no_data = Нет данных для отображения

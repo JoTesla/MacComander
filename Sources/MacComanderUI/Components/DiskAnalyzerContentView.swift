@@ -11,16 +11,8 @@ public struct DiskAnalyzerContentView: View {
     let isEmbedded: Bool
     let pathBarStyle: AnalyzerPathBarStyle
 
-    public init(
-        viewModel: DiskAnalyzerViewModel,
-        workspace: WorkspaceViewModel,
-        isEmbedded: Bool,
-        pathBarStyle: AnalyzerPathBarStyle = .compact
-    ) {
-        self.viewModel = viewModel
-        self.workspace = workspace
-        self.isEmbedded = isEmbedded
-        self.pathBarStyle = pathBarStyle
+    public init(viewModel: DiskAnalyzerViewModel, workspace: WorkspaceViewModel, isEmbedded: Bool, pathBarStyle: AnalyzerPathBarStyle = .compact) {
+        self.viewModel = viewModel; self.workspace = workspace; self.isEmbedded = isEmbedded; self.pathBarStyle = pathBarStyle
     }
 
     private var rootVolumeName: String {
@@ -60,17 +52,9 @@ public struct DiskAnalyzerContentView: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .foregroundStyle(theme.resolvedPrimaryText)
-        .confirmationDialog(
-            confirmTitle,
-            isPresented: Binding(
-                get: { viewModel.pendingTrashNode != nil },
-                set: { if !$0 { viewModel.pendingTrashNode = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button(confirmButton, role: .destructive) {
-                if let node = viewModel.pendingTrashNode { viewModel.trashNode(node) }
-            }
+        .onAppear { viewModel.ensureLoadedIfIdle() }
+        .confirmationDialog(confirmTitle, isPresented: Binding(get: { viewModel.pendingTrashNode != nil }, set: { if !$0 { viewModel.pendingTrashNode = nil } }), titleVisibility: .visible) {
+            Button(confirmButton, role: .destructive) { if let node = viewModel.pendingTrashNode { viewModel.trashNode(node) } }
             Button(L10n.t("analyzer.cancel"), role: .cancel) { viewModel.pendingTrashNode = nil }
         }
     }
@@ -276,9 +260,20 @@ public struct DiskAnalyzerContentView: View {
                             .padding(.bottom, isCompact ? 3 : 8)
                     }
                 }
-            } else {
+            } else if viewModel.isScanning {
                 ProgressView(L10n.t("analyzer.loading"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                VStack(spacing: 8) {
+                    Text(viewModel.errorMessage ?? L10n.t("analyzer.no_data", "Нет данных для отображения"))
+                        .font(.system(size: interfaceScale.captionFontSize))
+                        .foregroundStyle(theme.resolvedSecondaryText)
+                        .multilineTextAlignment(.center)
+                    Button(L10n.t("analyzer.refresh")) { viewModel.refresh() }
+                        .controlSize(.small)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(

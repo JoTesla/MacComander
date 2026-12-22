@@ -156,33 +156,33 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         hoveredNodeID = nil
         refreshVolumeDiskSpace(for: target)
         if outsideCurrentRoot {
-            scanRootURL = target
+            scanRootURL = target; currentNode = nil; rootNode = nil
             reloadMountedExternalVolumes()
             Task { [weak self] in
                 guard let self else { return }
                 if let cached = await self.cache.buildTree(at: target, maxDepth: 4) {
-                    self.rootNode = cached
-                    self.currentNode = cached
+                    self.rootNode = cached; self.currentNode = cached
                 } else {
-                    self.currentNode = nil
                     self.startScan(at: target, forceRefresh: false)
                 }
             }
             return
         }
         if target == scanRootURL.standardizedFileURL, let rootNode { currentNode = rootNode; return }
-        if let found = rootNode.flatMap({ Self.findNode(url: target, in: $0) }),
-           !found.children.isEmpty || found.itemCount == 0 {
+        if let found = rootNode.flatMap({ Self.findNode(url: target, in: $0) }), !found.children.isEmpty || found.itemCount == 0 {
             currentNode = found; return
         }
         Task { [weak self] in
             guard let self else { return }
-            if let cached = await self.cache.buildTree(at: target, maxDepth: 4) {
-                self.currentNode = cached
-            } else {
-                self.startScan(at: target, forceRefresh: false)
-            }
+            if let cached = await self.cache.buildTree(at: target, maxDepth: 4) { self.currentNode = cached }
+            else { self.startScan(at: target, forceRefresh: false) }
         }
+    }
+
+    /// Перезапускает скан, если вкладка показана без данных, не в процессе сканирования и без ошибки.
+    public func ensureLoadedIfIdle() {
+        guard currentNode == nil, !isScanning, errorMessage == nil else { return }
+        startScan(at: currentURL, forceRefresh: false)
     }
 
     public func cancelScan() {
@@ -205,14 +205,9 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     }
 
     internal func runScan(target: URL, isBranchRescan: Bool, branchRoot: URL?, forceRefresh: Bool) {
-        scanTask?.cancel()
-        scanGeneration &+= 1
-        let gen = scanGeneration
-        isScanning = true
-        scannedFilesCount = 0
-        scannedBytes = 0
-        let cacheRef = cache
-        let filters = scanVolumeFilters()
+        scanTask?.cancel(); scanGeneration &+= 1
+        let gen = scanGeneration; isScanning = true; scannedFilesCount = 0; scannedBytes = 0
+        let cacheRef = cache; let filters = scanVolumeFilters()
         scanTask = Task { [weak self] in
             do {
                 let stream: AsyncThrowingStream<FolderScanProgress, Error>
@@ -231,8 +226,12 @@ public final class DiskAnalyzerViewModel: ObservableObject {
                     guard !Task.isCancelled, let self, self.scanGeneration == gen else { return }
                     self.scannedFilesCount = progress.scannedFiles
                     self.scannedBytes = progress.scannedBytes
-                    if progress.isComplete, let snapshot = progress.rootSnapshot {
-                        await self.applyScanSnapshot(snapshot, target: target, branchRoot: branchRoot, cacheRef: cacheRef, generation: gen)
+                    if progress.isComplete {
+                        if let snapshot = progress.rootSnapshot {
+                            await self.applyScanSnapshot(snapshot, target: target, branchRoot: branchRoot, cacheRef: cacheRef, generation: gen)
+                        } else {
+                            self.handleEmptyScanCompletion(target: target, branchRoot: branchRoot)
+                        }
                     }
                 }
                 if !Task.isCancelled, let self, self.scanGeneration == gen { self.isScanning = false }
@@ -243,6 +242,17 @@ public final class DiskAnalyzerViewModel: ObservableObject {
                 self.isScanning = false
                 self.errorMessage = error.localizedDescription
             }
+        }
+    }
+
+    private func handleEmptyScanCompletion(target: URL, branchRoot: URL?) {
+        if (try? FileManager.default.contentsOfDirectory(atPath: target.path)) != nil {
+            let name = target.lastPathComponent.isEmpty ? target.path : target.lastPathComponent
+            let emptyNode = FolderSizeNode(url: target, name: name, isDirectory: true, sizeBytes: 0, itemCount: 0, modificationDate: Date(), children: [])
+            if branchRoot == nil && target == scanRootURL.standardizedFileURL { rootNode = emptyNode }
+            currentNode = emptyNode
+        } else {
+            errorMessage = L10n.f("analyzer.err.unreadable", "Нет доступа к каталогу «%@»", target.path)
         }
     }
 

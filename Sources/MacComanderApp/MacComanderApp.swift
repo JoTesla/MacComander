@@ -91,9 +91,8 @@ struct MacComanderApp: App {
                     settings.pendingSettingsTabSelection = "permissions"
                     openWindow(id: SettingsWindowPersistence.windowID)
                 }
-                appDelegate.onTerminate = { [weak tools] in
-                    tools?.bottomPanel.stopAllSessions()
-                }
+                let bottomPanel = tools.bottomPanel
+                appDelegate.onTerminate = { bottomPanel.stopAllSessions() }
                 settings.updater.startSchedulerIfNeeded()
             }
         }
@@ -129,7 +128,7 @@ struct MacComanderApp: App {
         }
 
         Window(L10n.t("analyzer.window_title", "Анализатор диска — MacComander"), id: DiskAnalyzerViewModel.windowID) {
-            DiskAnalyzerWindowView(viewModel: tools.diskAnalyzer, workspace: workspace, settings: settings)
+            DiskAnalyzerWindowView(viewModel: tools.diskAnalyzer, workspace: workspace, settings: settings, bottomPanel: tools.bottomPanel)
                 .environment(\.interfaceScale, interfaceScaleBinding.wrappedValue)
         }
         .defaultSize(width: 960, height: 640)
