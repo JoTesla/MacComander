@@ -8,7 +8,7 @@ import Foundation
 public final class DiskAnalyzerViewModel: ObservableObject {
     public static let windowID = "disk-analyzer"
 
-    @Published public private(set) var scanRootURL: URL = FileManager.default.homeDirectoryForCurrentUser
+    @Published public internal(set) var scanRootURL: URL = FileManager.default.homeDirectoryForCurrentUser
     @Published public internal(set) var currentURL: URL = FileManager.default.homeDirectoryForCurrentUser
     @Published public internal(set) var rootNode: FolderSizeNode?
     @Published public internal(set) var currentNode: FolderSizeNode?
@@ -33,8 +33,8 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     internal var isProcessingTrashQueue: Bool = false
     internal var needsBranchRescanAfterTrash: Bool = false
     internal var diskSpaceTask: Task<Void, Never>?
-    internal var deleteHandler: @Sendable ([URL]) throws -> Void = {
-        try FileOperationsWorker().deleteItems($0, moveToTrash: true)
+    internal var deleteHandler: @Sendable ([URL], Bool) throws -> Void = {
+        try FileOperationsWorker().deleteItems($0, moveToTrash: $1)
     }
 
     public init(cache: FolderSizeCache = .shared) {
@@ -82,6 +82,9 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         reloadMountedExternalVolumes()
         scanRootURL = normalized
         currentURL = normalized
+        if rootNode?.url.standardizedFileURL != normalized {
+            currentNode = nil
+        }
         selectedNodeID = nil
         hoveredNodeID = nil
         errorMessage = nil
@@ -161,6 +164,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
                     self.rootNode = cached
                     self.currentNode = cached
                 } else {
+                    self.currentNode = nil
                     self.startScan(at: target, forceRefresh: false)
                 }
             }

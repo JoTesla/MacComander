@@ -258,7 +258,7 @@ struct DiskAnalyzerRefinementTests {
 
         let cache = FolderSizeCache()
         let vm = DiskAnalyzerViewModel(cache: cache)
-        vm.deleteHandler = { urls in
+        vm.deleteHandler = { urls, _ in
             for url in urls { try FileManager.default.removeItem(at: url) }
         }
         vm.open(rootURL: root)

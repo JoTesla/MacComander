@@ -143,8 +143,16 @@ public enum SunburstLayoutBuilder {
         return matrix[abs(ring) % matrix.count]
     }
 
-    /// Проверяет, свободно ли место для подписи с небольшим запасом.
-    public static func canPlaceLabel(_ rect: CGRect, among placed: [CGRect]) -> Bool {
+    /// Проверяет, свободно ли место для подписи и не перекрывает ли она центральный круг диаграммы.
+    public static func canPlaceLabel(
+        _ rect: CGRect,
+        among placed: [CGRect],
+        center: CGPoint,
+        centerExclusionRadius: CGFloat
+    ) -> Bool {
+        let cx = min(max(center.x, rect.minX), rect.maxX)
+        let cy = min(max(center.y, rect.minY), rect.maxY)
+        guard hypot(cx - center.x, cy - center.y) >= centerExclusionRadius else { return false }
         let padded = rect.insetBy(dx: -3, dy: -2)
         return !placed.contains(where: { $0.intersects(padded) })
     }

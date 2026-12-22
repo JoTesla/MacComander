@@ -193,7 +193,7 @@ struct SunburstChartView: View {
 
         let isDimmed = !activeChain.isEmpty && !activeChain.contains(seg.node.id)
         let rawLabel = seg.node.isDirectory ? "\(seg.node.name)/" : seg.node.name
-        let maxChars = max(5, Int((arcLen - 16) / 6.2))
+        let maxChars = min(18, max(5, Int((arcLen - 16) / 6.2)))
         let display = rawLabel.count > maxChars ? String(rawLabel.prefix(maxChars - 1)) + "…" : rawLabel
         let text = Text(display)
             .font(.system(size: min(11, max(9, ringWidth * 0.34)), weight: seg.node.isDirectory ? .medium : .semibold))
@@ -208,7 +208,7 @@ struct SunburstChartView: View {
                 x: point.x - size.width / 2 - 4, y: point.y - size.height / 2 - 1.5,
                 width: size.width + 8, height: size.height + 3
             )
-            if SunburstLayoutBuilder.canPlaceLabel(pillRect, among: placedRects) {
+            if SunburstLayoutBuilder.canPlaceLabel(pillRect, among: placedRects, center: center, centerExclusionRadius: innerRadius + 4) {
                 placedRects.append(pillRect)
                 context.fill(Path(roundedRect: pillRect, cornerRadius: 4), with: .color(Color.black.opacity(isDimmed ? 0.14 : 0.36)))
                 context.draw(resolved, at: point, anchor: .center)

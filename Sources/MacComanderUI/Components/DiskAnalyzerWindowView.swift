@@ -22,7 +22,14 @@ public struct DiskAnalyzerWindowView: View {
         let _ = settings.localizationRevision
         let windowTitle = L10n.t("analyzer.window_title", "Анализатор диска — MacComander")
         let theme = settings.activeTheme
-        ZStack {
+        let pendingPermanent = viewModel.pendingTrashNode.map { viewModel.isItemInTrash($0) } ?? false
+        let confirmTitle = pendingPermanent
+            ? L10n.f("analyzer.confirm_delete_permanently", "Удалить «%@» безвозвратно? Это действие нельзя отменить.", viewModel.pendingTrashNode?.name ?? "")
+            : L10n.f("analyzer.confirm_trash", "Удалить «%@» в Корзину?", viewModel.pendingTrashNode?.name ?? "")
+        let confirmButton = pendingPermanent
+            ? L10n.t("analyzer.delete_permanently", "Удалить навсегда")
+            : L10n.t("analyzer.trash")
+        return ZStack {
             if theme.isAdaptiveSystemDefault {
                 VisualEffectBackground(material: .underWindowBackground, blendingMode: .behindWindow)
                     .ignoresSafeArea()
@@ -56,25 +63,19 @@ public struct DiskAnalyzerWindowView: View {
         .navigationTitle(windowTitle)
         .syncWindowTitle(windowTitle)
         .confirmationDialog(
-            L10n.f("analyzer.confirm_trash", "Удалить «%@» в Корзину?", viewModel.pendingTrashNode?.name ?? ""),
+            confirmTitle,
             isPresented: Binding(
                 get: { viewModel.pendingTrashNode != nil },
                 set: { if !$0 { viewModel.pendingTrashNode = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button(L10n.t("analyzer.trash"), role: .destructive) {
-                if let node = viewModel.pendingTrashNode {
-                    viewModel.trashNode(node)
-                }
+            Button(confirmButton, role: .destructive) {
+                if let node = viewModel.pendingTrashNode { viewModel.trashNode(node) }
             }
-            Button(L10n.t("analyzer.cancel"), role: .cancel) {
-                viewModel.pendingTrashNode = nil
-            }
+            Button(L10n.t("analyzer.cancel"), role: .cancel) { viewModel.pendingTrashNode = nil }
         }
-        .onDisappear {
-            viewModel.cancelScan()
-        }
+        .onDisappear { viewModel.cancelScan() }
     }
 
     private func headerBar(theme: AppColorTheme) -> some View {
@@ -130,6 +131,10 @@ public struct DiskAnalyzerWindowView: View {
                 )
             }
 
+            Button { viewModel.openTrash() } label: {
+                Label(L10n.t("analyzer.open_trash", "Корзина"), systemImage: "trash.circle")
+            }
+
             Button {
                 let target = viewModel.selectedNode.map { $0.isDirectory ? $0.url : $0.url.deletingLastPathComponent() } ?? viewModel.currentURL
                 workspace.navigateActivePane(to: target)
@@ -137,17 +142,19 @@ public struct DiskAnalyzerWindowView: View {
                 Label(L10n.t("analyzer.reveal"), systemImage: "sidebar.left")
             }
 
-            Button {
-                viewModel.refresh()
-            } label: {
+            Button { viewModel.refresh() } label: {
                 Label(L10n.t("analyzer.refresh"), systemImage: "arrow.clockwise")
             }
             .disabled(viewModel.isScanning)
 
+            let selectedInTrash = viewModel.selectedNode.map { viewModel.isItemInTrash($0) } ?? false
             Button(role: .destructive) {
                 viewModel.pendingTrashNode = viewModel.selectedNode
             } label: {
-                Label(L10n.t("analyzer.trash"), systemImage: "trash")
+                Label(
+                    selectedInTrash ? L10n.t("analyzer.delete_permanently", "Удалить навсегда") : L10n.t("analyzer.trash"),
+                    systemImage: selectedInTrash ? "trash.slash" : "trash"
+                )
             }
             .disabled(viewModel.selectedNode.map { viewModel.deletingNodeIDs.contains($0.id) } ?? true)
         }
@@ -223,7 +230,10 @@ public struct DiskAnalyzerWindowView: View {
                         Button(L10n.t("analyzer.reveal")) {
                             workspace.navigateActivePane(to: child.isDirectory ? child.url : child.url.deletingLastPathComponent())
                         }
-                        Button(L10n.t("analyzer.trash"), role: .destructive) {
+                        Button(
+                            viewModel.isItemInTrash(child) ? L10n.t("analyzer.delete_permanently", "Удалить навсегда") : L10n.t("analyzer.trash"),
+                            role: .destructive
+                        ) {
                             viewModel.pendingTrashNode = child
                         }
                         .disabled(viewModel.deletingNodeIDs.contains(child.id))
@@ -254,16 +264,20 @@ public struct DiskAnalyzerWindowView: View {
     private func chartPanel(theme: AppColorTheme) -> some View {
         Group {
             if let node = viewModel.currentNode {
-                SunburstChartView(
-                    root: node,
-                    hoveredNodeID: $viewModel.hoveredNodeID,
-                    canNavigateUp: viewModel.canNavigateUp,
-                    parentFolderName: viewModel.parentFolderName,
-                    theme: theme,
-                    onSelectSegment: { viewModel.handleChartSelection($0) },
-                    onNavigateUp: { viewModel.navigateUp() }
-                )
-                .padding(12)
+                VStack(spacing: 2) {
+                    SunburstChartView(
+                        root: node,
+                        hoveredNodeID: $viewModel.hoveredNodeID,
+                        canNavigateUp: viewModel.canNavigateUp,
+                        parentFolderName: viewModel.parentFolderName,
+                        theme: theme,
+                        onSelectSegment: { viewModel.handleChartSelection($0) },
+                        onNavigateUp: { viewModel.navigateUp() }
+                    )
+                    .padding([.horizontal, .top], 12)
+                    SunburstLegendView(theme: theme)
+                        .padding(.bottom, 8)
+                }
             } else {
                 ProgressView(L10n.t("analyzer.loading"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

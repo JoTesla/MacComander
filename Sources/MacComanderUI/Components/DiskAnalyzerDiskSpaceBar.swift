@@ -71,3 +71,46 @@ struct DiskAnalyzerDiskSpaceBar: View {
         )
     }
 }
+
+/// Компактная легенда диаграммы Sunburst: штриховка — папка, сплошная заливка — файл.
+struct SunburstLegendView: View {
+    let theme: AppColorTheme
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 5) {
+                Canvas { context, size in
+                    let rect = CGRect(origin: .zero, size: size)
+                    let path = Path(roundedRect: rect, cornerRadius: 2.5)
+                    context.fill(path, with: .color(theme.resolvedAccentColor.opacity(0.62)))
+                    context.drawLayer { layer in
+                        layer.clip(to: path)
+                        var hatch = Path()
+                        hatch.move(to: CGPoint(x: 0, y: size.height))
+                        hatch.addLine(to: CGPoint(x: size.width, y: 0))
+                        hatch.move(to: CGPoint(x: -4, y: size.height - 2))
+                        hatch.addLine(to: CGPoint(x: size.width - 4, y: -2))
+                        hatch.move(to: CGPoint(x: 4, y: size.height + 2))
+                        hatch.addLine(to: CGPoint(x: size.width + 4, y: 2))
+                        layer.stroke(hatch, with: .color(Color.white.opacity(0.55)), lineWidth: 1.0)
+                    }
+                    context.stroke(path, with: .color(Color.black.opacity(0.25)), lineWidth: 0.7)
+                }
+                .frame(width: 11, height: 11)
+                Text(L10n.t("analyzer.folder_label"))
+                    .font(.system(size: 10))
+                    .foregroundStyle(theme.resolvedSecondaryText)
+            }
+
+            HStack(spacing: 5) {
+                RoundedRectangle(cornerRadius: 2.5)
+                    .fill(theme.resolvedAccentColor.opacity(0.94))
+                    .overlay(RoundedRectangle(cornerRadius: 2.5).strokeBorder(Color.white.opacity(0.5), lineWidth: 0.9))
+                    .frame(width: 11, height: 11)
+                Text(L10n.t("analyzer.file_label"))
+                    .font(.system(size: 10))
+                    .foregroundStyle(theme.resolvedSecondaryText)
+            }
+        }
+    }
+}

@@ -22,25 +22,47 @@ struct DiskAnalyzerBreadcrumbsView: View {
 
     @StateObject private var hoverStore = BreadcrumbHoverStore()
 
+    private var displayItems: [(url: URL, label: String, isSquare: Bool, help: String)] {
+        let homePath = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+        let homeIdx = breadcrumbs.firstIndex(where: { $0.standardizedFileURL.path == homePath })
+        var items: [(url: URL, label: String, isSquare: Bool, help: String)] = []
+        for (idx, crumb) in breadcrumbs.enumerated() {
+            let stdPath = crumb.standardizedFileURL.path
+            if stdPath == "/" {
+                items.append((crumb, "/", true, rootVolumeName))
+            } else if let homeIdx, idx < homeIdx {
+                continue
+            } else if let homeIdx, idx == homeIdx {
+                items.append((crumb, "~", true, homePath))
+            } else {
+                let title = crumb.lastPathComponent.isEmpty ? stdPath : crumb.lastPathComponent
+                items.append((crumb, title, false, stdPath))
+            }
+        }
+        return items
+    }
+
     var body: some View {
+        let items = displayItems
         HStack(spacing: 6) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: style == .chips ? 3 : 0) {
-                    ForEach(Array(breadcrumbs.enumerated()), id: \.offset) { idx, crumb in
-                        let isRoot = crumb.path == "/"
-                        let isLast = idx == breadcrumbs.count - 1
-                        let isHovered = hoverStore.hoveredPath == crumb.path
+                    ForEach(Array(items.enumerated()), id: \.offset) { idx, entry in
+                        let isLast = idx == items.count - 1
+                        let isHovered = hoverStore.hoveredPath == entry.url.path
 
-                        if style == .compact && idx > 1 {
-                            Text("/")
-                                .font(.caption.monospaced())
-                                .foregroundStyle(theme.resolvedSecondaryText.opacity(0.6))
-                                .padding(.horizontal, 1)
-                        } else if style == .compact && idx == 1 {
-                            Spacer().frame(width: 2)
+                        if style == .compact && idx > 0 {
+                            if items[idx - 1].isSquare {
+                                Spacer().frame(width: 2)
+                            } else {
+                                Text("/")
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(theme.resolvedSecondaryText.opacity(0.6))
+                                    .padding(.horizontal, 1)
+                            }
                         }
 
-                        segmentButton(crumb: crumb, isRoot: isRoot, isLast: isLast, isHovered: isHovered)
+                        segmentButton(entry: entry, isLast: isLast, isHovered: isHovered)
                     }
                 }
                 .padding(.vertical, 1)
@@ -59,19 +81,22 @@ struct DiskAnalyzerBreadcrumbsView: View {
         }
     }
 
-    private func segmentButton(crumb: URL, isRoot: Bool, isLast: Bool, isHovered: Bool) -> some View {
-        let title = isRoot ? "/" : (crumb.lastPathComponent.isEmpty ? crumb.path : crumb.lastPathComponent)
-        let rootSide: CGFloat = style == .chips ? 24 : 22
+    private func segmentButton(
+        entry: (url: URL, label: String, isSquare: Bool, help: String),
+        isLast: Bool,
+        isHovered: Bool
+    ) -> some View {
+        let side: CGFloat = style == .chips ? 24 : 22
         return Button {
-            onSelect(crumb)
+            onSelect(entry.url)
         } label: {
             Group {
-                if isRoot {
-                    Text("/")
+                if entry.isSquare {
+                    Text(entry.label)
                         .font(.caption.monospaced().weight(.bold))
-                        .frame(width: rootSide, height: rootSide)
+                        .frame(width: side, height: side)
                 } else {
-                    Text(title)
+                    Text(entry.label)
                         .font(.caption.weight(isLast ? .semibold : .medium))
                         .lineLimit(1)
                         .padding(.horizontal, style == .chips ? 6 : 5)
@@ -81,20 +106,20 @@ struct DiskAnalyzerBreadcrumbsView: View {
             .foregroundStyle(chipForeground(isLast: isLast, isHovered: isHovered))
             .background(
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(chipFill(isRoot: isRoot, isLast: isLast, isHovered: isHovered))
+                    .fill(chipFill(isSquare: entry.isSquare, isLast: isLast, isHovered: isHovered))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .strokeBorder(chipBorder(isRoot: isRoot, isLast: isLast, isHovered: isHovered), lineWidth: 1)
+                    .strokeBorder(chipBorder(isSquare: entry.isSquare, isLast: isLast, isHovered: isHovered), lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
         .contentShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-        .help(isRoot ? rootVolumeName : crumb.path)
+        .help(entry.help)
         .onHover { hovering in
             if hovering {
-                hoverStore.hoveredPath = crumb.path
-            } else if hoverStore.hoveredPath == crumb.path {
+                hoverStore.hoveredPath = entry.url.path
+            } else if hoverStore.hoveredPath == entry.url.path {
                 hoverStore.hoveredPath = nil
             }
         }
@@ -105,20 +130,20 @@ struct DiskAnalyzerBreadcrumbsView: View {
         return theme.resolvedPrimaryText
     }
 
-    private func chipFill(isRoot: Bool, isLast: Bool, isHovered: Bool) -> Color {
+    private func chipFill(isSquare: Bool, isLast: Bool, isHovered: Bool) -> Color {
         if isHovered { return theme.resolvedAccentColor.opacity(0.26) }
         if style == .chips {
             return isLast ? theme.resolvedAccentColor.opacity(0.18) : theme.resolvedPrimaryText.opacity(0.07)
         }
-        return isRoot ? theme.resolvedPrimaryText.opacity(0.08) : Color.clear
+        return isSquare ? theme.resolvedPrimaryText.opacity(0.08) : Color.clear
     }
 
-    private func chipBorder(isRoot: Bool, isLast: Bool, isHovered: Bool) -> Color {
+    private func chipBorder(isSquare: Bool, isLast: Bool, isHovered: Bool) -> Color {
         if isHovered { return theme.resolvedAccentColor.opacity(0.75) }
         if style == .chips {
             return isLast ? theme.resolvedAccentColor.opacity(0.5) : theme.resolvedPrimaryText.opacity(0.16)
         }
-        return isRoot ? theme.resolvedPrimaryText.opacity(0.16) : Color.clear
+        return isSquare ? theme.resolvedPrimaryText.opacity(0.16) : Color.clear
     }
 }
 

@@ -4,8 +4,34 @@ import CoreOperations
 import Foundation
 
 extension DiskAnalyzerViewModel {
+    public static var userTrashURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".Trash", isDirectory: true)
+            .standardizedFileURL
+    }
+
     public var volumeUsedBytes: Int64 {
         max(0, volumeTotalBytes - volumeAvailableBytes)
+    }
+
+    public func isItemInTrash(_ node: FolderSizeNode) -> Bool {
+        let path = node.url.standardizedFileURL.path
+        let trashPrefix = Self.userTrashURL.path + "/"
+        return path.hasPrefix(trashPrefix) || path.contains("/.Trashes/")
+    }
+
+    /// Открывает системную Корзину `~/.Trash` с принудительным пересчётом только её содержимого.
+    public func openTrash() {
+        let trashURL = Self.userTrashURL
+        reloadMountedExternalVolumes()
+        scanRootURL = trashURL
+        currentURL = trashURL
+        currentNode = nil
+        selectedNodeID = nil
+        hoveredNodeID = nil
+        errorMessage = nil
+        refreshVolumeDiskSpace(for: trashURL)
+        startScan(at: trashURL, forceRefresh: true)
     }
 
     /// Асинхронно обновляет статистику занятого, свободного и общего объёма тома для `url`.
@@ -58,9 +84,10 @@ extension DiskAnalyzerViewModel {
                 let node = self.trashQueue.removeFirst()
                 let targetURL = node.url.standardizedFileURL
                 let rootURL = self.scanRootURL.standardizedFileURL
+                let moveToTrash = !self.isItemInTrash(node)
                 do {
                     try await BlockingIOExecutor.run(label: "com.maccomander.analyzer.trash", qos: .userInitiated) { _ in
-                        try handler([targetURL])
+                        try handler([targetURL], moveToTrash)
                     }
                     let updatedInCache = await cacheRef.removeDeletedEntry(at: targetURL, under: rootURL)
                     if updatedInCache {
@@ -75,12 +102,9 @@ extension DiskAnalyzerViewModel {
                         self.needsBranchRescanAfterTrash = true
                     }
                 } catch {
-                    self.errorMessage = L10n.f(
-                        "analyzer.trash_error",
-                        "Не удалось удалить «%@» в Корзину: %@",
-                        node.name,
-                        error.localizedDescription
-                    )
+                    self.errorMessage = moveToTrash
+                        ? L10n.f("analyzer.trash_error", "Не удалось удалить «%@» в Корзину: %@", node.name, error.localizedDescription)
+                        : L10n.f("analyzer.delete_perm_error", "Не удалось удалить «%@» безвозвратно: %@", node.name, error.localizedDescription)
                 }
                 self.deletingNodeIDs.remove(node.id)
             }
