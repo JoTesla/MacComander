@@ -6,6 +6,8 @@ import SwiftUI
 /// Делегат приложения для настройки прозрачного главного окна и активации процесса.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    var onTerminate: (() -> Void)?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.set(220, forKey: "NSInitialToolTipDelay")
         NSApp.setActivationPolicy(.regular)
@@ -15,6 +17,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         configureMainWindow()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        onTerminate?()
     }
 
     private func configureMainWindow() {
@@ -85,6 +91,9 @@ struct MacComanderApp: App {
                     settings.pendingSettingsTabSelection = "permissions"
                     openWindow(id: SettingsWindowPersistence.windowID)
                 }
+                appDelegate.onTerminate = { [weak tools] in
+                    tools?.bottomPanel.stopAllSessions()
+                }
                 settings.updater.startSchedulerIfNeeded()
             }
         }
@@ -109,6 +118,7 @@ struct MacComanderApp: App {
 
         Window(L10n.t("settings.window_title", "Настройки приложения «MacComander»"), id: SettingsWindowPersistence.windowID) {
             SettingsWindowView(settings: settings)
+                .environment(\.interfaceScale, interfaceScaleBinding.wrappedValue)
         }
         .windowResizability(.contentMinSize)
         .defaultWindowPlacement { _, context in
@@ -120,6 +130,7 @@ struct MacComanderApp: App {
 
         Window(L10n.t("analyzer.window_title", "Анализатор диска — MacComander"), id: DiskAnalyzerViewModel.windowID) {
             DiskAnalyzerWindowView(viewModel: tools.diskAnalyzer, workspace: workspace, settings: settings)
+                .environment(\.interfaceScale, interfaceScaleBinding.wrappedValue)
         }
         .defaultSize(width: 960, height: 640)
     }

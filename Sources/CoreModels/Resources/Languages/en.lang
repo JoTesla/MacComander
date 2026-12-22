@@ -832,3 +832,16 @@ viewer.select_file = Select a file to view
 viewer.title = Viewer
 viewer.unrepresentable = Text cannot be represented in %@
 viewer.word_wrap = Wrap
+
+# --- Docked bottom panel tabs & analyzer display mode ---
+settings.interface.analyzer_display_mode = Open Disk Analyzer in
+settings.interface.analyzer_mode_bottom = Bottom panel
+settings.interface.analyzer_mode_window = Separate window
+settings.interface.analyzer_mode_hint = In bottom panel mode, the analyzer opens as a single tab next to your terminals.
+menu.panels.new_terminal = New Terminal Tab
+bottom_panel.terminal_tab = Terminal %d
+bottom_panel.analyzer_tab = Disk Analyzer
+bottom_panel.new_terminal_tooltip = New terminal (⌘⌥T)
+bottom_panel.add_analyzer_tooltip = Open Disk Analyzer in a tab
+bottom_panel.close_tab_tooltip = Close tab
+bottom_panel.hide_tooltip = Hide bottom panel

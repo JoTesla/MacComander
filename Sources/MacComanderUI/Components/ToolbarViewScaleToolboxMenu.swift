@@ -30,8 +30,9 @@ public struct ToolbarViewAndScaleToolboxButton: View {
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         let primaryFG = appTheme.isAdaptiveSystemDefault ? Color.primary : appTheme.primaryText.swiftUIColor
         let secondaryFG = appTheme.isAdaptiveSystemDefault ? Color.secondary : appTheme.secondaryText.swiftUIColor
-        let btnW = ToolbarAdaptiveLayoutPlanner.toolboxButtonWidth(showLabel: showLabel)
-        let btnH = ToolbarMetrics.scaleControlHeight(showLabel: showLabel)
+        let m = ToolbarMetrics(scale: interfaceScale)
+        let btnW = ToolbarAdaptiveLayoutPlanner.toolboxButtonWidth(showLabel: showLabel, scale: interfaceScale)
+        let btnH = m.scaleControlHeight(showLabel: showLabel)
 
         Button {
             FastTooltipPresenter.shared.hide()
@@ -46,16 +47,16 @@ public struct ToolbarViewAndScaleToolboxButton: View {
             VStack(spacing: showLabel ? 2 : 0) {
                 HStack(spacing: 2) {
                     Image(systemName: activeMode.systemImage)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: m.symbolFontSize, weight: .semibold))
                         .foregroundStyle(primaryFG)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.system(size: max(8, m.labelFontSize - 1), weight: .bold))
                         .foregroundStyle(secondaryFG)
                 }
-                .frame(height: 15)
+                .frame(height: m.iconSize + 1.5)
                 if showLabel {
                     Text(L10n.t("toolbar.view.short", "Вид"))
-                        .font(.system(size: 9, weight: .medium))
+                        .font(.system(size: m.labelFontSize, weight: .medium))
                         .foregroundStyle(secondaryFG)
                         .lineLimit(1)
                 }

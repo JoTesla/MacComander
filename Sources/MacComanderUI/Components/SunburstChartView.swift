@@ -13,11 +13,11 @@ struct SunburstChartView: View {
     let canNavigateUp: Bool
     let parentFolderName: String?
     let theme: AppColorTheme
+    let scale: InterfaceScale
     let onSelectSegment: (FolderSizeNode) -> Void
     let onNavigateUp: () -> Void
 
     @StateObject private var hoverState = SunburstHoverState()
-    private let maxRings = 4
 
     init(
         root: FolderSizeNode,
@@ -25,6 +25,7 @@ struct SunburstChartView: View {
         canNavigateUp: Bool,
         parentFolderName: String? = nil,
         theme: AppColorTheme,
+        scale: InterfaceScale = .standard,
         onSelectSegment: @escaping (FolderSizeNode) -> Void,
         onNavigateUp: @escaping () -> Void
     ) {
@@ -33,21 +34,22 @@ struct SunburstChartView: View {
         self.canNavigateUp = canNavigateUp
         self.parentFolderName = parentFolderName
         self.theme = theme
+        self.scale = scale
         self.onSelectSegment = onSelectSegment
         self.onNavigateUp = onNavigateUp
     }
 
     var body: some View {
-        let segments = SunburstLayoutBuilder.buildSegments(root: root, maxRings: maxRings)
-        let hoveredSeg = segments.first(where: { $0.node.id == hoveredNodeID })
-        let activeChain = hoveredNodeID.map { SunburstLayoutBuilder.ancestorIDs(for: $0, in: root) } ?? []
-
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
+            let rings = side < 150 ? 3 : 4
+            let segments = SunburstLayoutBuilder.buildSegments(root: root, maxRings: rings)
+            let hoveredSeg = segments.first(where: { $0.node.id == hoveredNodeID })
+            let activeChain = hoveredNodeID.map { SunburstLayoutBuilder.ancestorIDs(for: $0, in: root) } ?? []
             let center = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
-            let outerRadius = max(40, side * 0.46)
-            let innerRadius = outerRadius * 0.34
-            let ringWidth = (outerRadius - innerRadius) / CGFloat(maxRings)
+            let outerRadius = max(24, side * 0.46)
+            let innerRadius = outerRadius * 0.36
+            let ringWidth = max(4, (outerRadius - innerRadius) / CGFloat(rings))
 
             ZStack {
                 Canvas { context, _ in
@@ -99,8 +101,17 @@ struct SunburstChartView: View {
                     }
                 )
 
-                centerReadout(hovered: hoveredSeg, innerRadius: innerRadius)
-                    .allowsHitTesting(false)
+                SunburstCenterReadoutView(
+                    root: root,
+                    hovered: hoveredSeg,
+                    isCenterHovered: hoverState.isCenterHovered,
+                    canNavigateUp: canNavigateUp,
+                    parentFolderName: parentFolderName,
+                    innerRadius: innerRadius,
+                    scale: scale,
+                    theme: theme
+                )
+                .allowsHitTesting(false)
             }
         }
     }
@@ -214,86 +225,6 @@ struct SunburstChartView: View {
                 context.draw(resolved, at: point, anchor: .center)
                 return
             }
-        }
-    }
-
-    @ViewBuilder
-    private func centerReadout(hovered: SunburstSegment?, innerRadius: CGFloat) -> some View {
-        let width = max(64, innerRadius * 1.65)
-        if let hovered {
-            let relPath = SunburstLayoutBuilder.relativePath(for: hovered.node.id, in: root)
-            let sizeText = L10n.formatBytes(hovered.node.sizeBytes)
-            VStack(spacing: 2) {
-                let isAppBundle = hovered.node.isDirectory && hovered.node.name.lowercased().hasSuffix(".app")
-                let badgeKey = isAppBundle ? "analyzer.app_bundle_label" : (hovered.node.isDirectory ? "analyzer.folder_label" : "analyzer.file_label")
-                Text(L10n.t(badgeKey))
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(theme.resolvedAccentColor)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1)
-                    .background(Capsule().fill(theme.resolvedAccentColor.opacity(0.16)))
-                Text(sizeText)
-                    .font(.system(size: max(12, min(19, innerRadius * 0.24)), weight: .bold).monospacedDigit())
-                    .foregroundStyle(theme.resolvedPrimaryText)
-                    .lineLimit(1)
-                Text(hovered.node.name)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(theme.resolvedPrimaryText.opacity(0.92))
-                    .lineLimit(1)
-                Text(String(format: "%.1f%%", hovered.share * 100))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(theme.resolvedSecondaryText)
-                if let relPath {
-                    Text(relPath)
-                        .font(.system(size: 9))
-                        .foregroundStyle(theme.resolvedSecondaryText)
-                        .lineLimit(1)
-                        .truncationMode(.head)
-                }
-                if hovered.node.isSparse {
-                    let logical = L10n.formatBytes(hovered.node.logicalSizeBytes)
-                    Text(L10n.f("analyzer.sparse_badge", "* макс. %@", logical))
-                        .font(.system(size: 9))
-                        .foregroundStyle(theme.resolvedSecondaryText)
-                        .lineLimit(1)
-                }
-            }
-            .frame(width: width)
-        } else if hoverState.isCenterHovered && canNavigateUp {
-            VStack(spacing: 4) {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: max(18, min(28, innerRadius * 0.34))))
-                    .foregroundStyle(theme.resolvedAccentColor)
-                Text(L10n.t("analyzer.up"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(theme.resolvedPrimaryText)
-                if let parentName = parentFolderName {
-                    Text(L10n.f("analyzer.up_to_folder", "В «%@»", parentName))
-                        .font(.caption2)
-                        .foregroundStyle(theme.resolvedSecondaryText)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                }
-            }
-            .frame(width: width)
-        } else {
-            let sizeText = L10n.formatBytes(root.sizeBytes)
-            VStack(spacing: 3) {
-                Text(sizeText)
-                    .font(.system(size: max(12, min(20, innerRadius * 0.25)), weight: .bold).monospacedDigit())
-                    .foregroundStyle(theme.resolvedPrimaryText)
-                    .lineLimit(1)
-                Text(root.name)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(theme.resolvedPrimaryText.opacity(0.9))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                Text(L10n.f("analyzer.items_count", "%d эл.", root.itemCount))
-                    .font(.caption2)
-                    .foregroundStyle(theme.resolvedSecondaryText)
-                    .lineLimit(1)
-            }
-            .frame(width: width)
         }
     }
 }

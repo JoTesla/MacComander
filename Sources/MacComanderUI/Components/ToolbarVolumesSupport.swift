@@ -95,7 +95,11 @@ public enum ToolbarVolumesLayoutPlanner {
     }
 
     /// Выбирает сколько первых элементов оставить с текстом, остальные сжав в квадратные иконки, либо включает fade-ленту.
-    public static func plan(fullWidths: [CGFloat], availableWidth: CGFloat) -> ToolbarVolumesLayoutPlan {
+    public static func plan(
+        fullWidths: [CGFloat],
+        availableWidth: CGFloat,
+        compactItemWidth: CGFloat = compactItemWidth
+    ) -> ToolbarVolumesLayoutPlan {
         guard !fullWidths.isEmpty else {
             return ToolbarVolumesLayoutPlan(expandedCount: 0, showsOverflowAndFade: false, showsMenuOnly: false)
         }

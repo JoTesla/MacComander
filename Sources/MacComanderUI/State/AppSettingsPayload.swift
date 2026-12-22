@@ -30,6 +30,7 @@ struct AppSettingsPayload: Codable {
     var darkAppearanceThemeID: String?
     var appLanguageCode: String
     var analyzerPathBarStyle: AnalyzerPathBarStyle
+    var diskAnalyzerDisplayMode: DiskAnalyzerDisplayMode
 
     init(
         showTabCloseButtons: Bool,
@@ -58,7 +59,8 @@ struct AppSettingsPayload: Codable {
         lightAppearanceThemeID: String? = nil,
         darkAppearanceThemeID: String? = nil,
         appLanguageCode: String = "ru",
-        analyzerPathBarStyle: AnalyzerPathBarStyle = .compact
+        analyzerPathBarStyle: AnalyzerPathBarStyle = .compact,
+        diskAnalyzerDisplayMode: DiskAnalyzerDisplayMode = .bottomPanel
     ) {
         self.showTabCloseButtons = showTabCloseButtons
         self.showPathInTabTitle = showPathInTabTitle
@@ -87,6 +89,7 @@ struct AppSettingsPayload: Codable {
         self.darkAppearanceThemeID = darkAppearanceThemeID
         self.appLanguageCode = appLanguageCode
         self.analyzerPathBarStyle = analyzerPathBarStyle
+        self.diskAnalyzerDisplayMode = diskAnalyzerDisplayMode
     }
 
     init(from decoder: Decoder) throws {
@@ -120,5 +123,6 @@ struct AppSettingsPayload: Codable {
         darkAppearanceThemeID = try c.decodeIfPresent(String.self, forKey: .darkAppearanceThemeID)
         appLanguageCode = try c.decodeIfPresent(String.self, forKey: .appLanguageCode) ?? "ru"
         analyzerPathBarStyle = try c.decodeIfPresent(AnalyzerPathBarStyle.self, forKey: .analyzerPathBarStyle) ?? .compact
+        diskAnalyzerDisplayMode = try c.decodeIfPresent(DiskAnalyzerDisplayMode.self, forKey: .diskAnalyzerDisplayMode) ?? .bottomPanel
     }
 }

@@ -13,10 +13,15 @@ public final class TerminalHeightController: ObservableObject {
     @Published public private(set) var windowHeight: CGFloat = 0
 
     private let userDefaults: UserDefaults
+    private let maxFraction: CGFloat
     private var dragStartHeight: CGFloat?
 
-    public init(userDefaults: UserDefaults = .standard) {
+    public init(
+        userDefaults: UserDefaults = .standard,
+        maxWindowHeightFraction: CGFloat = TerminalHeightController.maxWindowHeightFraction
+    ) {
         self.userDefaults = userDefaults
+        self.maxFraction = maxWindowHeightFraction
         let stored = userDefaults.object(forKey: Self.storageKey) as? Double
         let initial = stored.map { CGFloat($0) } ?? Self.defaultHeight
         self.height = max(Self.minHeight, initial)
@@ -24,25 +29,27 @@ public final class TerminalHeightController: ObservableObject {
 
     public static func maxAllowedHeight(
         forWindowHeight windowHeight: CGFloat,
-        minHeight: CGFloat = minHeight
+        minHeight: CGFloat = minHeight,
+        fraction: CGFloat = maxWindowHeightFraction
     ) -> CGFloat {
         guard windowHeight > 0 else { return max(minHeight, 560) }
-        return max(minHeight, floor(windowHeight * maxWindowHeightFraction))
+        return max(minHeight, floor(windowHeight * fraction))
     }
 
     public static func clampHeight(
         _ proposed: CGFloat,
         windowHeight: CGFloat,
-        minHeight: CGFloat = minHeight
+        minHeight: CGFloat = minHeight,
+        fraction: CGFloat = maxWindowHeightFraction
     ) -> CGFloat {
-        let upper = maxAllowedHeight(forWindowHeight: windowHeight, minHeight: minHeight)
+        let upper = maxAllowedHeight(forWindowHeight: windowHeight, minHeight: minHeight, fraction: fraction)
         return min(max(proposed, minHeight), upper)
     }
 
     public func updateWindowHeight(_ newWindowHeight: CGFloat) {
         guard newWindowHeight > 0 else { return }
         windowHeight = newWindowHeight
-        let clamped = Self.clampHeight(height, windowHeight: newWindowHeight)
+        let clamped = Self.clampHeight(height, windowHeight: newWindowHeight, fraction: maxFraction)
         if clamped != height {
             height = clamped
         }
@@ -54,7 +61,7 @@ public final class TerminalHeightController: ObservableObject {
 
     public func updateResize(deltaY: CGFloat) {
         let base = dragStartHeight ?? height
-        let clamped = Self.clampHeight(base + deltaY, windowHeight: windowHeight)
+        let clamped = Self.clampHeight(base + deltaY, windowHeight: windowHeight, fraction: maxFraction)
         if clamped != height {
             height = clamped
         }
@@ -66,9 +73,9 @@ public final class TerminalHeightController: ObservableObject {
     }
 
     public func toggleExpandedHeight() {
-        let maxHeight = Self.maxAllowedHeight(forWindowHeight: windowHeight)
+        let maxHeight = Self.maxAllowedHeight(forWindowHeight: windowHeight, fraction: maxFraction)
         let target = height >= maxHeight - 4 ? Self.defaultHeight : maxHeight
-        height = Self.clampHeight(target, windowHeight: windowHeight)
+        height = Self.clampHeight(target, windowHeight: windowHeight, fraction: maxFraction)
         persistHeight()
     }
 

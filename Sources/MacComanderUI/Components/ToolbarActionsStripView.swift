@@ -10,6 +10,7 @@ public struct ToolbarActionHandlers {
     public let onDiskAnalyzer: () -> Void
     public let onRemoteConnections: () -> Void
     public let onOpenSettings: () -> Void
+    public let onToggleTerminal: (() -> Void)?
 
     public init(
         onMultiRename: @escaping () -> Void = {},
@@ -18,7 +19,8 @@ public struct ToolbarActionHandlers {
         onChecksums: @escaping () -> Void = {},
         onDiskAnalyzer: @escaping () -> Void = {},
         onRemoteConnections: @escaping () -> Void = {},
-        onOpenSettings: @escaping () -> Void = {}
+        onOpenSettings: @escaping () -> Void = {},
+        onToggleTerminal: (() -> Void)? = nil
     ) {
         self.onMultiRename = onMultiRename
         self.onCompare = onCompare
@@ -27,23 +29,74 @@ public struct ToolbarActionHandlers {
         self.onDiskAnalyzer = onDiskAnalyzer
         self.onRemoteConnections = onRemoteConnections
         self.onOpenSettings = onOpenSettings
+        self.onToggleTerminal = onToggleTerminal
+    }
+}
+
+/// Реактивная обёртка над `ToolbarActionsStripView`, отслеживающая активные вкладки нижней панели.
+struct ToolbarActionsReactiveHost: View {
+    @ObservedObject var workspace: WorkspaceViewModel
+    let bottomPanel: BottomPanelCoordinator?
+    let items: [ToolbarItemID]
+    let showLabel: Bool
+    let handlers: ToolbarActionHandlers
+
+    var body: some View {
+        if let bottomPanel {
+            ObservedBottomPanelToolbarActions(
+                workspace: workspace,
+                bottomPanel: bottomPanel,
+                items: items,
+                showLabel: showLabel,
+                handlers: handlers
+            )
+        } else {
+            ToolbarActionsStripView(
+                workspace: workspace,
+                bottomPanel: nil,
+                items: items,
+                showLabel: showLabel,
+                handlers: handlers
+            )
+        }
+    }
+}
+
+private struct ObservedBottomPanelToolbarActions: View {
+    @ObservedObject var workspace: WorkspaceViewModel
+    @ObservedObject var bottomPanel: BottomPanelCoordinator
+    let items: [ToolbarItemID]
+    let showLabel: Bool
+    let handlers: ToolbarActionHandlers
+
+    var body: some View {
+        ToolbarActionsStripView(
+            workspace: workspace,
+            bottomPanel: bottomPanel,
+            items: items,
+            showLabel: showLabel,
+            handlers: handlers
+        )
     }
 }
 
 /// Единый фабричный компонент рендера кнопок тулбара строго по массиву `ToolbarItemID`.
 public struct ToolbarActionsStripView: View {
     @ObservedObject var workspace: WorkspaceViewModel
+    let bottomPanel: BottomPanelCoordinator?
     let items: [ToolbarItemID]
     let showLabel: Bool
     let handlers: ToolbarActionHandlers
 
     public init(
         workspace: WorkspaceViewModel,
+        bottomPanel: BottomPanelCoordinator? = nil,
         items: [ToolbarItemID],
         showLabel: Bool,
         handlers: ToolbarActionHandlers
     ) {
         self.workspace = workspace
+        self.bottomPanel = bottomPanel
         self.items = items
         self.showLabel = showLabel
         self.handlers = handlers
@@ -75,7 +128,11 @@ public struct ToolbarActionsStripView: View {
         case .search:
             return workspace.isSearchPresented
         case .terminal:
+            if let bottomPanel { return bottomPanel.isVisible && bottomPanel.isTerminalTabActive }
             return workspace.showTerminal
+        case .diskAnalyzer:
+            if let bottomPanel { return bottomPanel.isVisible && bottomPanel.isDiskAnalyzerTabActive }
+            return false
         default:
             return false
         }
@@ -106,7 +163,11 @@ public struct ToolbarActionsStripView: View {
         case .search:
             workspace.openSearch()
         case .terminal:
-            workspace.toggleTerminal()
+            if let onToggleTerminal = handlers.onToggleTerminal {
+                onToggleTerminal()
+            } else {
+                workspace.toggleTerminal()
+            }
         case .settings:
             handlers.onOpenSettings()
         }

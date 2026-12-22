@@ -73,6 +73,7 @@ struct ReleaseNotesListView: View {
 public struct UpdateSettingsSectionView: View {
     @ObservedObject private var settings: AppSettingsStore
     @ObservedObject private var updater: AppUpdateCoordinator
+    @Environment(\.interfaceScale) private var interfaceScale
 
     public init(settings: AppSettingsStore, updater: AppUpdateCoordinator) {
         self.settings = settings
@@ -87,14 +88,14 @@ public struct UpdateSettingsSectionView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 8) {
                             Text("MacComander v\(updater.currentVersion.description)")
-                                .font(.headline)
+                                .font(.system(size: interfaceScale.headlineFontSize, weight: .semibold))
                             if let release = updater.availableRelease {
                                 HStack(spacing: 5) {
                                     Circle()
                                         .fill(Color.orange)
                                         .frame(width: 7, height: 7)
                                     Text(L10n.f("settings.updates.available_badge", "Доступно обновление v%@", release.version.description))
-                                        .font(.caption.weight(.semibold))
+                                        .font(.system(size: interfaceScale.captionFontSize, weight: .semibold))
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
@@ -103,7 +104,7 @@ public struct UpdateSettingsSectionView: View {
                             }
                         }
                         Text(statusDescription)
-                            .font(.caption)
+                            .font(.system(size: interfaceScale.captionFontSize))
                             .foregroundStyle(statusColor(theme: theme))
                     }
                     Spacer()
@@ -130,8 +131,8 @@ public struct UpdateSettingsSectionView: View {
                         ReleaseNotesListView(
                             notes: release.notes,
                             theme: theme,
-                            maxHeight: 180,
-                            fontSize: 12,
+                            maxHeight: round(180 * interfaceScale.scaleFactor),
+                            fontSize: round(12 * interfaceScale.scaleFactor),
                             selectable: true
                         )
                     }

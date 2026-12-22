@@ -12,6 +12,7 @@ private final class LanguageSectionState: ObservableObject {
 /// Секция «Интерфейс» окна настроек (включая выбор и управление внешними языковыми файлами `.lang`).
 struct InterfaceSettingsSectionView: View {
     @ObservedObject var settings: AppSettingsStore
+    @Environment(\.interfaceScale) private var interfaceScale
     @StateObject private var langState = LanguageSectionState()
 
     var body: some View {
@@ -32,18 +33,12 @@ struct InterfaceSettingsSectionView: View {
                     Button(L10n.t("settings.lang.import", "Импорт (.lang)…")) {
                         importLanguageFile()
                     }
-                    .controlSize(.small)
-
                     Button(L10n.t("settings.lang.export", "Экспорт шаблона…")) {
                         exportLanguageTemplate()
                     }
-                    .controlSize(.small)
-
                     Button(L10n.t("settings.lang.open_folder", "Папка языков")) {
                         openUserLanguagesFolder()
                     }
-                    .controlSize(.small)
-
                     Button(L10n.t("settings.lang.reload", "Обновить")) {
                         settings.reloadLocalizationPacks()
                         langState.isError = false
@@ -53,17 +48,16 @@ struct InterfaceSettingsSectionView: View {
                             LocalizationManager.shared.availableLanguages.count
                         )
                     }
-                    .controlSize(.small)
                 }
 
                 if !langState.statusMessage.isEmpty {
                     Text(langState.statusMessage)
-                        .font(.caption)
+                        .font(.system(size: interfaceScale.captionFontSize))
                         .foregroundStyle(langState.isError ? Color.red : theme.resolvedSecondaryText)
                 }
 
                 Text(L10n.t("settings.lang.hint", "Переводы хранятся в текстовых файлах .lang (key = value)."))
-                    .font(.caption)
+                    .font(.system(size: interfaceScale.captionFontSize))
                     .foregroundStyle(theme.resolvedSecondaryText)
             }
 
@@ -128,11 +122,19 @@ struct InterfaceSettingsSectionView: View {
                     }
                 }
                 Text(L10n.t("settings.interface.right_click_hint", "В режиме выделения короткий правый клик выделяет файлы."))
-                    .font(.caption)
+                    .font(.system(size: interfaceScale.captionFontSize))
                     .foregroundStyle(theme.resolvedSecondaryText)
             }
 
             Section(L10n.t("settings.interface.analyzer_section", "Анализатор диска")) {
+                Picker(L10n.t("settings.interface.analyzer_display_mode", "Открывать анализатор диска"), selection: $settings.diskAnalyzerDisplayMode) {
+                    ForEach(DiskAnalyzerDisplayMode.allCases, id: \.self) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                }
+                Text(L10n.t("settings.interface.analyzer_mode_hint", "В режиме нижней панели анализатор открывается одной вкладкой рядом с терминалами."))
+                    .font(.system(size: interfaceScale.captionFontSize))
+                    .foregroundStyle(theme.resolvedSecondaryText)
                 Picker(L10n.t("settings.interface.analyzer_path_style", "Стиль строки пути"), selection: $settings.analyzerPathBarStyle) {
                     ForEach(AnalyzerPathBarStyle.allCases) { style in
                         Text(style.title).tag(style)
@@ -142,7 +144,7 @@ struct InterfaceSettingsSectionView: View {
 
             Section(L10n.t("settings.interface.note_section", "Примечание")) {
                 Text(L10n.t("settings.interface.note_text", "Изменения настроек применяются мгновенно и сохраняются автоматически."))
-                    .font(.caption)
+                    .font(.system(size: interfaceScale.captionFontSize))
                     .foregroundStyle(theme.resolvedSecondaryText)
             }
         }

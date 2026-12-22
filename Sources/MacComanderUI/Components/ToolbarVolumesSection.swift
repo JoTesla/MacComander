@@ -47,42 +47,35 @@ public struct ToolbarVolumesSection: View {
                 volumes: volumes,
                 includeConnectDrive: onConnectNetworkDrive != nil
             )
-            let textFontSize = max(11, CGFloat(interfaceScale.fontSize - 1))
+            let m = ToolbarMetrics(scale: interfaceScale)
+            let textFontSize = max(10, CGFloat(interfaceScale.fontSize - 1))
             let fullWidths = items.map {
                 ToolbarVolumesLayoutPlanner.estimatedFullWidth(
-                    title: $0.title,
-                    hasInlineEject: $0.hasInlineEject,
-                    textFontSize: textFontSize
+                    title: $0.title, hasInlineEject: $0.hasInlineEject, textFontSize: textFontSize
                 )
             }
-
             GeometryReader { proxy in
                 let plan = ToolbarVolumesLayoutPlanner.plan(
-                    fullWidths: fullWidths,
-                    availableWidth: proxy.size.width
+                    fullWidths: fullWidths, availableWidth: proxy.size.width, compactItemWidth: m.compactVolumeWidth
                 )
-                content(for: items, plan: plan, textFontSize: textFontSize)
+                content(for: items, plan: plan, textFontSize: textFontSize, metrics: m)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .animation(.easeOut(duration: 0.12), value: plan.expandedCount)
             }
-            .frame(height: ToolbarVolumesLayoutPlanner.pillHeight)
+            .frame(height: m.pillHeight)
         }
     }
 
     @ViewBuilder
-    private func content(
-        for items: [ToolbarVolumeItem],
-        plan: ToolbarVolumesLayoutPlan,
-        textFontSize: CGFloat
-    ) -> some View {
+    private func content(for items: [ToolbarVolumeItem], plan: ToolbarVolumesLayoutPlan, textFontSize: CGFloat, metrics: ToolbarMetrics) -> some View {
         if plan.showsMenuOnly {
-            overflowMenuButton(showsHouseIcon: true)
+            overflowMenuButton(showsHouseIcon: true, metrics: metrics)
         } else if plan.showsOverflowAndFade {
             HStack(spacing: ToolbarVolumesLayoutPlanner.overflowSpacing) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: ToolbarVolumesLayoutPlanner.itemSpacing) {
                         ForEach(items) { item in
-                            pillView(for: item, isExpanded: false, textFontSize: textFontSize)
+                            pillView(for: item, isExpanded: false, textFontSize: textFontSize, metrics: metrics)
                         }
                     }
                     .padding(.trailing, 14)
@@ -94,43 +87,28 @@ public struct ToolbarVolumesSection: View {
                             .frame(width: ToolbarVolumesLayoutPlanner.fadeWidth)
                     }
                 }
-
-                overflowMenuButton(showsHouseIcon: false)
+                overflowMenuButton(showsHouseIcon: false, metrics: metrics)
             }
         } else {
             HStack(spacing: ToolbarVolumesLayoutPlanner.itemSpacing) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    pillView(for: item, isExpanded: index < plan.expandedCount, textFontSize: textFontSize)
+                    pillView(for: item, isExpanded: index < plan.expandedCount, textFontSize: textFontSize, metrics: metrics)
                 }
             }
         }
     }
 
-    private func pillView(for item: ToolbarVolumeItem, isExpanded: Bool, textFontSize: CGFloat) -> VolumePillView {
-        VolumePillView(
-            item: item,
-            isExpanded: isExpanded,
-            textFontSize: textFontSize,
-            onPrimaryAction: {
-                switch item.kind {
-                case .volume(let volume):
-                    onSelectVolume(volume.url)
-                case .connectDrive:
-                    onConnectNetworkDrive?()
-                }
-            },
-            onUnmountVolume: onUnmountVolume
-        )
+    private func pillView(for item: ToolbarVolumeItem, isExpanded: Bool, textFontSize: CGFloat, metrics: ToolbarMetrics) -> VolumePillView {
+        VolumePillView(item: item, isExpanded: isExpanded, textFontSize: textFontSize, metrics: metrics, onPrimaryAction: {
+            switch item.kind {
+            case .volume(let volume): onSelectVolume(volume.url)
+            case .connectDrive: onConnectNetworkDrive?()
+            }
+        }, onUnmountVolume: onUnmountVolume)
     }
 
-    private func overflowMenuButton(showsHouseIcon: Bool) -> VolumesOverflowButton {
-        VolumesOverflowButton(
-            showsHouseIcon: showsHouseIcon,
-            volumes: volumes,
-            onSelectVolume: onSelectVolume,
-            onUnmountVolume: onUnmountVolume,
-            onConnectNetworkDrive: onConnectNetworkDrive
-        )
+    private func overflowMenuButton(showsHouseIcon: Bool, metrics: ToolbarMetrics) -> VolumesOverflowButton {
+        VolumesOverflowButton(showsHouseIcon: showsHouseIcon, volumes: volumes, metrics: metrics, onSelectVolume: onSelectVolume, onUnmountVolume: onUnmountVolume, onConnectNetworkDrive: onConnectNetworkDrive)
     }
 }
 
@@ -177,6 +155,7 @@ private struct VolumePillView: View {
     let item: ToolbarVolumeItem
     let isExpanded: Bool
     let textFontSize: CGFloat
+    let metrics: ToolbarMetrics
     let onPrimaryAction: () -> Void
     let onUnmountVolume: (VolumeEntry) -> Void
 
@@ -192,8 +171,8 @@ private struct VolumePillView: View {
                 if isExpanded {
                     HStack(spacing: 5) {
                         Image(systemName: item.systemImage)
-                            .font(.system(size: 12.5, weight: .medium))
-                            .frame(width: 16)
+                            .font(.system(size: max(11, metrics.iconSize - 1), weight: .medium))
+                            .frame(width: round(metrics.iconSize + 2.5))
                         Text(item.title)
                             .font(.system(size: textFontSize, weight: .medium))
                             .lineLimit(1)
@@ -201,14 +180,11 @@ private struct VolumePillView: View {
                     }
                     .padding(.leading, 9)
                     .padding(.trailing, item.hasInlineEject ? 4 : 9)
-                    .frame(height: ToolbarVolumesLayoutPlanner.pillHeight)
+                    .frame(height: metrics.pillHeight)
                 } else {
                     Image(systemName: item.systemImage)
-                        .font(.system(size: 13, weight: .medium))
-                        .frame(
-                            width: ToolbarVolumesLayoutPlanner.compactItemWidth,
-                            height: ToolbarVolumesLayoutPlanner.pillHeight
-                        )
+                        .font(.system(size: max(11, metrics.iconSize - 0.5), weight: .medium))
+                        .frame(width: metrics.compactVolumeWidth, height: metrics.pillHeight)
                 }
             }
             .buttonStyle(.plain)
@@ -225,9 +201,9 @@ private struct VolumePillView: View {
                     onUnmountVolume(ejectVolume)
                 } label: {
                     Image(systemName: "eject.fill")
-                        .font(.system(size: 10))
+                        .font(.system(size: max(9, metrics.labelFontSize + 1)))
                         .foregroundStyle(appTheme.resolvedSecondaryText)
-                        .frame(width: 22, height: ToolbarVolumesLayoutPlanner.pillHeight)
+                        .frame(width: max(20, round(metrics.pillHeight * 0.72)), height: metrics.pillHeight)
                 }
                 .buttonStyle(.plain)
                 .fastTooltip(L10n.f("toolbar.volumes.unmount_tooltip", "Отключить сетевой диск «%@»", item.title))
@@ -248,6 +224,7 @@ private struct VolumePillView: View {
 private struct VolumesOverflowButton: View {
     let showsHouseIcon: Bool
     let volumes: [VolumeEntry]
+    let metrics: ToolbarMetrics
     let onSelectVolume: (URL) -> Void
     let onUnmountVolume: (VolumeEntry) -> Void
     let onConnectNetworkDrive: (() -> Void)?
@@ -273,14 +250,14 @@ private struct VolumesOverflowButton: View {
             HStack(spacing: 4) {
                 if showsHouseIcon {
                     Image(systemName: "house")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(size: max(11, metrics.iconSize - 0.5), weight: .medium))
                         .foregroundStyle(appTheme.resolvedPrimaryText)
                 }
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.system(size: max(8, metrics.labelFontSize), weight: .semibold))
                     .foregroundStyle(appTheme.resolvedSecondaryText)
             }
-            .frame(width: width, height: ToolbarVolumesLayoutPlanner.pillHeight)
+            .frame(width: width, height: metrics.pillHeight)
             .modifier(VolumePillChromeModifier(isHovered: hoverState.isHovered))
         }
         .buttonStyle(.plain)

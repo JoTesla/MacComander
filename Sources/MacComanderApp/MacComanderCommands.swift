@@ -56,8 +56,16 @@ struct MacComanderCommands: Commands {
             Divider()
             Button(L10n.t("menu.panels.toggle_hidden", "Показать/скрыть скрытые файлы")) { workspace.toggleHiddenFiles() }
                 .keyboardShortcut(".", modifiers: [.command])
-            Button(L10n.t("menu.panels.terminal", "Встроенный терминал")) { workspace.toggleTerminal() }
-                .keyboardShortcut("o", modifiers: [.control])
+            Button(L10n.t("menu.panels.terminal", "Встроенный терминал")) {
+                tools.bottomPanel.toggleTerminal(syncURL: workspace.activePane.currentURL)
+                workspace.showTerminal = tools.bottomPanel.isVisible
+            }
+            .keyboardShortcut("o", modifiers: [.control])
+            Button(L10n.t("menu.panels.new_terminal", "Новая вкладка терминала")) {
+                _ = tools.bottomPanel.openNewTerminalTab(syncURL: workspace.activePane.currentURL)
+                workspace.showTerminal = tools.bottomPanel.isVisible
+            }
+            .keyboardShortcut("t", modifiers: [.command, .option])
             Divider()
             Menu(L10n.t("menu.panels.view_mode", "Вид вкладки")) {
                 ForEach(PaneViewMode.allCases, id: \.self) { mode in

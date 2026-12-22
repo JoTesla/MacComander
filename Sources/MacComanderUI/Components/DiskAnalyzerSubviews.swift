@@ -18,6 +18,8 @@ struct DiskAnalyzerBreadcrumbsView: View {
     let rootVolumeName: String
     let currentPath: String
     let theme: AppColorTheme
+    var scale: InterfaceScale = .standard
+    var isCompact: Bool = false
     let onSelect: (URL) -> Void
 
     @StateObject private var hoverStore = BreadcrumbHoverStore()
@@ -86,21 +88,22 @@ struct DiskAnalyzerBreadcrumbsView: View {
         isLast: Bool,
         isHovered: Bool
     ) -> some View {
-        let side: CGFloat = style == .chips ? 24 : 22
+        let side: CGFloat = isCompact ? 19 : (style == .chips ? max(24, CGFloat(scale.rowHeight)) : max(22, CGFloat(scale.rowHeight) - 2))
+        let crumbFont: CGFloat = isCompact ? 10 : scale.captionFontSize
         return Button {
             onSelect(entry.url)
         } label: {
             Group {
                 if entry.isSquare {
                     Text(entry.label)
-                        .font(.caption.monospaced().weight(.bold))
+                        .font(.system(size: crumbFont, weight: .bold, design: .monospaced))
                         .frame(width: side, height: side)
                 } else {
                     Text(entry.label)
-                        .font(.caption.weight(isLast ? .semibold : .medium))
+                        .font(.system(size: crumbFont, weight: isLast ? .semibold : .medium))
                         .lineLimit(1)
                         .padding(.horizontal, style == .chips ? 6 : 5)
-                        .padding(.vertical, 3)
+                        .padding(.vertical, isCompact ? 2 : 3)
                 }
             }
             .foregroundStyle(chipForeground(isLast: isLast, isHovered: isHovered))
@@ -214,38 +217,50 @@ struct DiskAnalyzerRowView: View {
     let isSelected: Bool
     let isHovered: Bool
     let theme: AppColorTheme
+    var scale: InterfaceScale = .standard
+    var isCompact: Bool = false
 
     private var isAppBundle: Bool {
         item.isDirectory && item.name.lowercased().hasSuffix(".app")
     }
 
     var body: some View {
+        let primaryFont = isCompact ? max(10.5, scale.captionFontSize) : scale.fontSize
+        let metaFont = isCompact ? max(9.5, scale.captionFontSize - 1) : scale.captionFontSize
+        let iconW = isCompact ? 14 : CGFloat(scale.iconSize)
         ZStack(alignment: .leading) {
             GeometryReader { geo in
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
                     .fill(barColor.opacity(isHovered ? 0.34 : 0.2))
                     .frame(width: max(2, geo.size.width * fraction))
             }
-            HStack(spacing: 8) {
+            HStack(spacing: isCompact ? 6 : 8) {
                 Image(systemName: isAppBundle ? "app.fill" : (item.isDirectory ? "folder.fill" : "doc.fill"))
+                    .font(.system(size: iconW * 0.85))
                     .foregroundStyle(item.isDirectory ? theme.resolvedAccentColor : theme.resolvedSecondaryText)
-                    .frame(width: 16)
-                VStack(alignment: .leading, spacing: 1) {
+                    .frame(width: iconW)
+                if isCompact {
                     Text(item.name)
                         .lineLimit(1)
-                        .font(.callout.weight(isSelected ? .semibold : .regular))
-                    subtitleView
+                        .font(.system(size: primaryFont, weight: isSelected ? .semibold : .regular))
+                } else {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.name)
+                            .lineLimit(1)
+                            .font(.system(size: primaryFont, weight: isSelected ? .semibold : .regular))
+                        subtitleView
+                    }
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 Text(String(format: "%.1f%%", fraction * 100))
-                    .font(.caption.monospacedDigit())
+                    .font(.system(size: metaFont).monospacedDigit())
                     .foregroundStyle(theme.resolvedSecondaryText)
                 Text(L10n.formatBytes(item.sizeBytes))
-                    .font(.callout.monospacedDigit().weight(.medium))
-                    .frame(minWidth: 72, alignment: .trailing)
+                    .font(.system(size: primaryFont, weight: .medium).monospacedDigit())
+                    .frame(minWidth: isCompact ? 62 : round(72 * scale.scaleFactor), alignment: .trailing)
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
+            .padding(.horizontal, isCompact ? 5 : 6)
+            .padding(.vertical, isCompact ? 2 : 4)
         }
     }
 

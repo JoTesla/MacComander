@@ -114,6 +114,7 @@ private final class AboutCopyFeedbackState: ObservableObject {
 struct AboutSettingsSectionView: View {
     @ObservedObject var updater: AppUpdateCoordinator
     let theme: AppColorTheme
+    @Environment(\.interfaceScale) private var interfaceScale
     @StateObject private var feedback = AboutCopyFeedbackState()
 
     var body: some View {
@@ -123,26 +124,27 @@ struct AboutSettingsSectionView: View {
         Form {
             Section {
                 HStack(spacing: 14) {
+                    let iconSize = round(56 * interfaceScale.scaleFactor)
                     Image(nsImage: NSApp.applicationIconImage)
                         .resizable()
                         .interpolation(.high)
-                        .frame(width: 56, height: 56)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .frame(width: iconSize, height: iconSize)
+                        .clipShape(RoundedRectangle(cornerRadius: round(12 * interfaceScale.scaleFactor), style: .continuous))
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(AboutAppInfo.appName)
-                                .font(.title3.weight(.semibold))
+                                .font(.system(size: round(16 * interfaceScale.scaleFactor), weight: .semibold))
                                 .foregroundStyle(theme.resolvedPrimaryText)
                             Text(L10n.f("about.version_label", "Версия %@", appVersion))
-                                .font(.subheadline)
+                                .font(.system(size: interfaceScale.fontSize))
                                 .foregroundStyle(theme.resolvedSecondaryText)
                         }
                         Text(L10n.t("about.tagline", "Двухпанельный файловый менеджер для macOS в стиле Pearcleaner и Total Commander."))
-                            .font(.caption)
+                            .font(.system(size: interfaceScale.captionFontSize))
                             .foregroundStyle(theme.resolvedSecondaryText)
                         Text(AboutAppInfo.licenseName)
-                            .font(.caption2)
+                            .font(.system(size: max(9, interfaceScale.captionFontSize - 1)))
                             .foregroundStyle(theme.resolvedSecondaryText)
                     }
                     Spacer()
@@ -166,12 +168,11 @@ struct AboutSettingsSectionView: View {
                         Button(L10n.t("about.copy_email", "Скопировать email")) {
                             feedback.copyToPasteboard(AboutAppInfo.contactEmail, feedback: L10n.t("about.email_copied", "Email скопирован"))
                         }
-                        .controlSize(.small)
                     }
                 }
 
                 Text(L10n.t("about.feedback_hint", "Нашли ошибку или хотите предложить улучшение? Можно создать заявку на GitHub или написать напрямую на email без регистрации."))
-                    .font(.caption)
+                    .font(.system(size: interfaceScale.captionFontSize))
                     .foregroundStyle(theme.resolvedSecondaryText)
 
                 HStack(spacing: 10) {
@@ -208,14 +209,13 @@ struct AboutSettingsSectionView: View {
             Section(L10n.t("about.system_info_section", "Информация о системе")) {
                 HStack(spacing: 10) {
                     Text(summary)
-                        .font(.system(.caption, design: .monospaced))
+                        .font(.system(size: interfaceScale.captionFontSize, design: .monospaced))
                         .foregroundStyle(theme.resolvedSecondaryText)
                         .textSelection(.enabled)
                     Spacer()
                     Button(L10n.t("about.copy_diag", "Скопировать диагностику")) {
                         feedback.copyToPasteboard(summary, feedback: L10n.t("about.diag_copied", "Скопировано"))
                     }
-                    .controlSize(.small)
                 }
             }
         }

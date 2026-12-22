@@ -13,6 +13,7 @@ private final class MaskDialogState: ObservableObject {
 /// Корневое представление рабочего пространства MacComander.
 public struct WorkspaceRootView: View {
     @Environment(\.openWindow) var openWindow
+    @Environment(\.dismissWindow) var dismissWindow
     @Binding var interfaceScale: InterfaceScale
     @ObservedObject var workspace: WorkspaceViewModel
     @ObservedObject var tools: ToolsCoordinator
@@ -59,14 +60,13 @@ public struct WorkspaceRootView: View {
 
                 OperationProgressBannerView(store: operations.progressStore, scale: interfaceScale, onCancel: { operations.cancelOperation(id: $0) })
 
-                if workspace.showTerminal {
-                    EmbeddedTerminalView(
-                        syncURL: workspace.terminalSyncURL,
-                        scale: interfaceScale,
-                        isRemotePanelActive: workspace.activePane.isRemoteLocation,
-                        onClose: { if workspace.showTerminal { workspace.toggleTerminal() } }
-                    )
-                }
+                BottomPanelDockSlot(
+                    bottomPanel: tools.bottomPanel,
+                    tools: tools,
+                    workspace: workspace,
+                    settings: settings,
+                    scale: interfaceScale
+                )
 
                 WorkspaceFunctionKeyBar(
                     scale: interfaceScale,
@@ -76,14 +76,20 @@ public struct WorkspaceRootView: View {
                     onMove: { operations.requestMove() },
                     onCreateDirectory: { operations.requestCreateDirectory() },
                     onDelete: { operations.requestDelete(permanent: false) },
-                    onToggleTerminal: { workspace.toggleTerminal() }
+                    onToggleTerminal: {
+                        tools.bottomPanel.toggleTerminal(syncURL: workspace.activePane.currentURL)
+                        workspace.showTerminal = tools.bottomPanel.isVisible
+                    }
                 )
             }
             .padding(interfaceScale.padding + 2)
         }
         .background(WorkspaceFunctionKeyMonitor(
             onEditFile: triggerExternalEditor,
-            onToggleTerminal: { workspace.toggleTerminal() },
+            onToggleTerminal: {
+                tools.bottomPanel.toggleTerminal(syncURL: workspace.activePane.currentURL)
+                workspace.showTerminal = tools.bottomPanel.isVisible
+            },
             onCompareDirectories: triggerCompareDirectories,
             leftDriveShortcut: settings.selectLeftDriveShortcut,
             rightDriveShortcut: settings.selectRightDriveShortcut,
@@ -104,6 +110,7 @@ public struct WorkspaceRootView: View {
         .environment(\.fastTooltipDelayMs, settings.fastTooltipDelayMs)
         .onAppear { operations.attach(workspace: workspace); workspace.setHideDSStoreFiles(settings.hideDSStoreFiles) }
         .onChange(of: settings.hideDSStoreFiles) { _, hide in workspace.setHideDSStoreFiles(hide) }
+        .onChange(of: workspace.terminalSyncURL) { _, url in tools.bottomPanel.syncActiveTerminalDirectory(to: url) }
         .sheet(isPresented: $maskDialog.isPresented) {
             MaskSelectionSheetView(
                 isSelecting: maskDialog.isSelectMode,

@@ -48,10 +48,12 @@ public struct WorkspaceFunctionKeyBar: View {
         let pillFill = appTheme.isAdaptiveSystemDefault ? Color.primary.opacity(0.07) : appTheme.elevatedBackground.swiftUIColor
         let pillBorder = appTheme.isAdaptiveSystemDefault ? Color.primary.opacity(0.14) : appTheme.borderColor.swiftUIColor
 
-        HStack(spacing: 6) {
+        let f = scale.scaleFactor
+        let corner = max(5, round(6 * f))
+        HStack(spacing: max(4, round(6 * f))) {
             ForEach(keys, id: \.0) { shortcut, title, action in
                 Button(action: action) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: max(3, round(4 * f))) {
                         Text(shortcut)
                             .font(.system(size: max(10, scale.fontSize - 1), weight: .bold))
                             .foregroundStyle(appTheme.resolvedAccentColor)
@@ -61,16 +63,16 @@ public struct WorkspaceFunctionKeyBar: View {
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(pillFill))
-                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(pillBorder, lineWidth: 0.8))
-                    .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .padding(.vertical, max(4, round(6 * f)))
+                    .background(RoundedRectangle(cornerRadius: corner, style: .continuous).fill(pillFill))
+                    .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(pillBorder, lineWidth: 0.8))
+                    .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.horizontal, max(8, round(10 * f)))
+        .padding(.vertical, max(5, round(8 * f)))
         .surfaceCard(isActive: false)
     }
 }

@@ -9,6 +9,7 @@ public struct ToolbarViewModeControl: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appTheme) private var appTheme
+    @Environment(\.interfaceScale) private var interfaceScale
     @StateObject private var hoverState = ViewModeHoverState()
 
     public init(activeMode: PaneViewMode, showLabel: Bool, onSelect: @escaping (PaneViewMode) -> Void) {
@@ -18,10 +19,11 @@ public struct ToolbarViewModeControl: View {
     }
 
     public var body: some View {
+        let metrics = ToolbarMetrics(scale: interfaceScale)
         let containerShape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         HStack(spacing: ToolbarMetrics.scaleSegmentSpacing) {
             ForEach(PaneViewMode.allCases, id: \.self) { mode in
-                segmentButton(for: mode)
+                segmentButton(for: mode, metrics: metrics)
             }
         }
         .padding(ToolbarMetrics.scaleControlPadding)
@@ -36,7 +38,7 @@ public struct ToolbarViewModeControl: View {
     }
 
     @ViewBuilder
-    private func segmentButton(for mode: PaneViewMode) -> some View {
+    private func segmentButton(for mode: PaneViewMode, metrics: ToolbarMetrics) -> some View {
         let isSelected = activeMode == mode
         let isHovered = hoverState.hoveredMode == mode
         let primaryFG = appTheme.isAdaptiveSystemDefault ? Color.primary : appTheme.primaryText.swiftUIColor
@@ -50,12 +52,13 @@ public struct ToolbarViewModeControl: View {
         } label: {
             segmentContent(
                 for: mode,
+                metrics: metrics,
                 symbolColor: isSelected ? selectedFG : (isHovered ? primaryFG : secondaryFG),
                 labelColor: isSelected ? selectedFG : secondaryFG
             )
             .frame(
-                width: showLabel ? ToolbarMetrics.scaleLabeledSegmentWidth : ToolbarMetrics.scaleCompactSegmentSize,
-                height: showLabel ? ToolbarMetrics.scaleLabeledSegmentHeight : ToolbarMetrics.scaleCompactSegmentSize
+                width: showLabel ? metrics.scaleLabeledSegmentWidth : metrics.scaleCompactSegmentSize,
+                height: showLabel ? metrics.scaleLabeledSegmentHeight : metrics.scaleCompactSegmentSize
             )
             .background(
                 segmentShape.fill(segmentFill(isSelected: isSelected, isHovered: isHovered, primaryFG: primaryFG))
@@ -81,22 +84,22 @@ public struct ToolbarViewModeControl: View {
     }
 
     @ViewBuilder
-    private func segmentContent(for mode: PaneViewMode, symbolColor: Color, labelColor: Color) -> some View {
+    private func segmentContent(for mode: PaneViewMode, metrics: ToolbarMetrics, symbolColor: Color, labelColor: Color) -> some View {
         if showLabel {
             VStack(spacing: 2) {
                 Image(systemName: mode.systemImage)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: metrics.symbolFontSize, weight: .semibold))
                     .foregroundStyle(symbolColor)
-                    .frame(height: 15)
+                    .frame(height: metrics.iconSize + 1.5)
                 Text(mode.title)
-                    .font(.system(size: 9, weight: .medium))
+                    .font(.system(size: metrics.labelFontSize, weight: .medium))
                     .foregroundStyle(labelColor)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
             }
         } else {
             Image(systemName: mode.systemImage)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: metrics.symbolFontSize, weight: .semibold))
                 .foregroundStyle(symbolColor)
         }
     }

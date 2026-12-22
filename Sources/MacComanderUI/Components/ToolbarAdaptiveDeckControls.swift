@@ -11,34 +11,39 @@ public enum ToolbarRightControlsMode: String, Sendable, Equatable {
 
 /// Расчёт адаптивного переключения правых блоков тулбара: полный вид -> веер карт -> тулбокс-меню.
 public enum ToolbarAdaptiveLayoutPlanner {
-    public static func viewModeExpandedWidth(showLabel: Bool) -> CGFloat {
-        let segW = showLabel ? ToolbarMetrics.scaleLabeledSegmentWidth : ToolbarMetrics.scaleCompactSegmentSize
+    public static func viewModeExpandedWidth(showLabel: Bool, scale: InterfaceScale = .standard) -> CGFloat {
+        let m = ToolbarMetrics(scale: scale)
+        let segW = showLabel ? m.scaleLabeledSegmentWidth : m.scaleCompactSegmentSize
         return CGFloat(PaneViewMode.allCases.count) * segW
             + CGFloat(max(0, PaneViewMode.allCases.count - 1)) * ToolbarMetrics.scaleSegmentSpacing
             + ToolbarMetrics.scaleControlPadding * 2
     }
 
-    public static func deckCardWidth(showLabel: Bool) -> CGFloat {
-        showLabel ? 58 : 34
+    public static func deckCardWidth(showLabel: Bool, scale: InterfaceScale = .standard) -> CGFloat {
+        let m = ToolbarMetrics(scale: scale)
+        return showLabel ? m.deckCardLabeledWidth : m.deckCardCompactWidth
     }
 
-    public static func toolboxButtonWidth(showLabel: Bool) -> CGFloat {
-        showLabel ? 50 : 32
+    public static func toolboxButtonWidth(showLabel: Bool, scale: InterfaceScale = .standard) -> CGFloat {
+        let m = ToolbarMetrics(scale: scale)
+        return showLabel ? m.toolboxLabeledWidth : m.toolboxCompactWidth
     }
 
     public static func estimatedActionsWidth(
         items: [ToolbarItemID] = ToolbarItemID.defaultEnabledItems,
-        showLabel: Bool
+        showLabel: Bool,
+        scale: InterfaceScale = .standard
     ) -> CGFloat {
         guard !items.isEmpty else { return 0 }
+        let m = ToolbarMetrics(scale: scale)
         let spacing = CGFloat(max(0, items.count - 1)) * 2
         if !showLabel {
-            return CGFloat(items.count) * ToolbarMetrics.compactButtonSize + spacing
+            return CGFloat(items.count) * m.compactButtonSize + spacing
         }
-        let font = NSFont.systemFont(ofSize: 9, weight: .medium)
+        let font = NSFont.systemFont(ofSize: m.labelFontSize, weight: .medium)
         let widths = items.reduce(CGFloat(0)) { total, item in
             let textW = ceil((item.title as NSString).size(withAttributes: [.font: font]).width)
-            return total + max(ToolbarMetrics.labeledButtonMinWidth, textW + 10)
+            return total + max(m.labeledButtonMinWidth, textW + 10)
         }
         return widths + spacing
     }
@@ -48,15 +53,16 @@ public enum ToolbarAdaptiveLayoutPlanner {
         fullVolumesWidth: CGFloat,
         compactVolumesWidth: CGFloat,
         actionsWidth: CGFloat,
-        showLabel: Bool
+        showLabel: Bool,
+        scale: InterfaceScale = .standard
     ) -> ToolbarRightControlsMode {
-        let expandedRight = viewModeExpandedWidth(showLabel: showLabel)
-            + ToolbarMetrics.scaleControlWidth(showLabel: showLabel)
+        let expandedRight = viewModeExpandedWidth(showLabel: showLabel, scale: scale)
+            + ToolbarMetrics.scaleControlWidth(showLabel: showLabel, scale: scale)
             + ToolbarMetrics.sectionSpacing
         if fullVolumesWidth + actionsWidth + expandedRight + ToolbarMetrics.sectionSpacing * 2 <= innerWidth {
             return .expanded
         }
-        let deckRight = deckCardWidth(showLabel: showLabel) * 2 + ToolbarMetrics.sectionSpacing
+        let deckRight = deckCardWidth(showLabel: showLabel, scale: scale) * 2 + ToolbarMetrics.sectionSpacing
         if compactVolumesWidth + actionsWidth + deckRight + ToolbarMetrics.sectionSpacing * 2 <= innerWidth {
             return .deck
         }
@@ -129,6 +135,7 @@ public struct ToolbarDeckFanControl<Value: Hashable & Sendable>: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appTheme) private var appTheme
+    @Environment(\.interfaceScale) private var interfaceScale
     @StateObject private var state = DeckFanHoverState()
 
     public init(
@@ -146,8 +153,9 @@ public struct ToolbarDeckFanControl<Value: Hashable & Sendable>: View {
     }
 
     public var body: some View {
-        let cardW = ToolbarAdaptiveLayoutPlanner.deckCardWidth(showLabel: showLabel)
-        let cardH = ToolbarMetrics.scaleControlHeight(showLabel: showLabel)
+        let m = ToolbarMetrics(scale: interfaceScale)
+        let cardW = ToolbarAdaptiveLayoutPlanner.deckCardWidth(showLabel: showLabel, scale: interfaceScale)
+        let cardH = m.scaleControlHeight(showLabel: showLabel)
         let selectedItem = items.first(where: { $0.value == selectedValue }) ?? items[0]
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
 
@@ -166,7 +174,7 @@ public struct ToolbarDeckFanControl<Value: Hashable & Sendable>: View {
                     Image(systemName: "chevron.compact.left")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(secondaryFG.opacity(0.75))
-                    itemContent(item: selectedItem, symbolColor: selectedFG, labelColor: secondaryFG)
+                    itemContent(item: selectedItem, metrics: m, symbolColor: selectedFG, labelColor: secondaryFG)
                 }
                 .frame(width: cardW, height: cardH)
                 .background(shape.fill(backdropFill))
@@ -180,7 +188,7 @@ public struct ToolbarDeckFanControl<Value: Hashable & Sendable>: View {
         .frame(width: cardW, height: cardH)
         .overlay(alignment: .trailing) {
             if state.isExpanded {
-                expandedFanCapsule(cardH: cardH)
+                expandedFanCapsule(cardH: cardH, metrics: m)
                     .allowsHitTesting(state.isExpanded)
                     .transition(.asymmetric(
                         insertion: .opacity.combined(with: .scale(scale: 0.96, anchor: .trailing)),
@@ -193,9 +201,9 @@ public struct ToolbarDeckFanControl<Value: Hashable & Sendable>: View {
         .animation(state.isExpanded ? .easeOut(duration: 0.16) : nil, value: state.isExpanded)
     }
 
-    private func expandedFanCapsule(cardH: CGFloat) -> some View {
-        let segW = showLabel ? ToolbarMetrics.scaleLabeledSegmentWidth : ToolbarMetrics.scaleCompactSegmentSize
-        let segH = showLabel ? ToolbarMetrics.scaleLabeledSegmentHeight : ToolbarMetrics.scaleCompactSegmentSize
+    private func expandedFanCapsule(cardH: CGFloat, metrics m: ToolbarMetrics) -> some View {
+        let segW = showLabel ? m.scaleLabeledSegmentWidth : m.scaleCompactSegmentSize
+        let segH = showLabel ? m.scaleLabeledSegmentHeight : m.scaleCompactSegmentSize
         let step = segW + ToolbarMetrics.scaleSegmentSpacing
         let capsuleShape = RoundedRectangle(cornerRadius: 9, style: .continuous)
 
@@ -214,6 +222,7 @@ public struct ToolbarDeckFanControl<Value: Hashable & Sendable>: View {
                 } label: {
                     itemContent(
                         item: item,
+                        metrics: m,
                         symbolColor: isSelected ? selectedFG : (isHovered ? primaryFG : secondaryFG),
                         labelColor: isSelected ? selectedFG : secondaryFG
                     )
@@ -241,22 +250,22 @@ public struct ToolbarDeckFanControl<Value: Hashable & Sendable>: View {
     }
 
     @ViewBuilder
-    private func itemContent(item: ToolbarDeckItem<Value>, symbolColor: Color, labelColor: Color) -> some View {
+    private func itemContent(item: ToolbarDeckItem<Value>, metrics m: ToolbarMetrics, symbolColor: Color, labelColor: Color) -> some View {
         VStack(spacing: showLabel ? 2 : 0) {
             if let img = item.systemImage {
                 Image(systemName: img)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: m.symbolFontSize, weight: .semibold))
                     .foregroundStyle(symbolColor)
-                    .frame(height: 15)
+                    .frame(height: m.iconSize + 1.5)
             } else if let symbol = item.shortSymbol {
                 Text(symbol)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.system(size: m.symbolFontSize, weight: .semibold, design: .rounded))
                     .foregroundStyle(symbolColor)
-                    .frame(height: 15)
+                    .frame(height: m.iconSize + 1.5)
             }
             if showLabel {
                 Text(item.title)
-                    .font(.system(size: 9, weight: .medium))
+                    .font(.system(size: m.labelFontSize, weight: .medium))
                     .foregroundStyle(labelColor)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)

@@ -14,6 +14,7 @@ private final class ShortcutRecordingState: ObservableObject {
 public struct SettingsWindowView: View {
     @ObservedObject private var settings: AppSettingsStore
     @ObservedObject private var updater: AppUpdateCoordinator
+    @Environment(\.interfaceScale) private var interfaceScale
     @StateObject private var recorder = ShortcutRecordingState()
 
     public init(settings: AppSettingsStore) {
@@ -26,6 +27,7 @@ public struct SettingsWindowView: View {
         let windowTitle = L10n.t("settings.window_title", "Настройки приложения «MacComander»")
         let theme = settings.activeTheme
         let initialSize = SettingsWindowPersistence.initialSize()
+        let controlSize: ControlSize = interfaceScale == .compact ? .small : (interfaceScale == .extraLarge ? .large : .regular)
         VStack(spacing: 0) {
             settingsTabBar(theme: theme)
             Divider()
@@ -65,6 +67,8 @@ public struct SettingsWindowView: View {
         .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.windowBackground.swiftUIColor)
         .foregroundStyle(theme.resolvedPrimaryText)
         .background(SettingsWindowBridge(persistence: recorder.windowPersistence))
+        .font(.system(size: interfaceScale.fontSize))
+        .controlSize(controlSize)
         .applyMacComanderTheme(theme, applyWindowBackground: true)
         .onAppear {
             recorder.windowPersistence.prepareForReappear()
@@ -107,6 +111,7 @@ public struct SettingsWindowView: View {
 
     @ViewBuilder
     private func tabButtons(theme: AppColorTheme) -> some View {
+        let f = interfaceScale.scaleFactor
         ForEach(SettingsTab.allCases) { tab in
             let isSelected = recorder.selectedTab == tab
             let isHovered = recorder.hoveredTab == tab
@@ -117,7 +122,7 @@ public struct SettingsWindowView: View {
                 VStack(spacing: 3) {
                     ZStack(alignment: .topTrailing) {
                         Image(systemName: tab.symbolName)
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.system(size: round(16 * f), weight: .medium))
                         if tab == .updates && updater.hasAvailableUpdate {
                             Circle()
                                 .fill(Color.red)
@@ -131,12 +136,12 @@ public struct SettingsWindowView: View {
                         }
                     }
                     Text(tab.localizedTitle)
-                        .font(.caption.weight(isSelected ? .semibold : .regular))
+                        .font(.system(size: interfaceScale.captionFontSize, weight: isSelected ? .semibold : .regular))
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .padding(.horizontal, round(10 * f))
+                .padding(.vertical, round(6 * f))
                 .foregroundStyle(isSelected ? theme.resolvedAccentColor : (isHovered ? theme.resolvedPrimaryText : theme.resolvedSecondaryText))
                 .background(
                     tabShape.fill(tabBackgroundColor(isSelected: isSelected, isHovered: isHovered, theme: theme))
@@ -184,13 +189,13 @@ public struct SettingsWindowView: View {
                                         }
                                         recorder.recordingAction = nil
                                     }
-                                    .frame(width: 140, height: 24)
+                                    .frame(width: round(140 * interfaceScale.scaleFactor), height: round(24 * interfaceScale.scaleFactor))
                                 } else {
                                     Button(settings.shortcut(for: action).displayString) {
                                         recorder.recordingAction = action
                                     }
                                     .buttonStyle(.bordered)
-                                    .font(.system(.body, design: .monospaced))
+                                    .font(.system(size: interfaceScale.fontSize, design: .monospaced))
                                 }
                             }
                         }
@@ -204,11 +209,11 @@ public struct SettingsWindowView: View {
             if !conflicts.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L10n.t("settings.shortcuts.conflicts", "Обнаружены конфликты сочетаний:"))
-                        .font(.caption.weight(.semibold))
+                        .font(.system(size: interfaceScale.captionFontSize, weight: .semibold))
                         .foregroundStyle(.red)
                     ForEach(Array(conflicts.enumerated()), id: \.offset) { _, pair in
                         Text("• \(L10n.f("settings.shortcuts.conflict_pair", "%@ и %@", pair.0.title, pair.1.title)) (\(settings.shortcut(for: pair.0).displayString))")
-                            .font(.caption)
+                            .font(.system(size: interfaceScale.captionFontSize))
                             .foregroundStyle(.red)
                     }
                 }
@@ -217,7 +222,7 @@ public struct SettingsWindowView: View {
 
             HStack {
                 Text(L10n.t("settings.shortcuts.hint", "Нажмите на сочетание, чтобы записать новое. Esc — отмена."))
-                    .font(.caption)
+                    .font(.system(size: interfaceScale.captionFontSize))
                     .foregroundStyle(theme.resolvedSecondaryText)
                 Spacer()
                 Button(L10n.t("settings.shortcuts.reset", "Сбросить по умолчанию")) {

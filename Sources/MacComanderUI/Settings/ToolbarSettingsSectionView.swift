@@ -12,6 +12,7 @@ private final class ToolbarSettingsViewState: ObservableObject {
 struct ToolbarSettingsSectionView: View {
     @ObservedObject var settings: AppSettingsStore
     @ObservedObject var toolbarConfig: ToolbarConfigurationStore
+    @Environment(\.interfaceScale) private var interfaceScale
     @StateObject private var vm = ToolbarSettingsViewState()
 
     private var isFiltering: Bool {
@@ -38,7 +39,7 @@ struct ToolbarSettingsSectionView: View {
             listContent(theme: theme)
             footerBar(theme: theme)
         }
-        .frame(maxWidth: 620, maxHeight: .infinity)
+        .frame(maxWidth: round(620 * interfaceScale.scaleFactor), maxHeight: .infinity)
         .foregroundStyle(theme.resolvedPrimaryText)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
@@ -55,13 +56,12 @@ struct ToolbarSettingsSectionView: View {
                 }
             }
             .labelsHidden()
-            .frame(width: 140)
+            .frame(width: round(140 * interfaceScale.scaleFactor))
 
             Button(L10n.t("settings.toolbar.reset", "Сбросить по умолчанию")) {
                 toolbarConfig.resetToDefaults()
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
         }
     }
 
@@ -131,16 +131,16 @@ struct ToolbarSettingsSectionView: View {
                 .labelsHidden()
 
             Image(systemName: item.symbolName)
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: round(14 * interfaceScale.scaleFactor), weight: .medium))
                 .foregroundStyle(toolbarConfig.isEnabled(item) ? theme.resolvedAccentColor : theme.resolvedSecondaryText)
-                .frame(width: 22)
+                .frame(width: round(22 * interfaceScale.scaleFactor))
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title)
-                    .font(.body.weight(.medium))
+                    .font(.system(size: interfaceScale.fontSize, weight: .medium))
                     .lineLimit(1)
                 Text(item.tooltip)
-                    .font(.caption)
+                    .font(.system(size: interfaceScale.captionFontSize))
                     .foregroundStyle(theme.resolvedSecondaryText)
                     .lineLimit(1)
             }
@@ -148,7 +148,7 @@ struct ToolbarSettingsSectionView: View {
             Spacer()
 
             Text(item.category.title)
-                .font(.caption2.weight(.medium))
+                .font(.system(size: max(9, interfaceScale.captionFontSize - 1), weight: .medium))
                 .foregroundStyle(theme.resolvedSecondaryText)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 2)
@@ -165,21 +165,21 @@ struct ToolbarSettingsSectionView: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
                 Text(L10n.f("settings.toolbar.active_count", "Активно кнопок: %d из %d", toolbarConfig.enabledItems.count, ToolbarItemID.allCases.count))
-                    .font(.caption.monospacedDigit())
+                    .font(.system(size: interfaceScale.captionFontSize).monospacedDigit())
                     .foregroundStyle(theme.resolvedSecondaryText)
                 Spacer()
                 if isFiltering {
                     Text(L10n.t("settings.toolbar.filter_hint", "Очистите поиск и фильтр, чтобы менять порядок перетаскиванием."))
-                        .font(.caption)
+                        .font(.system(size: interfaceScale.captionFontSize))
                         .foregroundStyle(theme.resolvedSecondaryText)
                 } else {
                     Text(L10n.t("settings.toolbar.drag_hint", "Перетаскивайте строки, чтобы изменить порядок кнопок."))
-                        .font(.caption)
+                        .font(.system(size: interfaceScale.captionFontSize))
                         .foregroundStyle(theme.resolvedSecondaryText)
                 }
             }
             Text(L10n.t("settings.toolbar.shortcut_note", "Окно настроек всегда доступно по ⌘, и через меню приложения, даже если скрыть кнопку «Настройки»."))
-                .font(.caption2)
+                .font(.system(size: max(9, interfaceScale.captionFontSize - 1)))
                 .foregroundStyle(theme.resolvedSecondaryText.opacity(0.85))
         }
     }

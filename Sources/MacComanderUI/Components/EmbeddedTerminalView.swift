@@ -1,35 +1,68 @@
 import CoreModels
 import SwiftUI
 
-/// Выдвижная панель встроенного PTY-терминала.
+/// Встроенный терминал с поддержкой режима без внешней рамки (для вкладок нижней панели).
 public struct EmbeddedTerminalView: View {
-    @StateObject private var session = PTYTerminalSession()
+    @ObservedObject var session: PTYTerminalSession
     @StateObject private var heightController = TerminalHeightController()
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appTheme) private var appTheme
     let syncURL: URL?
     let scale: InterfaceScale
     let isRemotePanelActive: Bool
+    let showOuterChrome: Bool
     let onClose: () -> Void
 
-    public init(syncURL: URL?, scale: InterfaceScale, isRemotePanelActive: Bool = false, onClose: @escaping () -> Void) {
+    public init(
+        session: PTYTerminalSession,
+        syncURL: URL?,
+        scale: InterfaceScale,
+        isRemotePanelActive: Bool = false,
+        showOuterChrome: Bool = true,
+        onClose: @escaping () -> Void
+    ) {
+        self.session = session
         self.syncURL = syncURL
         self.scale = scale
         self.isRemotePanelActive = isRemotePanelActive
+        self.showOuterChrome = showOuterChrome
         self.onClose = onClose
     }
 
     private var terminalFontSize: CGFloat { max(11, scale.fontSize - 1) }
 
     public var body: some View {
+        Group {
+            if showOuterChrome {
+                terminalBody
+                    .frame(height: heightController.height)
+                    .surfaceCard(isActive: true)
+            } else {
+                terminalBody
+            }
+        }
+        .onAppear {
+            applyDisplayTheme()
+            session.startIfNeeded(initialDirectory: syncURL)
+            session.preloadCompletionData()
+            session.requestInputFocus()
+        }
+        .onChange(of: colorScheme) { _, _ in applyDisplayTheme() }
+        .onChange(of: appTheme.id) { _, _ in applyDisplayTheme() }
+        .onChange(of: terminalFontSize) { _, _ in applyDisplayTheme() }
+    }
+
+    private var terminalBody: some View {
         VStack(spacing: 0) {
-            TerminalResizeHandle(
-                controller: heightController,
-                pillColor: appTheme.isAdaptiveSystemDefault ? .tertiaryLabelColor : appTheme.secondaryText.nsColor
-            )
-            .frame(height: 10)
-            headerBar
-            Divider()
+            if showOuterChrome {
+                TerminalResizeHandle(
+                    controller: heightController,
+                    pillColor: appTheme.isAdaptiveSystemDefault ? .tertiaryLabelColor : appTheme.secondaryText.nsColor
+                )
+                .frame(height: 10)
+                headerBar
+                Divider()
+            }
             outputArea
             if !session.completions.isEmpty {
                 TerminalSuggestionsBar(
@@ -42,19 +75,6 @@ public struct EmbeddedTerminalView: View {
             Divider()
             inputRow
         }
-        .frame(height: heightController.height)
-        .surfaceCard(isActive: true)
-        .onAppear {
-            applyDisplayTheme()
-            session.start(initialDirectory: syncURL ?? FileManager.default.homeDirectoryForCurrentUser)
-            session.preloadCompletionData()
-            session.requestInputFocus()
-        }
-        .onChange(of: colorScheme) { _, _ in applyDisplayTheme() }
-        .onChange(of: appTheme.id) { _, _ in applyDisplayTheme() }
-        .onChange(of: terminalFontSize) { _, _ in applyDisplayTheme() }
-        .onChange(of: syncURL) { _, url in if let url { session.syncDirectory(to: url) } }
-        .onDisappear { session.stop() }
     }
 
     private var headerBar: some View {

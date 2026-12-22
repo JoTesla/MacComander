@@ -7,6 +7,7 @@ public struct TopToolbarView: View {
     @ObservedObject var workspace: WorkspaceViewModel
     @ObservedObject var toolbarConfig: ToolbarConfigurationStore
     @Binding var interfaceScale: InterfaceScale
+    let bottomPanel: BottomPanelCoordinator?
     let showToolbarButtonLabels: Bool
     let handlers: ToolbarActionHandlers
     let onCustomizeToolbar: () -> Void
@@ -14,6 +15,7 @@ public struct TopToolbarView: View {
 
     public init(
         workspace: WorkspaceViewModel,
+        bottomPanel: BottomPanelCoordinator? = nil,
         interfaceScale: Binding<InterfaceScale>,
         showToolbarButtonLabels: Bool = true,
         toolbarConfig: ToolbarConfigurationStore? = nil,
@@ -24,9 +26,11 @@ public struct TopToolbarView: View {
         onDiskAnalyzer: @escaping () -> Void = {},
         onRemoteConnections: @escaping () -> Void = {},
         onOpenSettings: @escaping () -> Void = {},
+        onToggleTerminal: (() -> Void)? = nil,
         onCustomizeToolbar: @escaping () -> Void = {}
     ) {
         self.workspace = workspace
+        self.bottomPanel = bottomPanel
         self.toolbarConfig = toolbarConfig ?? ToolbarConfigurationStore.ephemeralDefault
         self._interfaceScale = interfaceScale
         self.showToolbarButtonLabels = showToolbarButtonLabels
@@ -37,13 +41,14 @@ public struct TopToolbarView: View {
             onChecksums: onChecksums,
             onDiskAnalyzer: onDiskAnalyzer,
             onRemoteConnections: onRemoteConnections,
-            onOpenSettings: onOpenSettings
+            onOpenSettings: onOpenSettings,
+            onToggleTerminal: onToggleTerminal
         )
         self.onCustomizeToolbar = onCustomizeToolbar
     }
 
     public var body: some View {
-        let controlH = ToolbarMetrics.scaleControlHeight(showLabel: showToolbarButtonLabels)
+        let controlH = ToolbarMetrics.scaleControlHeight(showLabel: showToolbarButtonLabels, scale: interfaceScale)
         GeometryReader { proxy in
             let rightMode = resolveRightMode(innerWidth: proxy.size.width)
             HStack(spacing: ToolbarMetrics.sectionSpacing) {
@@ -61,8 +66,9 @@ public struct TopToolbarView: View {
                 .layoutPriority(0)
 
                 if !toolbarConfig.enabledItems.isEmpty {
-                    ToolbarActionsStripView(
+                    ToolbarActionsReactiveHost(
                         workspace: workspace,
+                        bottomPanel: bottomPanel,
                         items: toolbarConfig.enabledItems,
                         showLabel: showToolbarButtonLabels,
                         handlers: handlers
@@ -97,17 +103,20 @@ public struct TopToolbarView: View {
                 title: item.title, hasInlineEject: item.hasInlineEject, textFontSize: textFont
             )
         } + spacing
-        let compactVolumesW = CGFloat(items.count) * ToolbarVolumesLayoutPlanner.compactItemWidth + spacing
+        let m = ToolbarMetrics(scale: interfaceScale)
+        let compactVolumesW = CGFloat(items.count) * m.compactVolumeWidth + spacing
         let actionsW = ToolbarAdaptiveLayoutPlanner.estimatedActionsWidth(
             items: toolbarConfig.enabledItems,
-            showLabel: showToolbarButtonLabels
+            showLabel: showToolbarButtonLabels,
+            scale: interfaceScale
         )
         return ToolbarAdaptiveLayoutPlanner.mode(
             innerWidth: innerWidth,
             fullVolumesWidth: fullVolumesW,
             compactVolumesWidth: compactVolumesW,
             actionsWidth: actionsW,
-            showLabel: showToolbarButtonLabels
+            showLabel: showToolbarButtonLabels,
+            scale: interfaceScale
         )
     }
 

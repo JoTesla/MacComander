@@ -12,6 +12,7 @@ public final class PTYTerminalSession: ObservableObject {
     @Published public private(set) var output: String = ""
     @Published public private(set) var attributedOutput: AttributedString = AttributedString()
     @Published public private(set) var isRunning = false
+    public private(set) var isStarted = false
     @Published public var commandInput: String = ""
     @Published public var requestedCursorUTF16Offset: Int?
     @Published public internal(set) var completions: [TerminalCompletionItem] = []
@@ -47,6 +48,12 @@ public final class PTYTerminalSession: ObservableObject {
     deinit {
         streamContinuation?.finish(); consumerTask?.cancel(); completionTask?.cancel()
         if masterFD >= 0 { Darwin.close(masterFD) }
+    }
+
+    /// Запускает сессию только один раз, пока она не остановлена через `stop()`.
+    public func startIfNeeded(initialDirectory: URL?) {
+        guard !isStarted && !isRunning else { return }
+        start(initialDirectory: initialDirectory ?? FileManager.default.homeDirectoryForCurrentUser)
     }
 
     /// Запускает `/bin/zsh` в интерактивном login-режиме на псевдотерминале POSIX.
@@ -86,7 +93,7 @@ public final class PTYTerminalSession: ObservableObject {
                 self.drainRemainingOutput(); self.cleanupResources()
             }
         }
-        do { try proc.run(); isRunning = true } catch { appendSystemMessage(L10n.f("terminal.err_start_zsh", "Не удалось запустить /bin/zsh: %@\n", error.localizedDescription)); stop() }
+        do { try proc.run(); isRunning = true; isStarted = true } catch { appendSystemMessage(L10n.f("terminal.err_start_zsh", "Не удалось запустить /bin/zsh: %@\n", error.localizedDescription)); stop() }
     }
 
     public func configureDisplay(fontSize: CGFloat, isDarkMode: Bool, defaultForeground: RGBAColor? = nil) {
@@ -160,7 +167,7 @@ public final class PTYTerminalSession: ObservableObject {
     private func cleanupResources() {
         masterHandle?.readabilityHandler = nil; masterHandle = nil
         if masterFD >= 0 { Darwin.close(masterFD); masterFD = -1 }
-        process = nil; isRunning = false
+        process = nil; isRunning = false; isStarted = false
     }
 
     private func startOutputPipeline() -> AsyncStream<TerminalEvent>.Continuation {

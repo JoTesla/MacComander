@@ -5,6 +5,7 @@ extension WorkspaceRootView {
     func topToolbarView() -> some View {
         TopToolbarView(
             workspace: workspace,
+            bottomPanel: tools.bottomPanel,
             interfaceScale: $interfaceScale,
             showToolbarButtonLabels: settings.showToolbarButtonLabels,
             toolbarConfig: settings.toolbarConfig,
@@ -33,14 +34,31 @@ extension WorkspaceRootView {
                 )
             },
             onDiskAnalyzer: {
-                tools.openDiskAnalyzer(rootURL: workspace.activePane.currentURL)
-                openWindow(id: DiskAnalyzerViewModel.windowID)
+                if settings.diskAnalyzerDisplayMode == .bottomPanel {
+                    dismissWindow(id: DiskAnalyzerViewModel.windowID)
+                    tools.bottomPanel.openOrToggleDiskAnalyzer(
+                        syncURL: workspace.activePane.currentURL,
+                        currentScanRoot: tools.diskAnalyzer.scanRootURL
+                    ) { url in
+                        tools.openDiskAnalyzer(rootURL: url)
+                    }
+                    workspace.showTerminal = tools.bottomPanel.isVisible
+                } else {
+                    tools.bottomPanel.closeDiskAnalyzerTab()
+                    workspace.showTerminal = tools.bottomPanel.isVisible
+                    tools.openDiskAnalyzer(rootURL: workspace.activePane.currentURL)
+                    openWindow(id: DiskAnalyzerViewModel.windowID)
+                }
             },
             onRemoteConnections: {
                 tools.openRemoteConnections()
             },
             onOpenSettings: {
                 openWindow(id: SettingsWindowPersistence.windowID)
+            },
+            onToggleTerminal: {
+                tools.bottomPanel.toggleTerminal(syncURL: workspace.activePane.currentURL)
+                workspace.showTerminal = tools.bottomPanel.isVisible
             },
             onCustomizeToolbar: {
                 settings.pendingSettingsTabSelection = "toolbar"

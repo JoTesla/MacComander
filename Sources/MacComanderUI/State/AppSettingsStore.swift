@@ -81,6 +81,7 @@ public final class AppSettingsStore: ObservableObject {
         }
     }
     @Published public var analyzerPathBarStyle: AnalyzerPathBarStyle { didSet { save() } }
+    @Published public var diskAnalyzerDisplayMode: DiskAnalyzerDisplayMode { didSet { save() } }
     @Published public private(set) var localizationRevision: UInt64 = 0
     @Published public var rightClickMode: RightClickMode { didSet { save() } }
     @Published public var goUpOnBackspace: Bool { didSet { save() } }
@@ -125,33 +126,17 @@ public final class AppSettingsStore: ObservableObject {
         self.updater = updater ?? AppUpdateCoordinator(defaults: defaults)
         self.toolbarConfig = toolbarConfig ?? ToolbarConfigurationStore(defaults: defaults)
         self.systemIsDarkProvider = systemIsDarkProvider ?? { SystemAppearanceObserver.shared.isSystemDark }
-        self.showTabCloseButtons = true
-        self.showPathInTabTitle = true
-        self.hideDSStoreFiles = true
-        self.closeTabOnMiddleClick = true
-        self.restoreTabsOnLaunch = true
-        self.showToolbarButtonLabels = true
-        self.fastTooltipDelayMs = 250
-        self.defaultPaneViewMode = .table
-        self.iconsViewSize = 72
-        self.briefColumnWidth = 190
+        self.showTabCloseButtons = true; self.showPathInTabTitle = true; self.hideDSStoreFiles = true
+        self.closeTabOnMiddleClick = true; self.restoreTabsOnLaunch = true; self.showToolbarButtonLabels = true
+        self.fastTooltipDelayMs = 250; self.defaultPaneViewMode = .table; self.iconsViewSize = 72; self.briefColumnWidth = 190
         self.shortcuts = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, $0.defaultShortcut) })
-        self.activeThemeID = AppColorTheme.macComanderAdaptive.id
-        self.customThemes = []
-        self.hiddenBuiltinThemeIDs = []
-        self.themeRotationOnLaunch = false
-        self.themeRotationMode = .sequential
-        self.followSystemAppearance = false
-        self.lightAppearanceThemeID = AppColorTheme.macComanderAdaptive.id
-        self.darkAppearanceThemeID = AppColorTheme.macComanderDarkGraphite.id
-        self.appLanguageCode = "ru"
-        self.analyzerPathBarStyle = .compact
-        self.rightClickMode = .contextMenu
-        self.goUpOnBackspace = false
-        self.updateCheckInterval = .hourly
-        self.updateInstallMode = .manual
-        self.showUpdateNotifications = true
-        self.updateNotificationDelivery = .inApp
+        self.activeThemeID = AppColorTheme.macComanderAdaptive.id; self.customThemes = []; self.hiddenBuiltinThemeIDs = []
+        self.themeRotationOnLaunch = false; self.themeRotationMode = .sequential; self.followSystemAppearance = false
+        self.lightAppearanceThemeID = AppColorTheme.macComanderAdaptive.id; self.darkAppearanceThemeID = AppColorTheme.macComanderDarkGraphite.id
+        self.appLanguageCode = "ru"; self.analyzerPathBarStyle = .compact; self.diskAnalyzerDisplayMode = .bottomPanel
+        self.rightClickMode = .contextMenu; self.goUpOnBackspace = false
+        self.updateCheckInterval = .hourly; self.updateInstallMode = .manual
+        self.showUpdateNotifications = true; self.updateNotificationDelivery = .inApp
         load()
         self.updater.attachSettings(self)
         isBootstrapping = false
@@ -234,6 +219,7 @@ public final class AppSettingsStore: ObservableObject {
         activeThemeID = Self.migrateBuiltinThemeID(payload.activeThemeID)
         appLanguageCode = payload.appLanguageCode
         analyzerPathBarStyle = payload.analyzerPathBarStyle
+        diskAnalyzerDisplayMode = payload.diskAnalyzerDisplayMode
         LocalizationManager.shared.setLanguage(appLanguageCode)
         normalizeThemeSelections()
     }
@@ -287,7 +273,8 @@ public final class AppSettingsStore: ObservableObject {
             lightAppearanceThemeID: lightAppearanceThemeID,
             darkAppearanceThemeID: darkAppearanceThemeID,
             appLanguageCode: appLanguageCode,
-            analyzerPathBarStyle: analyzerPathBarStyle
+            analyzerPathBarStyle: analyzerPathBarStyle,
+            diskAnalyzerDisplayMode: diskAnalyzerDisplayMode
         )
         if let data = try? JSONEncoder().encode(payload) {
             defaults.set(data, forKey: storageKey)

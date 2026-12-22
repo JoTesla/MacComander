@@ -87,6 +87,51 @@ public enum InterfaceScale: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// Коэффициент масштабирования относительно стандартного пресета (1.0).
+    public var scaleFactor: CGFloat {
+        CGFloat(fontSize / 13.0)
+    }
+
+    /// Размер вспомогательного шрифта подписей.
+    public var captionFontSize: CGFloat {
+        switch self {
+        case .compact: return 10
+        case .standard: return 11
+        case .large: return 13
+        case .extraLarge: return 15
+        }
+    }
+
+    /// Размер заголовков секций и карточек.
+    public var headlineFontSize: CGFloat {
+        switch self {
+        case .compact: return 12
+        case .standard: return 13
+        case .large: return 15
+        case .extraLarge: return 18
+        }
+    }
+
+    /// Размер иконок кнопок верхнего тулбара.
+    public var toolbarIconSize: CGFloat {
+        switch self {
+        case .compact: return 11.5
+        case .standard: return 13.5
+        case .large: return 15.5
+        case .extraLarge: return 18.0
+        }
+    }
+
+    /// Размер подписей под кнопками верхнего тулбара.
+    public var toolbarLabelFontSize: CGFloat {
+        switch self {
+        case .compact: return 8.5
+        case .standard: return 9.0
+        case .large: return 10.5
+        case .extraLarge: return 12.0
+        }
+    }
+
     /// Переход к следующему более крупному пресету.
     public func zoomIn() -> InterfaceScale {
         switch self {
@@ -140,6 +185,21 @@ public enum PaneViewMode: String, CaseIterable, Codable, Hashable, Sendable {
         case .table: return L10n.t("view_mode.table.tooltip", "Табличный вид с колонками")
         case .brief: return L10n.t("view_mode.brief.tooltip", "Компактный список колонками")
         case .icons: return L10n.t("view_mode.icons.tooltip", "Крупные значки и папки")
+        }
+    }
+}
+
+/// Способ открытия анализатора дискового пространства.
+public enum DiskAnalyzerDisplayMode: String, CaseIterable, Codable, Sendable {
+    case bottomPanel
+    case separateWindow
+
+    public var displayName: String {
+        switch self {
+        case .bottomPanel:
+            return L10n.t("settings.interface.analyzer_mode_bottom", "В нижней панели")
+        case .separateWindow:
+            return L10n.t("settings.interface.analyzer_mode_window", "В отдельном окне")
         }
     }
 }

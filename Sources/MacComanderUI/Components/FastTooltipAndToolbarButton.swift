@@ -235,54 +235,42 @@ public struct ToolbarActionButton: View {
     let action: () -> Void
 
     @Environment(\.appTheme) private var appTheme
+    @Environment(\.interfaceScale) private var interfaceScale
     @StateObject private var hoverState = ToolbarButtonHoverState()
 
-    public init(
-        title: String,
-        systemImage: String,
-        tooltip: String,
-        showLabel: Bool,
-        isActive: Bool = false,
-        action: @escaping () -> Void
-    ) {
-        self.title = title
-        self.systemImage = systemImage
-        self.tooltip = tooltip
-        self.showLabel = showLabel
-        self.isActive = isActive
-        self.action = action
+    public init(title: String, systemImage: String, tooltip: String, showLabel: Bool, isActive: Bool = false, action: @escaping () -> Void) {
+        self.title = title; self.systemImage = systemImage; self.tooltip = tooltip
+        self.showLabel = showLabel; self.isActive = isActive; self.action = action
     }
 
     public var body: some View {
+        let m = ToolbarMetrics(scale: interfaceScale)
         let accent = appTheme.isAdaptiveSystemDefault ? Color.accentColor : appTheme.accentColor.swiftUIColor
         let primaryFG = appTheme.isAdaptiveSystemDefault ? Color.primary : appTheme.primaryText.swiftUIColor
         let secondaryFG = appTheme.isAdaptiveSystemDefault ? Color.secondary : appTheme.secondaryText.swiftUIColor
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
-        Button {
-            FastTooltipPresenter.shared.hide()
-            action()
-        } label: {
+        Button { FastTooltipPresenter.shared.hide(); action() } label: {
             Group {
                 if showLabel {
                     VStack(spacing: 2) {
                         Image(systemName: systemImage)
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(size: m.iconSize - 0.5, weight: .medium))
                             .foregroundStyle(isActive ? accent : primaryFG)
-                            .frame(height: 15)
+                            .frame(height: m.iconSize + 1.5)
                         Text(title)
-                            .font(.system(size: 9, weight: .medium))
+                            .font(.system(size: m.labelFontSize, weight: .medium))
                             .foregroundStyle(isActive ? accent : secondaryFG)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                     }
                     .padding(.horizontal, 4)
-                    .frame(minWidth: ToolbarMetrics.labeledButtonMinWidth)
-                    .frame(height: ToolbarMetrics.labeledButtonHeight)
+                    .frame(minWidth: m.labeledButtonMinWidth)
+                    .frame(height: m.labeledButtonHeight)
                 } else {
                     Image(systemName: systemImage)
-                        .font(.system(size: 13.5, weight: .medium))
+                        .font(.system(size: m.iconSize, weight: .medium))
                         .foregroundStyle(isActive ? accent : primaryFG)
-                        .frame(width: ToolbarMetrics.compactButtonSize, height: ToolbarMetrics.compactButtonSize)
+                        .frame(width: m.compactButtonSize, height: m.compactButtonSize)
                 }
             }
             .background(shape.fill(isActive ? accent.opacity(0.14) : (hoverState.isHovered ? primaryFG.opacity(0.08) : .clear)))

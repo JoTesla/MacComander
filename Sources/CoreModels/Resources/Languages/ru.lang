@@ -832,3 +832,16 @@ viewer.select_file = Выберите файл для просмотра
 viewer.title = Просмотр
 viewer.unrepresentable = Текст не представим в %@
 viewer.word_wrap = Перенос
+
+# --- Нижняя панель с вкладками и режим анализатора ---
+settings.interface.analyzer_display_mode = Открывать анализатор диска
+settings.interface.analyzer_mode_bottom = В нижней панели
+settings.interface.analyzer_mode_window = В отдельном окне
+settings.interface.analyzer_mode_hint = В режиме нижней панели анализатор открывается одной вкладкой рядом с терминалами.
+menu.panels.new_terminal = Новая вкладка терминала
+bottom_panel.terminal_tab = Терминал %d
+bottom_panel.analyzer_tab = Анализатор диска
+bottom_panel.new_terminal_tooltip = Новый терминал (⌘⌥T)
+bottom_panel.add_analyzer_tooltip = Открыть анализатор диска во вкладке
+bottom_panel.close_tab_tooltip = Закрыть вкладку
+bottom_panel.hide_tooltip = Свернуть нижнюю панель

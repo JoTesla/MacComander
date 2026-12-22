@@ -9,6 +9,7 @@ private let themeLogger = Logger(subsystem: "com.maccomander.app", category: "th
 /// Секция настроек цветовых схем: установленные темы, предпросмотр каталогов и локальный импорт.
 struct ThemeSettingsSectionView: View {
     @ObservedObject var settings: AppSettingsStore
+    @Environment(\.interfaceScale) private var interfaceScale
     @StateObject private var vm = ThemeCatalogViewState()
 
     private let catalogService = ThemeCatalogService()
@@ -23,7 +24,7 @@ struct ThemeSettingsSectionView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: 320)
+            .frame(maxWidth: round(320 * interfaceScale.scaleFactor))
 
             Divider()
 
@@ -35,7 +36,7 @@ struct ThemeSettingsSectionView: View {
                         vm: vm,
                         onImport: openLocalThemePicker
                     )
-                    .frame(minWidth: 230, maxWidth: 255)
+                    .frame(minWidth: round(230 * interfaceScale.scaleFactor), maxWidth: round(255 * interfaceScale.scaleFactor))
                     Divider()
                     onlineCatalogColumn(theme: theme)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -79,7 +80,6 @@ struct ThemeSettingsSectionView: View {
                     vm.loadCatalog(using: catalogService)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
                 .disabled(vm.isLoadingCatalog)
             }
 

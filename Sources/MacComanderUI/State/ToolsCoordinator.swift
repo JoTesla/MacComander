@@ -43,6 +43,7 @@ public final class ToolsCoordinator: ObservableObject {
     @Published public private(set) var remoteProfileNames: [UUID: String] = [:]
 
     public let diskAnalyzer = DiskAnalyzerViewModel()
+    public let bottomPanel = BottomPanelCoordinator()
     private let quickLook = QuickLookController.shared
 
     public init() {
