@@ -9,9 +9,9 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     public static let windowID = "disk-analyzer"
 
     @Published public private(set) var scanRootURL: URL = FileManager.default.homeDirectoryForCurrentUser
-    @Published public private(set) var currentURL: URL = FileManager.default.homeDirectoryForCurrentUser
-    @Published public private(set) var rootNode: FolderSizeNode?
-    @Published public private(set) var currentNode: FolderSizeNode?
+    @Published public internal(set) var currentURL: URL = FileManager.default.homeDirectoryForCurrentUser
+    @Published public internal(set) var rootNode: FolderSizeNode?
+    @Published public internal(set) var currentNode: FolderSizeNode?
     @Published public var hoveredNodeID: FolderSizeNode.ID?
     @Published public var selectedNodeID: FolderSizeNode.ID?
     @Published public private(set) var isScanning: Bool = false
@@ -21,9 +21,21 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     @Published public var pendingTrashNode: FolderSizeNode?
     @Published public private(set) var mountedExternalVolumes: [MountedExternalVolume] = []
     @Published public var includedExternalVolumePaths: Set<String> = []
+    @Published public internal(set) var deletingNodeIDs: Set<FolderSizeNode.ID> = []
+    @Published public internal(set) var volumeTotalBytes: Int64 = 0
+    @Published public internal(set) var volumeAvailableBytes: Int64 = 0
+    @Published public internal(set) var volumeName: String = ""
 
-    private let cache: FolderSizeCache
-    private var scanTask: Task<Void, Never>?
+    internal let cache: FolderSizeCache
+    internal var scanTask: Task<Void, Never>?
+    internal var scanGeneration: UInt64 = 0
+    internal var trashQueue: [FolderSizeNode] = []
+    internal var isProcessingTrashQueue: Bool = false
+    internal var needsBranchRescanAfterTrash: Bool = false
+    internal var diskSpaceTask: Task<Void, Never>?
+    internal var deleteHandler: @Sendable ([URL]) throws -> Void = {
+        try FileOperationsWorker().deleteItems($0, moveToTrash: true)
+    }
 
     public init(cache: FolderSizeCache = .shared) {
         self.cache = cache
@@ -73,6 +85,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         selectedNodeID = nil
         hoveredNodeID = nil
         errorMessage = nil
+        refreshVolumeDiskSpace(for: normalized)
         startScan(at: normalized, forceRefresh: false)
     }
 
@@ -98,6 +111,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         reloadMountedExternalVolumes()
         let branch = currentURL.standardizedFileURL
         let root = scanRootURL.standardizedFileURL
+        refreshVolumeDiskSpace(for: branch)
         if branch == root { startScan(at: root, forceRefresh: true); return }
         runScan(target: branch, isBranchRescan: true, branchRoot: root, forceRefresh: true)
     }
@@ -137,6 +151,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         currentURL = target
         selectedNodeID = nil
         hoveredNodeID = nil
+        refreshVolumeDiskSpace(for: target)
         if outsideCurrentRoot {
             scanRootURL = target
             reloadMountedExternalVolumes()
@@ -167,37 +182,13 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     }
 
     public func cancelScan() {
+        scanGeneration &+= 1
         scanTask?.cancel()
         scanTask = nil
         isScanning = false
     }
 
-    public func trashNode(_ node: FolderSizeNode) {
-        pendingTrashNode = nil
-        let targetURL = node.url.standardizedFileURL
-        let cacheRef = cache
-        errorMessage = nil
-        Task { [weak self] in
-            do {
-                try await BlockingIOExecutor.run(label: "com.maccomander.analyzer.trash", qos: .userInitiated) { _ in
-                    try FileOperationsWorker().deleteItems([targetURL], moveToTrash: true)
-                }
-                await cacheRef.invalidate(url: targetURL)
-                guard let self else { return }
-                if self.selectedNodeID == node.id { self.selectedNodeID = nil }
-                if self.hoveredNodeID == node.id { self.hoveredNodeID = nil }
-                if self.currentURL.standardizedFileURL == targetURL {
-                    self.currentURL = targetURL.deletingLastPathComponent().standardizedFileURL
-                }
-                self.startScan(at: self.scanRootURL, forceRefresh: true)
-            } catch {
-                guard let self else { return }
-                self.errorMessage = L10n.f("analyzer.trash_error", "Не удалось удалить «%@» в Корзину: %@", node.name, error.localizedDescription)
-            }
-        }
-    }
-
-    private func scanVolumeFilters() -> (excluded: Set<String>, included: Set<String>) {
+    internal func scanVolumeFilters() -> (excluded: Set<String>, included: Set<String>) {
         if isScanningSystemRoot {
             let allPaths = Set(mountedExternalVolumes.map(\.id))
             return (allPaths.subtracting(includedExternalVolumePaths), includedExternalVolumePaths)
@@ -205,12 +196,14 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         return ([], [scanRootURL.standardizedFileURL.path])
     }
 
-    private func startScan(at targetURL: URL, forceRefresh: Bool) {
+    internal func startScan(at targetURL: URL, forceRefresh: Bool) {
         runScan(target: targetURL.standardizedFileURL, isBranchRescan: false, branchRoot: nil, forceRefresh: forceRefresh)
     }
 
-    private func runScan(target: URL, isBranchRescan: Bool, branchRoot: URL?, forceRefresh: Bool) {
+    internal func runScan(target: URL, isBranchRescan: Bool, branchRoot: URL?, forceRefresh: Bool) {
         scanTask?.cancel()
+        scanGeneration &+= 1
+        let gen = scanGeneration
         isScanning = true
         scannedFilesCount = 0
         scannedBytes = 0
@@ -231,28 +224,30 @@ public final class DiskAnalyzerViewModel: ObservableObject {
                     )
                 }
                 for try await progress in stream {
-                    guard !Task.isCancelled, let self else { return }
+                    guard !Task.isCancelled, let self, self.scanGeneration == gen else { return }
                     self.scannedFilesCount = progress.scannedFiles
                     self.scannedBytes = progress.scannedBytes
                     if progress.isComplete, let snapshot = progress.rootSnapshot {
-                        await self.applyScanSnapshot(snapshot, target: target, branchRoot: branchRoot, cacheRef: cacheRef)
+                        await self.applyScanSnapshot(snapshot, target: target, branchRoot: branchRoot, cacheRef: cacheRef, generation: gen)
                     }
                 }
-                if !Task.isCancelled { self?.isScanning = false }
+                if !Task.isCancelled, let self, self.scanGeneration == gen { self.isScanning = false }
             } catch is CancellationError {
-                self?.isScanning = false
+                if let self, self.scanGeneration == gen { self.isScanning = false }
             } catch {
-                guard let self else { return }
+                guard let self, self.scanGeneration == gen else { return }
                 self.isScanning = false
                 self.errorMessage = error.localizedDescription
             }
         }
     }
 
-    private func applyScanSnapshot(_ snapshot: FolderSizeNode, target: URL, branchRoot: URL?, cacheRef: FolderSizeCache) async {
+    internal func applyScanSnapshot(_ snapshot: FolderSizeNode, target: URL, branchRoot: URL?, cacheRef: FolderSizeCache, generation: UInt64) async {
+        guard scanGeneration == generation else { return }
         if let root = branchRoot {
             currentNode = snapshot
             if let updatedRoot = await cacheRef.buildTree(at: root, maxDepth: 4) {
+                guard scanGeneration == generation else { return }
                 rootNode = updatedRoot
             }
             if let selectedID = selectedNodeID, Self.findNode(id: selectedID, in: snapshot) == nil {
@@ -267,7 +262,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         isScanning = false
     }
 
-    private static func findNode(url: URL, in root: FolderSizeNode) -> FolderSizeNode? {
+    internal static func findNode(url: URL, in root: FolderSizeNode) -> FolderSizeNode? {
         let target = url.standardizedFileURL.path
         if root.url.standardizedFileURL.path == target { return root }
         for child in root.children {
@@ -276,7 +271,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
         return nil
     }
 
-    private static func findNode(id: FolderSizeNode.ID, in root: FolderSizeNode) -> FolderSizeNode? {
+    internal static func findNode(id: FolderSizeNode.ID, in root: FolderSizeNode) -> FolderSizeNode? {
         if root.id == id { return root }
         for child in root.children {
             if let found = findNode(id: id, in: child) { return found }

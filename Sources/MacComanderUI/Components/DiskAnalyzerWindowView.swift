@@ -37,6 +37,16 @@ public struct DiskAnalyzerWindowView: View {
                     errorBanner(error, theme: theme)
                 }
                 contentSplit(theme: theme)
+                if viewModel.volumeTotalBytes > 0 || !viewModel.deletingNodeIDs.isEmpty {
+                    DiskAnalyzerDiskSpaceBar(
+                        volumeName: viewModel.volumeName,
+                        usedBytes: viewModel.volumeUsedBytes,
+                        availableBytes: viewModel.volumeAvailableBytes,
+                        totalBytes: viewModel.volumeTotalBytes,
+                        deletingCount: viewModel.deletingNodeIDs.count,
+                        theme: theme
+                    )
+                }
             }
             .padding(12)
         }
@@ -139,7 +149,7 @@ public struct DiskAnalyzerWindowView: View {
             } label: {
                 Label(L10n.t("analyzer.trash"), systemImage: "trash")
             }
-            .disabled(viewModel.selectedNode == nil)
+            .disabled(viewModel.selectedNode.map { viewModel.deletingNodeIDs.contains($0.id) } ?? true)
         }
     }
 
@@ -216,6 +226,7 @@ public struct DiskAnalyzerWindowView: View {
                         Button(L10n.t("analyzer.trash"), role: .destructive) {
                             viewModel.pendingTrashNode = child
                         }
+                        .disabled(viewModel.deletingNodeIDs.contains(child.id))
                     }
                 }
             }

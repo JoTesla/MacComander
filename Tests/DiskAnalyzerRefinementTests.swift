@@ -213,4 +213,79 @@ struct DiskAnalyzerRefinementTests {
         let roundTrip = try JSONDecoder().decode(AppSettingsPayload.self, from: encoded)
         #expect(roundTrip.analyzerPathBarStyle == .chips)
     }
+
+    @Test("removeDeletedEntry обновляет родителя и предков без пересканирования соседних веток")
+    func removeDeletedEntryUpdatesParentAndAncestorsWithoutRescanningSiblings() async throws {
+        let root = try makeTempDir("remove-entry")
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let appSupport = root.appendingPathComponent("appSupport", isDirectory: true)
+        let nomic = appSupport.appendingPathComponent("nomic", isDirectory: true)
+        let claude = appSupport.appendingPathComponent("claude", isDirectory: true)
+        let other = root.appendingPathComponent("other", isDirectory: true)
+        try writeBytes(2000, to: nomic.appendingPathComponent("a.bin"))
+        try writeBytes(3000, to: claude.appendingPathComponent("b.bin"))
+        try writeBytes(4000, to: other.appendingPathComponent("keep.bin"))
+
+        let cache = FolderSizeCache()
+        for try await _ in await cache.scanDirectoryTree(at: root, forceRefresh: true) {}
+        #expect(await cache.cachedSize(for: root) == 9000)
+
+        try FileManager.default.removeItem(at: other.appendingPathComponent("keep.bin"))
+        try FileManager.default.removeItem(at: nomic)
+        let updated = await cache.removeDeletedEntry(at: nomic, under: root)
+        #expect(updated)
+        #expect(await cache.cachedSize(for: appSupport) == 3000)
+        #expect(await cache.cachedSize(for: other) == 4000)
+        #expect(await cache.cachedSize(for: root) == 7000)
+        let tree = try #require(await cache.buildTree(at: appSupport, maxDepth: 2))
+        #expect(!tree.children.contains(where: { $0.name == "nomic" }))
+    }
+
+    @Test("Последовательное удаление обрабатывает оба запроса, не пересканируя соседнюю ветку, и обновляет объём диска")
+    @MainActor
+    func sequentialTrashHandlesBothDeletesWithoutIgnoringSecondAndUpdatesDiskSpace() async throws {
+        let root = try makeTempDir("seq-trash")
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let appSupport = root.appendingPathComponent("appSupport", isDirectory: true)
+        let nomic = appSupport.appendingPathComponent("nomic", isDirectory: true)
+        let claude = appSupport.appendingPathComponent("claude", isDirectory: true)
+        let sibling = root.appendingPathComponent("sibling", isDirectory: true)
+        try writeBytes(2000, to: nomic.appendingPathComponent("a.bin"))
+        try writeBytes(3000, to: claude.appendingPathComponent("b.bin"))
+        try writeBytes(5000, to: sibling.appendingPathComponent("stay.bin"))
+
+        let cache = FolderSizeCache()
+        let vm = DiskAnalyzerViewModel(cache: cache)
+        vm.deleteHandler = { urls in
+            for url in urls { try FileManager.default.removeItem(at: url) }
+        }
+        vm.open(rootURL: root)
+        for _ in 0..<50 {
+            if !vm.isScanning && vm.rootNode != nil { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        let rootSnap = try #require(vm.rootNode)
+        let appNode = try #require(rootSnap.children.first(where: { $0.name == "appSupport" }))
+        vm.drillDown(to: appNode)
+        let nomicNode = try #require(vm.currentNode?.children.first(where: { $0.name == "nomic" }))
+        let claudeNode = try #require(vm.currentNode?.children.first(where: { $0.name == "claude" }))
+
+        vm.refresh()
+        vm.trashNode(nomicNode)
+        vm.trashNode(claudeNode)
+        for _ in 0..<100 {
+            if vm.deletingNodeIDs.isEmpty && !vm.isScanning && vm.volumeTotalBytes > 0 { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        #expect(!FileManager.default.fileExists(atPath: nomic.path))
+        #expect(!FileManager.default.fileExists(atPath: claude.path))
+        #expect(vm.currentNode?.children.isEmpty == true)
+        #expect(vm.volumeTotalBytes > 0)
+        #expect(vm.volumeAvailableBytes > 0)
+        #expect(await cache.cachedSize(for: sibling) == 5000)
+    }
 }

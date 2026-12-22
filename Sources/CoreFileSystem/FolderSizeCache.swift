@@ -44,6 +44,26 @@ public actor FolderSizeCache {
 
     public func invalidateAll() { records.removeAll() }
 
+    /// Удаляет запись удалённого элемента из кэша и пересчитывает размеры родителя и предков до `scanRootURL` без пересканирования диска.
+    @discardableResult
+    public func removeDeletedEntry(at deletedURL: URL, under scanRootURL: URL) -> Bool {
+        let targetKey = FolderSizeTreeScanner.cacheKey(for: deletedURL)
+        removeSubtree(at: targetKey)
+        let parentURL = deletedURL.standardizedFileURL.deletingLastPathComponent().standardizedFileURL
+        let parentKey = FolderSizeTreeScanner.cacheKey(for: parentURL)
+        guard let parentRec = records[parentKey] else { return false }
+        let kept = parentRec.directChildren.filter { FolderSizeTreeScanner.cacheKey(for: $0.url) != targetKey }
+        let totalBytes = kept.reduce(Int64(0)) { $0 + $1.sizeBytes }
+        let totalItems = kept.reduce(0) { $0 + $1.itemCount }
+        records[parentKey] = CachedFolderRecord(
+            url: parentRec.url, totalBytes: totalBytes, itemCount: totalItems,
+            dirMTime: FolderSizeTreeScanner.directoryMTime(at: parentURL),
+            modificationDate: parentRec.modificationDate, directChildren: kept
+        )
+        recomputeAncestors(from: parentURL, upTo: scanRootURL)
+        return true
+    }
+
     /// Рекурсивно сканирует дерево директорий в фоне, кэшируя размеры всех встреченных подпапок.
     public func scanDirectoryTree(
         at rootURL: URL,

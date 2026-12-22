@@ -1,0 +1,103 @@
+import CoreFileSystem
+import CoreModels
+import CoreOperations
+import Foundation
+
+extension DiskAnalyzerViewModel {
+    public var volumeUsedBytes: Int64 {
+        max(0, volumeTotalBytes - volumeAvailableBytes)
+    }
+
+    /// Асинхронно обновляет статистику занятого, свободного и общего объёма тома для `url`.
+    public func refreshVolumeDiskSpace(for url: URL) {
+        diskSpaceTask?.cancel()
+        let target = url.standardizedFileURL
+        diskSpaceTask = Task { [weak self] in
+            let reader = VolumeInfoReader()
+            guard let space = try? await reader.diskSpaceAsync(at: target) else { return }
+            guard !Task.isCancelled, let self else { return }
+            let volName = (try? target.resourceValues(forKeys: [.volumeNameKey]).volumeName) ?? ""
+            self.volumeAvailableBytes = space.availableBytes
+            self.volumeTotalBytes = space.totalBytes
+            self.volumeName = volName
+        }
+    }
+
+    /// Добавляет элемент в последовательную очередь удаления, сразу отменяя текущий скан без пересчёта всего диска.
+    public func trashNode(_ node: FolderSizeNode) {
+        pendingTrashNode = nil
+        errorMessage = nil
+        guard !deletingNodeIDs.contains(node.id) else { return }
+
+        let interruptedActiveScan = isScanning
+        cancelScan()
+        needsBranchRescanAfterTrash = needsBranchRescanAfterTrash || interruptedActiveScan
+
+        deletingNodeIDs.insert(node.id)
+        trashQueue.append(node)
+
+        if selectedNodeID == node.id { selectedNodeID = nil }
+        if hoveredNodeID == node.id { hoveredNodeID = nil }
+        let targetURL = node.url.standardizedFileURL
+        if currentURL.standardizedFileURL == targetURL {
+            currentURL = targetURL.deletingLastPathComponent().standardizedFileURL
+        }
+
+        if !isProcessingTrashQueue {
+            processTrashQueue()
+        }
+    }
+
+    private func processTrashQueue() {
+        isProcessingTrashQueue = true
+        let cacheRef = cache
+        let handler = deleteHandler
+        Task { [weak self] in
+            guard let self else { return }
+            while !self.trashQueue.isEmpty {
+                let node = self.trashQueue.removeFirst()
+                let targetURL = node.url.standardizedFileURL
+                let rootURL = self.scanRootURL.standardizedFileURL
+                do {
+                    try await BlockingIOExecutor.run(label: "com.maccomander.analyzer.trash", qos: .userInitiated) { _ in
+                        try handler([targetURL])
+                    }
+                    let updatedInCache = await cacheRef.removeDeletedEntry(at: targetURL, under: rootURL)
+                    if updatedInCache {
+                        let curURL = self.currentURL.standardizedFileURL
+                        if let updatedCur = await cacheRef.buildTree(at: curURL, maxDepth: 4) {
+                            self.currentNode = updatedCur
+                        }
+                        if let updatedRoot = await cacheRef.buildTree(at: rootURL, maxDepth: 4) {
+                            self.rootNode = updatedRoot
+                        }
+                    } else {
+                        self.needsBranchRescanAfterTrash = true
+                    }
+                } catch {
+                    self.errorMessage = L10n.f(
+                        "analyzer.trash_error",
+                        "Не удалось удалить «%@» в Корзину: %@",
+                        node.name,
+                        error.localizedDescription
+                    )
+                }
+                self.deletingNodeIDs.remove(node.id)
+            }
+            self.isProcessingTrashQueue = false
+            let cur = self.currentURL.standardizedFileURL
+            let root = self.scanRootURL.standardizedFileURL
+            self.refreshVolumeDiskSpace(for: cur)
+            if self.needsBranchRescanAfterTrash {
+                self.needsBranchRescanAfterTrash = false
+                let isBranch = cur != root
+                self.runScan(
+                    target: cur,
+                    isBranchRescan: isBranch,
+                    branchRoot: isBranch ? root : nil,
+                    forceRefresh: true
+                )
+            }
+        }
+    }
+}
