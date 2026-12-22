@@ -230,14 +230,14 @@ private struct VolumePillView: View {
                         .frame(width: 22, height: ToolbarVolumesLayoutPlanner.pillHeight)
                 }
                 .buttonStyle(.plain)
-                .fastTooltip("Отключить сетевой диск «\(item.title)»")
+                .fastTooltip(L10n.f("toolbar.volumes.unmount_tooltip", "Отключить сетевой диск «%@»", item.title))
             }
         }
         .modifier(VolumePillChromeModifier(isHovered: hoverState.isHovered))
         .onHover { hoverState.isHovered = $0 }
         .contextMenu {
             if let ejectVolume = item.ejectableVolume {
-                Button("Отключить «\(ejectVolume.name)»") {
+                Button(L10n.f("drive.unmount_item", "Отключить «%@»", ejectVolume.displayName)) {
                     onUnmountVolume(ejectVolume)
                 }
             }
@@ -286,6 +286,6 @@ private struct VolumesOverflowButton: View {
         .buttonStyle(.plain)
         .background(VolumesMenuAnchorRepresentable(anchorRef: anchorRef))
         .onHover { hoverState.isHovered = $0 }
-        .fastTooltip(showsHouseIcon ? "Места и диски" : "Все диски и места")
+        .fastTooltip(showsHouseIcon ? L10n.t("toolbar.volumes.places_and_drives", "Места и диски") : L10n.t("toolbar.volumes.all_drives", "Все диски и места"))
     }
 }

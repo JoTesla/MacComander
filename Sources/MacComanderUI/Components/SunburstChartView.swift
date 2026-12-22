@@ -222,7 +222,7 @@ struct SunburstChartView: View {
         let width = max(64, innerRadius * 1.65)
         if let hovered {
             let relPath = SunburstLayoutBuilder.relativePath(for: hovered.node.id, in: root)
-            let sizeText = ByteCountFormatter.string(fromByteCount: hovered.node.sizeBytes, countStyle: .file)
+            let sizeText = L10n.formatBytes(hovered.node.sizeBytes)
             VStack(spacing: 2) {
                 let isAppBundle = hovered.node.isDirectory && hovered.node.name.lowercased().hasSuffix(".app")
                 let badgeKey = isAppBundle ? "analyzer.app_bundle_label" : (hovered.node.isDirectory ? "analyzer.folder_label" : "analyzer.file_label")
@@ -251,7 +251,7 @@ struct SunburstChartView: View {
                         .truncationMode(.head)
                 }
                 if hovered.node.isSparse {
-                    let logical = ByteCountFormatter.string(fromByteCount: hovered.node.logicalSizeBytes, countStyle: .file)
+                    let logical = L10n.formatBytes(hovered.node.logicalSizeBytes)
                     Text(L10n.f("analyzer.sparse_badge", "* макс. %@", logical))
                         .font(.system(size: 9))
                         .foregroundStyle(theme.resolvedSecondaryText)
@@ -277,7 +277,7 @@ struct SunburstChartView: View {
             }
             .frame(width: width)
         } else {
-            let sizeText = ByteCountFormatter.string(fromByteCount: root.sizeBytes, countStyle: .file)
+            let sizeText = L10n.formatBytes(root.sizeBytes)
             VStack(spacing: 3) {
                 Text(sizeText)
                     .font(.system(size: max(12, min(20, innerRadius * 0.25)), weight: .bold).monospacedDigit())

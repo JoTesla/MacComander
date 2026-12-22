@@ -19,7 +19,7 @@ public struct QuickFilterBarView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "line.3.horizontal.decrease.circle")
                         .foregroundStyle(Color.accentColor)
-                    TextField("Быстрый фильтр...", text: $pane.quickFilterText)
+                    TextField(L10n.t("quick_filter.placeholder", "Быстрый фильтр..."), text: $pane.quickFilterText)
                         .textFieldStyle(.plain)
                         .font(.system(size: max(11, scale.fontSize - 1)))
                         .frame(minWidth: 0, maxWidth: .infinity)
@@ -43,7 +43,7 @@ public struct QuickFilterBarView: View {
                             .foregroundStyle(Color.secondary)
                     }
                     .buttonStyle(.borderless)
-                    .help("Очистить фильтр (Esc)")
+                    .help(L10n.t("quick_filter.clear_help", "Очистить фильтр (Esc)"))
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)

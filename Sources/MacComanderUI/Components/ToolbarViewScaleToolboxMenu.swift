@@ -54,7 +54,7 @@ public struct ToolbarViewAndScaleToolboxButton: View {
                 }
                 .frame(height: 15)
                 if showLabel {
-                    Text("Вид")
+                    Text(L10n.t("toolbar.view.short", "Вид"))
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(secondaryFG)
                         .lineLimit(1)
@@ -73,7 +73,7 @@ public struct ToolbarViewAndScaleToolboxButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hoverState.isHovered = $0 }
-        .fastTooltip("Вид (\(activeMode.title)) и масштаб (\(interfaceScale.shortSymbol))")
+        .fastTooltip(L10n.f("toolbar.view_scale.tooltip", "Вид (%@) и масштаб (%@)", activeMode.title, interfaceScale.shortSymbol))
     }
 
     private var containerFill: Color {
@@ -97,7 +97,7 @@ enum ViewAndScaleNSMenuPresenter {
         anchorView: NSView?
     ) {
         let menu = NSMenu()
-        let modeHeader = NSMenuItem(title: "Вид вкладки", action: nil, keyEquivalent: "")
+        let modeHeader = NSMenuItem(title: L10n.t("menu.panels.view_mode", "Вид вкладки"), action: nil, keyEquivalent: "")
         modeHeader.isEnabled = false
         menu.addItem(modeHeader)
 
@@ -110,7 +110,7 @@ enum ViewAndScaleNSMenuPresenter {
         }
 
         menu.addItem(.separator())
-        let scaleHeader = NSMenuItem(title: "Масштаб интерфейса", action: nil, keyEquivalent: "")
+        let scaleHeader = NSMenuItem(title: L10n.t("toolbar.scale.header", "Масштаб интерфейса"), action: nil, keyEquivalent: "")
         scaleHeader.isEnabled = false
         menu.addItem(scaleHeader)
 

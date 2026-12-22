@@ -1,3 +1,4 @@
+import CoreFileSystem
 import CoreModels
 import Foundation
 @testable import MacComanderUI
@@ -170,5 +171,50 @@ struct LocalizationTests {
         #expect(throws: LocalizationError.self) {
             _ = try manager.importLanguageFile(from: emptyFile)
         }
+    }
+
+    @Test("L10n.formatBytes следует выбранному языку интерфейса (GB/B vs ГБ/Б)")
+    func formatBytesFollowsSelectedAppLanguage() {
+        let manager = LocalizationManager.shared
+        defer { manager.setLanguage("ru") }
+
+        manager.setLanguage("en")
+        #expect(L10n.formatBytes(124_550_000_000) == "124.55 GB")
+        #expect(L10n.formatBytes(512) == "512 B")
+        #expect(L10n.formatBytes(1_500) == "1.5 KB")
+        #expect(L10n.formatBytes(12_000_000) == "12 MB")
+
+        manager.setLanguage("ru")
+        #expect(L10n.formatBytes(124_550_000_000) == "124.55 ГБ")
+        #expect(L10n.formatBytes(512) == "512 Б")
+    }
+
+    @Test("VolumeEntry.displayName локализует системный том .home по выбранному языку")
+    func volumeHomeDisplayNameFollowsLanguage() {
+        let manager = LocalizationManager.shared
+        defer { manager.setLanguage("ru") }
+
+        let home = VolumeEntry(
+            url: URL(fileURLWithPath: "/Users/test"),
+            name: "Домой",
+            kind: .home,
+            availableBytes: 0,
+            totalBytes: 0
+        )
+        let ext = VolumeEntry(
+            url: URL(fileURLWithPath: "/Volumes/SSD"),
+            name: "SSD",
+            kind: .external,
+            availableBytes: 0,
+            totalBytes: 0
+        )
+
+        manager.setLanguage("en")
+        #expect(home.displayName == "Home")
+        #expect(ext.displayName == "SSD")
+
+        manager.setLanguage("ru")
+        #expect(home.displayName == "Домой")
+        #expect(ext.displayName == "SSD")
     }
 }

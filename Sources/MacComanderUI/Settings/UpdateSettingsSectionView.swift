@@ -21,10 +21,10 @@ public enum ReleaseNotesFormatter {
         let lines = cleanedLines(from: release.notes)
         let version = release.version.description
         guard !lines.isEmpty else {
-            return "Обнаружено новое обновление MacComander v\(version). Хотите установить его сейчас?"
+            return L10n.f("settings.updates.alert_no_notes", "Обнаружено новое обновление MacComander v%@. Хотите установить его сейчас?", version)
         }
         let bulletList = lines.prefix(8).map { "• \($0)" }.joined(separator: "\n")
-        return "Что нового в MacComander v\(version):\n\(bulletList)\n\nУстановить обновление сейчас?"
+        return L10n.f("settings.updates.alert_with_notes", "Что нового в MacComander v%@:\n%@\n\nУстановить обновление сейчас?", version, bulletList)
     }
 }
 
@@ -39,7 +39,7 @@ struct ReleaseNotesListView: View {
         let lines = ReleaseNotesFormatter.cleanedLines(from: notes)
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Что нового")
+                Text(L10n.t("settings.updates.whats_new", "Что нового"))
                     .font(.system(size: max(11, fontSize - 0.5), weight: .semibold))
                     .foregroundStyle(theme.resolvedPrimaryText)
                 ScrollView {
@@ -82,7 +82,7 @@ public struct UpdateSettingsSectionView: View {
     public var body: some View {
         let theme = settings.activeTheme
         Form {
-            Section("Состояние и текущая версия") {
+            Section(L10n.t("settings.updates.status_section", "Состояние и текущая версия")) {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 8) {
@@ -93,7 +93,7 @@ public struct UpdateSettingsSectionView: View {
                                     Circle()
                                         .fill(Color.orange)
                                         .frame(width: 7, height: 7)
-                                    Text("Доступно обновление v\(release.version.description)")
+                                    Text(L10n.f("settings.updates.available_badge", "Доступно обновление v%@", release.version.description))
                                         .font(.caption.weight(.semibold))
                                 }
                                 .padding(.horizontal, 8)
@@ -118,11 +118,11 @@ public struct UpdateSettingsSectionView: View {
                 if let release = updater.availableRelease {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Link("Открыть релиз v\(release.version.description) на GitHub", destination: release.htmlURL)
+                            Link(L10n.f("settings.updates.open_release", "Открыть релиз v%@ на GitHub", release.version.description), destination: release.htmlURL)
                                 .font(.caption)
                             Spacer()
                             if release.dmgSize > 0 {
-                                Text(ByteCountFormatter.string(fromByteCount: release.dmgSize, countStyle: .file))
+                                Text(L10n.formatBytes(release.dmgSize))
                                     .font(.caption)
                                     .foregroundStyle(theme.resolvedSecondaryText)
                             }
@@ -139,13 +139,13 @@ public struct UpdateSettingsSectionView: View {
                 }
             }
 
-            Section("Параметры автообновления") {
-                Picker("Частота проверки", selection: $settings.updateCheckInterval) {
+            Section(L10n.t("settings.updates.options_section", "Параметры автообновления")) {
+                Picker(L10n.t("settings.updates.check_interval", "Частота проверки"), selection: $settings.updateCheckInterval) {
                     ForEach(UpdateCheckInterval.allCases) { interval in
                         Text(interval.title).tag(interval)
                     }
                 }
-                Picker("Режим установки", selection: $settings.updateInstallMode) {
+                Picker(L10n.t("settings.updates.install_mode", "Режим установки"), selection: $settings.updateInstallMode) {
                     ForEach(UpdateInstallMode.allCases) { mode in
                         Text(mode.title).tag(mode)
                     }
@@ -154,13 +154,13 @@ public struct UpdateSettingsSectionView: View {
                     .font(.caption)
                     .foregroundStyle(theme.resolvedSecondaryText)
 
-                Toggle("Показывать уведомления о новых обновлениях", isOn: $settings.showUpdateNotifications)
+                Toggle(L10n.t("settings.updates.show_notifications", "Показывать уведомления о новых обновлениях"), isOn: $settings.showUpdateNotifications)
                     .disabled(settings.updateInstallMode == .automatic)
-                Text("Если уведомления отключены в ручном режиме, о новом обновлении сообщит только значок на вкладке «Обновления» в настройках.")
+                Text(L10n.t("settings.updates.notifications_hint", "Если уведомления отключены в ручном режиме, о новом обновлении сообщит только значок на вкладке «Обновления» в настройках."))
                     .font(.caption)
                     .foregroundStyle(theme.resolvedSecondaryText)
 
-                Picker("Способ уведомления", selection: $settings.updateNotificationDelivery) {
+                Picker(L10n.t("settings.updates.delivery_picker", "Способ уведомления"), selection: $settings.updateNotificationDelivery) {
                     ForEach(UpdateNotificationDelivery.allCases) { delivery in
                         Text(delivery.title).tag(delivery)
                     }
@@ -173,11 +173,11 @@ public struct UpdateSettingsSectionView: View {
 
                 if settings.updateNotificationDelivery == .systemPush && updater.notificationPermissionStatus != .authorized {
                     HStack {
-                        Text("Системные пуши требуют разрешения macOS.")
+                        Text(L10n.t("settings.updates.push_permission_required", "Системные пуши требуют разрешения macOS."))
                             .font(.caption)
                             .foregroundStyle(Color.orange)
                         Spacer()
-                        Button("Настроить в «Доступах»") {
+                        Button(L10n.t("settings.updates.open_permissions", "Настроить в «Доступах»")) {
                             settings.pendingSettingsTabSelection = "permissions"
                         }
                         .buttonStyle(.bordered)
@@ -198,20 +198,20 @@ public struct UpdateSettingsSectionView: View {
     private var actionButtons: some View {
         switch updater.state {
         case .downloading:
-            Button("Отменить") { updater.cancelUpdate() }
+            Button(L10n.t("common.cancel", "Отменить")) { updater.cancelUpdate() }
                 .buttonStyle(.bordered)
         case .checking, .verifying, .installing, .relaunching:
             ProgressView()
                 .controlSize(.small)
         default:
             HStack(spacing: 8) {
-                Button("Проверить сейчас") {
+                Button(L10n.t("settings.updates.check_now", "Проверить сейчас")) {
                     Task { await updater.checkForUpdates(userInitiated: true) }
                 }
                 .buttonStyle(.bordered)
 
                 if let release = updater.availableRelease {
-                    Button("Установить v\(release.version.description)") {
+                    Button(L10n.f("settings.updates.install_version", "Установить v%@", release.version.description)) {
                         updater.installAvailableUpdate()
                     }
                     .buttonStyle(.borderedProminent)
@@ -223,37 +223,37 @@ public struct UpdateSettingsSectionView: View {
     private var statusDescription: String {
         switch updater.state {
         case .idle:
-            return formattedLastChecked ?? "Проверка обновлений ещё не выполнялась"
+            return formattedLastChecked ?? L10n.t("settings.updates.status_never", "Проверка обновлений ещё не выполнялась")
         case .checking:
-            return "Проверка обновлений на GitHub Releases..."
+            return L10n.t("settings.updates.status_checking", "Проверка обновлений на GitHub Releases...")
         case .upToDate(let checkedAt):
-            return "Установлена актуальная версия (\(Self.dateFormatter.string(from: checkedAt)))"
+            return L10n.f("settings.updates.status_up_to_date", "Установлена актуальная версия (%@)", Self.dateFormatter.string(from: checkedAt))
         case .available(let release):
-            return "Готов к загрузке релиз \(release.tagName)" + (formattedLastChecked.map { " • \($0)" } ?? "")
+            return L10n.f("settings.updates.status_available", "Готов к загрузке релиз %@", release.tagName) + (formattedLastChecked.map { " • \($0)" } ?? "")
         case .downloading(_, let progress):
-            return "Загрузка обновления: \(Int((progress * 100).rounded()))%"
+            return L10n.f("settings.updates.status_downloading", "Загрузка обновления: %d%%", Int((progress * 100).rounded()))
         case .verifying:
-            return "Проверка контрольной суммы SHA-256 и подписи..."
+            return L10n.t("settings.updates.status_verifying", "Проверка контрольной суммы SHA-256 и подписи...")
         case .installing:
-            return "Подготовка замены приложения..."
+            return L10n.t("settings.updates.status_installing", "Подготовка замены приложения...")
         case .relaunching:
-            return "Перезапуск MacComander..."
+            return L10n.t("settings.updates.status_relaunching", "Перезапуск MacComander...")
         case .failed(let message):
-            return "Ошибка: \(message)"
+            return L10n.f("settings.updates.status_failed", "Ошибка: %@", message)
         }
     }
 
     private var formattedLastChecked: String? {
         guard let date = updater.lastCheckedAt else { return nil }
-        return "Последняя проверка: \(Self.dateFormatter.string(from: date))"
+        return L10n.f("settings.updates.last_checked", "Последняя проверка: %@", Self.dateFormatter.string(from: date))
     }
 
     private var modeHelpText: String {
         switch settings.updateInstallMode {
         case .manual:
-            return "При ручном режиме приложение покажет уведомление (если разрешено) или только значок в настройках."
+            return L10n.t("settings.updates.mode_manual_help", "При ручном режиме приложение покажет уведомление (если разрешено) или только значок в настройках.")
         case .automatic:
-            return "При обнаружении новой версии сразу появится запрос «Обнаружено новое обновление. Хотите установить его сейчас?»."
+            return L10n.t("settings.updates.mode_auto_help", "При обнаружении новой версии сразу появится запрос на установку.")
         }
     }
 
@@ -262,11 +262,12 @@ public struct UpdateSettingsSectionView: View {
         return theme.resolvedSecondaryText
     }
 
-    private static let dateFormatter: DateFormatter = {
+    private static var dateFormatter: DateFormatter {
         let df = DateFormatter()
-        df.locale = Locale(identifier: "ru_RU")
+        let code = LocalizationManager.shared.currentLanguageCode
+        df.locale = Locale(identifier: code == "ru" ? "ru_RU" : code)
         df.dateStyle = .short
         df.timeStyle = .short
         return df
-    }()
+    }
 }

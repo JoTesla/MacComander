@@ -215,7 +215,7 @@ struct DiskAnalyzerRowView: View {
                 Text(String(format: "%.1f%%", fraction * 100))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(theme.resolvedSecondaryText)
-                Text(ByteCountFormatter.string(fromByteCount: item.sizeBytes, countStyle: .file))
+                Text(L10n.formatBytes(item.sizeBytes))
                     .font(.callout.monospacedDigit().weight(.medium))
                     .frame(minWidth: 72, alignment: .trailing)
             }
@@ -235,7 +235,7 @@ struct DiskAnalyzerRowView: View {
                 .font(.caption2)
                 .foregroundStyle(theme.resolvedSecondaryText)
         } else if item.isSparse {
-            let logical = ByteCountFormatter.string(fromByteCount: item.logicalSizeBytes, countStyle: .file)
+            let logical = L10n.formatBytes(item.logicalSizeBytes)
             HStack(spacing: 6) {
                 Text(L10n.t("analyzer.file_label"))
                 Text(L10n.f("analyzer.sparse_badge", "* макс. %@", logical))

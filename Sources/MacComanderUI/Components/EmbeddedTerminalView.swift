@@ -59,7 +59,7 @@ public struct EmbeddedTerminalView: View {
 
     private var headerBar: some View {
         HStack(spacing: 8) {
-            Label("Терминал (/bin/zsh)", systemImage: "terminal")
+            Label(L10n.t("terminal.title", "Терминал (/bin/zsh)"), systemImage: "terminal")
                 .font(.system(size: terminalFontSize, weight: .semibold))
                 .foregroundStyle(appTheme.resolvedPrimaryText)
             Text(TabAndTerminalTitleFormatter.terminalHeaderSubtitle(for: syncURL, isRemotePanelActive: isRemotePanelActive))
@@ -68,7 +68,7 @@ public struct EmbeddedTerminalView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer()
-            Button("Закрыть", action: onClose)
+            Button(L10n.t("common.close", "Закрыть"), action: onClose)
                 .buttonStyle(.borderless)
                 .font(.system(size: terminalFontSize))
                 .foregroundStyle(appTheme.resolvedSecondaryText)
@@ -86,7 +86,7 @@ public struct EmbeddedTerminalView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Group {
                             if session.output.isEmpty {
-                                Text("Терминал готов...")
+                                Text(L10n.t("terminal.ready", "Терминал готов..."))
                                     .foregroundStyle(appTheme.resolvedSecondaryText)
                                     .onTapGesture { session.requestInputFocus() }
                             } else {
@@ -119,7 +119,7 @@ public struct EmbeddedTerminalView: View {
             TerminalCommandField(
                 text: $session.commandInput,
                 requestedCursorUTF16Offset: $session.requestedCursorUTF16Offset,
-                placeholder: "Введите команду...",
+                placeholder: L10n.t("terminal.command_placeholder", "Введите команду..."),
                 fontSize: terminalFontSize,
                 textColor: appTheme.isAdaptiveSystemDefault ? .labelColor : appTheme.primaryText.nsColor,
                 placeholderColor: appTheme.isAdaptiveSystemDefault ? .secondaryLabelColor : appTheme.secondaryText.nsColor,

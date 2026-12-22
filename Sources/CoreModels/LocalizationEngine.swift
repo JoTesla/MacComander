@@ -264,4 +264,31 @@ public enum L10n {
         let template = LocalizationManager.shared.text(key, fallback: fallback)
         return String(format: template, arguments: args)
     }
+
+    /// Форматирует размер в десятичных единицах (1000) с единицами выбранного языка интерфейса.
+    public static func formatBytes(_ bytes: Int64) -> String {
+        let value = max(0, bytes)
+        if value < 1_000 { return "\(value) \(t("unit.bytes", "Б"))" }
+        if value < 1_000_000 {
+            let kb = Double(value) / 1_000.0
+            return "\(formatDecimal(kb, digits: kb < 10 ? 1 : 0)) \(t("unit.kb", "КБ"))"
+        }
+        if value < 1_000_000_000 {
+            let mb = Double(value) / 1_000_000.0
+            return "\(formatDecimal(mb, digits: mb < 100 ? 1 : 0)) \(t("unit.mb", "МБ"))"
+        }
+        if value < 1_000_000_000_000 {
+            let gb = Double(value) / 1_000_000_000.0
+            return "\(formatDecimal(gb, digits: 2)) \(t("unit.gb", "ГБ"))"
+        }
+        let tb = Double(value) / 1_000_000_000_000.0
+        return "\(formatDecimal(tb, digits: 2)) \(t("unit.tb", "ТБ"))"
+    }
+
+    private static func formatDecimal(_ value: Double, digits: Int) -> String {
+        let raw = String(format: "%.\(digits)f", value)
+        guard digits > 0, raw.contains(".") else { return raw }
+        return raw.replacingOccurrences(of: #"0+$"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\.$"#, with: "", options: .regularExpression)
+    }
 }

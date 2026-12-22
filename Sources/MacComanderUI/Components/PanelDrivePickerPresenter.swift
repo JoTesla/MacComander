@@ -76,10 +76,10 @@ public enum PanelDrivePickerPresenter {
 
     /// Форматирует заголовок пункта меню тома со свободным и общим объёмом диска.
     public static func formatVolumeTitle(_ volume: VolumeEntry) -> String {
-        guard volume.totalBytes > 0 else { return volume.name }
-        let freeStr = ByteCountFormatter.string(fromByteCount: max(0, volume.availableBytes), countStyle: .file)
-        let totalStr = ByteCountFormatter.string(fromByteCount: volume.totalBytes, countStyle: .file)
-        return "\(volume.name)   (\(freeStr) / \(totalStr))"
+        guard volume.totalBytes > 0 else { return volume.displayName }
+        let freeStr = L10n.formatBytes(max(0, volume.availableBytes))
+        let totalStr = L10n.formatBytes(volume.totalBytes)
+        return "\(volume.displayName)   (\(freeStr) / \(totalStr))"
     }
 
     /// Собирает `NSMenu` списка дисков, пункта подключения сетевого диска и подменю отключения томов.
@@ -91,7 +91,7 @@ public enum PanelDrivePickerPresenter {
         onUnmount: @escaping (VolumeEntry) -> Void,
         onConnectRemote: @escaping () -> Void
     ) -> (menu: NSMenu, activeItem: NSMenuItem?) {
-        let menu = NSMenu(title: side == .left ? "Диски левой панели" : "Диски правой панели")
+        let menu = NSMenu(title: side == .left ? L10n.t("drive.left_menu", "Диски левой панели") : L10n.t("drive.right_menu", "Диски правой панели"))
         let activeID = matchingVolumeID(for: currentURL, in: volumes)
         var activeItem: NSMenuItem?
 
@@ -110,7 +110,7 @@ public enum PanelDrivePickerPresenter {
 
         menu.addItem(.separator())
         menu.addItem(
-            ClosureMenuItem(title: "Подключить сетевой диск…", systemImage: "network") {
+            ClosureMenuItem(title: L10n.t("drive.connect_remote", "Подключить сетевой диск…"), systemImage: "network") {
                 onConnectRemote()
             }
         )
@@ -118,12 +118,13 @@ public enum PanelDrivePickerPresenter {
         let ejectable = volumes.filter { $0.isEjectable || $0.kind == .network }
         if !ejectable.isEmpty {
             menu.addItem(.separator())
-            let unmountRoot = NSMenuItem(title: "Отключить том", action: nil, keyEquivalent: "")
-            unmountRoot.image = NSImage(systemSymbolName: "eject", accessibilityDescription: "Отключить том")
-            let submenu = NSMenu(title: "Отключить том")
+            let unmountTitle = L10n.t("drive.unmount_title", "Отключить том")
+            let unmountRoot = NSMenuItem(title: unmountTitle, action: nil, keyEquivalent: "")
+            unmountRoot.image = NSImage(systemSymbolName: "eject", accessibilityDescription: unmountTitle)
+            let submenu = NSMenu(title: unmountTitle)
             for volume in ejectable {
                 submenu.addItem(
-                    ClosureMenuItem(title: "Отключить «\(volume.name)»", systemImage: "eject") {
+                    ClosureMenuItem(title: L10n.f("drive.unmount_item", "Отключить «%@»", volume.displayName), systemImage: "eject") {
                         onUnmount(volume)
                     }
                 )

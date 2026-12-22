@@ -241,7 +241,7 @@ public struct WorkspaceRootView: View {
     private func triggerExternalEditor() {
         let item = currentCursorItem(in: workspace.activePane)
         if !tools.openInExternalEditor(item: item) {
-            workspace.postNotification("Выберите локальный файл для правки (F4)")
+            workspace.postNotification(L10n.t("menu.notice.select_local_file_edit", "Выберите локальный файл для правки (F4)"))
         }
     }
 

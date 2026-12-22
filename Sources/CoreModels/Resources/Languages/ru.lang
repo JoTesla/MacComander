@@ -296,3 +296,125 @@ common.ok = ОК
 common.search = Поиск
 common.loading = Загрузка…
 common.settings = Настройки
+
+# --- Единицы размера и системные тома ---
+unit.bytes = Б
+unit.kb = КБ
+unit.mb = МБ
+unit.gb = ГБ
+unit.tb = ТБ
+volume.home = Домой
+
+# --- Панели, вкладки, диски и тулбар ---
+pane.loading = Загрузка папки…
+pane.loading_slow = Диск отвечает медленно. Другие вкладки и вторая панель продолжают работать.
+pane.loading_home = Домой (~)
+pane.tab.new = Новая вкладка
+pane.tab.close = Закрыть вкладку
+pane.tab.lock = Закрепить вкладку (Lock)
+pane.tab.unlock = Открепить вкладку
+pane.tab.duplicate = Дублировать вкладку
+pane.tab.tooltip_local = Локально: %@
+pane.tab.remote_fallback = удалённый
+pane.tab.tooltip_remote = Сервер (%@): %@
+pane.tab.tooltip_archive = Архив: %@
+pane.tab.tooltip_archive_inner = Архив: %@ → /%@
+pane.root_tooltip = Корневой каталог (/)
+pane.up_tooltip = На уровень выше (..)
+pane.path_placeholder = Путь...
+pane.server_label = Сервер
+pane.disconnect_tooltip = Отключиться от сервера
+pane.history_tooltip = История переходов (Alt+Down)
+pane.edit_path_tooltip = Редактировать путь (Cmd+L)
+drive.left_menu = Диски левой панели
+drive.right_menu = Диски правой панели
+drive.connect_remote = Подключить сетевой диск…
+drive.unmount_title = Отключить том
+drive.unmount_item = Отключить «%@»
+toolbar.volumes.open_tooltip = Открыть «%@»
+toolbar.volumes.connect_short = Диск
+toolbar.volumes.connect_tooltip = Подключить сетевой диск SMB / FTP / SFTP (⌘K)
+toolbar.volumes.unmount_tooltip = Отключить сетевой диск «%@»
+toolbar.volumes.places_and_drives = Места и диски
+toolbar.volumes.all_drives = Все диски и места
+toolbar.view.short = Вид
+toolbar.view_scale.tooltip = Вид (%@) и масштаб (%@)
+toolbar.scale.header = Масштаб интерфейса
+toolbar.scale.tooltip = Масштаб: %@ (Cmd + / Cmd - / Cmd 0)
+quick_filter.placeholder = Быстрый фильтр...
+quick_filter.clear_help = Очистить фильтр (Esc)
+
+# --- Встроенный терминал ---
+terminal.title = Терминал (/bin/zsh)
+terminal.ready = Терминал готов...
+terminal.command_placeholder = Введите команду...
+terminal.local_mac = Локальный Mac
+terminal.local_mac_remote_active = Локальный Mac (активная панель на сервере)
+terminal.local_mac_path_remote_active = Локальный Mac · %@ (активная панель на сервере)
+terminal.local = Локально
+terminal.local_path = Локально · %@
+
+# --- Горячие клавиши ---
+settings.shortcuts.conflicts = Обнаружены конфликты сочетаний:
+settings.shortcuts.conflict_pair = %@ и %@
+settings.shortcuts.hint = Нажмите на сочетание, чтобы записать новое. Esc — отмена.
+
+# --- О программе ---
+about.email_body_prompt = Опишите проблему или предложение:
+about.email_subject = Обратная связь
+about.version_label = Версия %@
+about.tagline = Двухпанельный файловый менеджер для macOS в стиле Pearcleaner и Total Commander.
+about.author_section = Автор и обратная связь
+about.author_label = Автор
+about.email_label = Email для связи
+about.feedback_hint = Нашли ошибку или хотите предложить улучшение? Можно создать заявку на GitHub или написать напрямую на email без регистрации.
+about.system_info_section = Информация о системе
+
+# --- Каталог цветовых тем ---
+settings.themes.catalog = Каталог
+settings.themes.load = Загрузить
+settings.themes.refresh = Обновить
+settings.themes.search_placeholder = Поиск темы... (клик или ПКМ по строке для предпросмотра)
+settings.themes.loading_catalog = Загрузка каталога...
+settings.themes.status_installed = Установлена тема «%@»
+settings.themes.status_preview = Предпросмотр: «%@»
+settings.themes.status_loading_preview = Загрузка превью «%@»...
+settings.themes.status_preview_reset = Предпросмотр сброшен
+settings.themes.status_installing = Установка «%@»...
+settings.themes.status_imported = Импортирована тема «%@»
+settings.themes.installed_badge = Установлена
+settings.themes.install = Установить
+settings.themes.preview_action = Предпросмотр темы
+settings.themes.reinstall_apply = Переустановить и применить
+settings.themes.install_apply = Установить и применить
+settings.themes.reset_preview = Сбросить предпросмотр
+
+# --- Обновления ---
+settings.updates.alert_no_notes = Обнаружено новое обновление MacComander v%@. Хотите установить его сейчас?
+settings.updates.alert_with_notes = Что нового в MacComander v%@:\n%@\n\nУстановить обновление сейчас?
+settings.updates.whats_new = Что нового
+settings.updates.status_section = Состояние и текущая версия
+settings.updates.available_badge = Доступно обновление v%@
+settings.updates.open_release = Открыть релиз v%@ на GitHub
+settings.updates.options_section = Параметры автообновления
+settings.updates.check_interval = Частота проверки
+settings.updates.install_mode = Режим установки
+settings.updates.show_notifications = Показывать уведомления о новых обновлениях
+settings.updates.notifications_hint = Если уведомления отключены в ручном режиме, о новом обновлении сообщит только значок на вкладке «Обновления» в настройках.
+settings.updates.delivery_picker = Способ уведомления
+settings.updates.push_permission_required = Системные пуши требуют разрешения macOS.
+settings.updates.open_permissions = Настроить в «Доступах»
+settings.updates.check_now = Проверить сейчас
+settings.updates.install_version = Установить v%@
+settings.updates.status_never = Проверка обновлений ещё не выполнялась
+settings.updates.status_checking = Проверка обновлений на GitHub Releases...
+settings.updates.status_up_to_date = Установлена актуальная версия (%@)
+settings.updates.status_available = Готов к загрузке релиз %@
+settings.updates.status_downloading = Загрузка обновления: %d%%
+settings.updates.status_verifying = Проверка контрольной суммы SHA-256 и подписи...
+settings.updates.status_installing = Подготовка замены приложения...
+settings.updates.status_relaunching = Перезапуск MacComander...
+settings.updates.status_failed = Ошибка: %@
+settings.updates.last_checked = Последняя проверка: %@
+settings.updates.mode_manual_help = При ручном режиме приложение покажет уведомление (если разрешено) или только значок в настройках.
+settings.updates.mode_auto_help = При обнаружении новой версии сразу появится запрос на установку.

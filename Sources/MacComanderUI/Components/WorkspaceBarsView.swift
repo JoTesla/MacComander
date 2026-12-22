@@ -170,7 +170,7 @@ public struct PaneStatusBarView: View {
 
     public var body: some View {
         HStack(spacing: 8) {
-            let selectedSize = ByteCountFormatter.string(fromByteCount: pane.selectedBytes, countStyle: .file)
+            let selectedSize = L10n.formatBytes(pane.selectedBytes)
             Text(L10n.f("status_bar.selected", "Выбрано %d из %d файлов (%@)", pane.selectedCount, pane.totalFileCount, selectedSize))
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -184,8 +184,8 @@ public struct PaneStatusBarView: View {
                     .frame(minWidth: 0)
                 Spacer(minLength: 4)
             }
-            let free = ByteCountFormatter.string(fromByteCount: pane.diskSpace.availableBytes, countStyle: .file)
-            let total = ByteCountFormatter.string(fromByteCount: pane.diskSpace.totalBytes, countStyle: .file)
+            let free = L10n.formatBytes(pane.diskSpace.availableBytes)
+            let total = L10n.formatBytes(pane.diskSpace.totalBytes)
             Text(L10n.f("status_bar.free", "Свободно: %@ из %@", free, total))
                 .lineLimit(1)
                 .truncationMode(.tail)

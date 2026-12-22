@@ -217,7 +217,7 @@ public struct ConflictResolutionSheet: View {
     private func metaBlock(title: String, size: Int64, date: Date) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption.weight(.semibold))
-            Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
+            Text(L10n.formatBytes(size))
                 .font(.caption.monospacedDigit())
             Text(date.formatted(date: .abbreviated, time: .shortened))
                 .font(.caption)

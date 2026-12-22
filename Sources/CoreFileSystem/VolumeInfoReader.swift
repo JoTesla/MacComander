@@ -1,3 +1,4 @@
+import CoreModels
 import Darwin
 import Foundation
 
@@ -20,6 +21,10 @@ public struct VolumeEntry: Identifiable, Hashable, Sendable {
     public let availableBytes: Int64
     public let totalBytes: Int64
     public let isEjectable: Bool
+
+    public var displayName: String {
+        kind == .home ? L10n.t("volume.home", "Домой") : name
+    }
 
     public init(
         url: URL,
@@ -48,7 +53,7 @@ public struct VolumeInfoReader: Sendable {
         let homeURL = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL
         let rootURL = URL(fileURLWithPath: "/").standardizedFileURL
         return [
-            VolumeEntry(url: homeURL, name: "Домой", kind: .home, availableBytes: 0, totalBytes: 0),
+            VolumeEntry(url: homeURL, name: L10n.t("volume.home", "Домой"), kind: .home, availableBytes: 0, totalBytes: 0),
             VolumeEntry(url: rootURL, name: "Macintosh HD", kind: .root, availableBytes: 0, totalBytes: 0)
         ]
     }
@@ -154,7 +159,7 @@ public struct VolumeInfoReader: Sendable {
         }
 
         let homeURL = fm.homeDirectoryForCurrentUser
-        appendVolume(url: homeURL, name: "Домой", kind: .home)
+        appendVolume(url: homeURL, name: L10n.t("volume.home", "Домой"), kind: .home)
 
         let rootURL = URL(fileURLWithPath: "/")
         let rootName = (try? rootURL.resourceValues(forKeys: [.volumeNameKey]).volumeName) ?? "Macintosh HD"

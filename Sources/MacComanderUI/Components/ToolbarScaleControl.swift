@@ -107,7 +107,7 @@ public struct ToolbarScaleControl: View {
         .onHover { hovered in
             hoverState.hoveredScale = hovered ? scale : (hoverState.hoveredScale == scale ? nil : hoverState.hoveredScale)
         }
-        .fastTooltip("Масштаб: \(scale.displayName) (Cmd + / Cmd - / Cmd 0)")
+        .fastTooltip(L10n.f("toolbar.scale.tooltip", "Масштаб: %@ (Cmd + / Cmd - / Cmd 0)", scale.displayName))
     }
 
     @ViewBuilder

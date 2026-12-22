@@ -78,14 +78,14 @@ public struct AboutAppInfo: Sendable {
         components.path = contactEmail
         let summary = diagnosticSummary(appVersion: appVersion, osVersion: osVersion, architecture: architecture)
         let body = """
-        Опишите проблему или предложение:
+        \(L10n.t("about.email_body_prompt", "Опишите проблему или предложение:"))
 
 
         ---
         \(summary)
         """
         components.queryItems = [
-            URLQueryItem(name: "subject", value: "\(appName) v\(appVersion) — Обратная связь"),
+            URLQueryItem(name: "subject", value: "\(appName) v\(appVersion) — \(L10n.t("about.email_subject", "Обратная связь"))"),
             URLQueryItem(name: "body", value: body)
         ]
         return components.url
@@ -134,11 +134,11 @@ struct AboutSettingsSectionView: View {
                             Text(AboutAppInfo.appName)
                                 .font(.title3.weight(.semibold))
                                 .foregroundStyle(theme.resolvedPrimaryText)
-                            Text("Версия \(appVersion)")
+                            Text(L10n.f("about.version_label", "Версия %@", appVersion))
                                 .font(.subheadline)
                                 .foregroundStyle(theme.resolvedSecondaryText)
                         }
-                        Text("Двухпанельный файловый менеджер для macOS в стиле Pearcleaner и Total Commander.")
+                        Text(L10n.t("about.tagline", "Двухпанельный файловый менеджер для macOS в стиле Pearcleaner и Total Commander."))
                             .font(.caption)
                             .foregroundStyle(theme.resolvedSecondaryText)
                         Text(AboutAppInfo.licenseName)
@@ -150,14 +150,14 @@ struct AboutSettingsSectionView: View {
                 .padding(.vertical, 4)
             }
 
-            Section("Автор и обратная связь") {
-                LabeledContent("Автор") {
+            Section(L10n.t("about.author_section", "Автор и обратная связь")) {
+                LabeledContent(L10n.t("about.author_label", "Автор")) {
                     Text(AboutAppInfo.authorDisplay)
                         .foregroundStyle(theme.resolvedPrimaryText)
                         .textSelection(.enabled)
                 }
 
-                LabeledContent("Email для связи") {
+                LabeledContent(L10n.t("about.email_label", "Email для связи")) {
                     HStack(spacing: 8) {
                         Text(AboutAppInfo.contactEmail)
                             .font(.system(.body, design: .monospaced))
@@ -170,7 +170,7 @@ struct AboutSettingsSectionView: View {
                     }
                 }
 
-                Text("Нашли ошибку или хотите предложить улучшение? Можно создать заявку на GitHub или написать напрямую на email без регистрации.")
+                Text(L10n.t("about.feedback_hint", "Нашли ошибку или хотите предложить улучшение? Можно создать заявку на GitHub или написать напрямую на email без регистрации."))
                     .font(.caption)
                     .foregroundStyle(theme.resolvedSecondaryText)
 
@@ -205,7 +205,7 @@ struct AboutSettingsSectionView: View {
                 }
             }
 
-            Section("Информация о системе") {
+            Section(L10n.t("about.system_info_section", "Информация о системе")) {
                 HStack(spacing: 10) {
                     Text(summary)
                         .font(.system(.caption, design: .monospaced))

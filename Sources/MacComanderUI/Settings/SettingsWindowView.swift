@@ -23,6 +23,7 @@ public struct SettingsWindowView: View {
 
     public var body: some View {
         let _ = settings.localizationRevision
+        let windowTitle = L10n.t("settings.window_title", "Настройки приложения «MacComander»")
         let theme = settings.activeTheme
         let initialSize = SettingsWindowPersistence.initialSize()
         VStack(spacing: 0) {
@@ -59,6 +60,8 @@ public struct SettingsWindowView: View {
             idealHeight: initialSize.height,
             maxHeight: .infinity
         )
+        .navigationTitle(windowTitle)
+        .syncWindowTitle(windowTitle)
         .background(theme.isAdaptiveSystemDefault ? Color.clear : theme.windowBackground.swiftUIColor)
         .foregroundStyle(theme.resolvedPrimaryText)
         .background(SettingsWindowBridge(persistence: recorder.windowPersistence))
@@ -200,11 +203,11 @@ public struct SettingsWindowView: View {
 
             if !conflicts.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Обнаружены конфликты сочетаний:")
+                    Text(L10n.t("settings.shortcuts.conflicts", "Обнаружены конфликты сочетаний:"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.red)
                     ForEach(Array(conflicts.enumerated()), id: \.offset) { _, pair in
-                        Text("• \(pair.0.title) и \(pair.1.title) (\(settings.shortcut(for: pair.0).displayString))")
+                        Text("• \(L10n.f("settings.shortcuts.conflict_pair", "%@ и %@", pair.0.title, pair.1.title)) (\(settings.shortcut(for: pair.0).displayString))")
                             .font(.caption)
                             .foregroundStyle(.red)
                     }
@@ -213,7 +216,7 @@ public struct SettingsWindowView: View {
             }
 
             HStack {
-                Text("Нажмите на сочетание, чтобы записать новое. Esc — отмена.")
+                Text(L10n.t("settings.shortcuts.hint", "Нажмите на сочетание, чтобы записать новое. Esc — отмена."))
                     .font(.caption)
                     .foregroundStyle(theme.resolvedSecondaryText)
                 Spacer()

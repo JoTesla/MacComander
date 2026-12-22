@@ -296,3 +296,125 @@ common.ok = OK
 common.search = Search
 common.loading = Loading…
 common.settings = Settings
+
+# --- Size units & system volumes ---
+unit.bytes = B
+unit.kb = KB
+unit.mb = MB
+unit.gb = GB
+unit.tb = TB
+volume.home = Home
+
+# --- Panels, tabs, drives & toolbar ---
+pane.loading = Loading folder…
+pane.loading_slow = The drive is responding slowly. Other tabs and the opposite panel remain usable.
+pane.loading_home = Home (~)
+pane.tab.new = New Tab
+pane.tab.close = Close Tab
+pane.tab.lock = Lock Tab
+pane.tab.unlock = Unlock Tab
+pane.tab.duplicate = Duplicate Tab
+pane.tab.tooltip_local = Local: %@
+pane.tab.remote_fallback = remote
+pane.tab.tooltip_remote = Server (%@): %@
+pane.tab.tooltip_archive = Archive: %@
+pane.tab.tooltip_archive_inner = Archive: %@ → /%@
+pane.root_tooltip = Root directory (/)
+pane.up_tooltip = Go up one level (..)
+pane.path_placeholder = Path...
+pane.server_label = Server
+pane.disconnect_tooltip = Disconnect from server
+pane.history_tooltip = Navigation history (Alt+Down)
+pane.edit_path_tooltip = Edit path (Cmd+L)
+drive.left_menu = Left panel drives
+drive.right_menu = Right panel drives
+drive.connect_remote = Connect to Network Drive…
+drive.unmount_title = Eject Volume
+drive.unmount_item = Eject "%@"
+toolbar.volumes.open_tooltip = Open "%@"
+toolbar.volumes.connect_short = Drive
+toolbar.volumes.connect_tooltip = Connect network drive SMB / FTP / SFTP (⌘K)
+toolbar.volumes.unmount_tooltip = Eject network drive "%@"
+toolbar.volumes.places_and_drives = Places and Drives
+toolbar.volumes.all_drives = All Drives and Places
+toolbar.view.short = View
+toolbar.view_scale.tooltip = View (%@) and scale (%@)
+toolbar.scale.header = Interface Scale
+toolbar.scale.tooltip = Scale: %@ (Cmd + / Cmd - / Cmd 0)
+quick_filter.placeholder = Quick filter...
+quick_filter.clear_help = Clear filter (Esc)
+
+# --- Embedded terminal ---
+terminal.title = Terminal (/bin/zsh)
+terminal.ready = Terminal is ready...
+terminal.command_placeholder = Enter command...
+terminal.local_mac = Local Mac
+terminal.local_mac_remote_active = Local Mac (active panel is remote)
+terminal.local_mac_path_remote_active = Local Mac · %@ (active panel is remote)
+terminal.local = Local
+terminal.local_path = Local · %@
+
+# --- Shortcuts ---
+settings.shortcuts.conflicts = Conflicting shortcuts detected:
+settings.shortcuts.conflict_pair = %@ and %@
+settings.shortcuts.hint = Click a shortcut to record a new one. Press Esc to cancel.
+
+# --- About ---
+about.email_body_prompt = Describe the issue or suggestion:
+about.email_subject = Feedback
+about.version_label = Version %@
+about.tagline = Dual-pane file manager for macOS inspired by Pearcleaner and Total Commander.
+about.author_section = Author and Feedback
+about.author_label = Author
+about.email_label = Contact Email
+about.feedback_hint = Found a bug or have a suggestion? Open an issue on GitHub or write directly by email without registering.
+about.system_info_section = System Information
+
+# --- Theme catalog ---
+settings.themes.catalog = Catalog
+settings.themes.load = Load
+settings.themes.refresh = Refresh
+settings.themes.search_placeholder = Search theme... (click or right-click a row to preview)
+settings.themes.loading_catalog = Loading catalog...
+settings.themes.status_installed = Installed theme "%@"
+settings.themes.status_preview = Previewing: "%@"
+settings.themes.status_loading_preview = Loading preview for "%@"...
+settings.themes.status_preview_reset = Preview reset
+settings.themes.status_installing = Installing "%@"...
+settings.themes.status_imported = Imported theme "%@"
+settings.themes.installed_badge = Installed
+settings.themes.install = Install
+settings.themes.preview_action = Preview Theme
+settings.themes.reinstall_apply = Reinstall and Apply
+settings.themes.install_apply = Install and Apply
+settings.themes.reset_preview = Reset Preview
+
+# --- Updates ---
+settings.updates.alert_no_notes = A new update MacComander v%@ is available. Would you like to install it now?
+settings.updates.alert_with_notes = What's new in MacComander v%@:\n%@\n\nInstall the update now?
+settings.updates.whats_new = What's New
+settings.updates.status_section = Status and Current Version
+settings.updates.available_badge = Update available v%@
+settings.updates.open_release = Open release v%@ on GitHub
+settings.updates.options_section = Auto-Update Options
+settings.updates.check_interval = Check interval
+settings.updates.install_mode = Install mode
+settings.updates.show_notifications = Show notifications for new updates
+settings.updates.notifications_hint = When notifications are disabled in manual mode, only the badge on the Updates tab will indicate a new release.
+settings.updates.delivery_picker = Notification delivery
+settings.updates.push_permission_required = System push notifications require macOS permission.
+settings.updates.open_permissions = Configure in Permissions
+settings.updates.check_now = Check Now
+settings.updates.install_version = Install v%@
+settings.updates.status_never = Updates have not been checked yet
+settings.updates.status_checking = Checking GitHub Releases for updates...
+settings.updates.status_up_to_date = You're up to date (%@)
+settings.updates.status_available = Release %@ is ready to download
+settings.updates.status_downloading = Downloading update: %d%%
+settings.updates.status_verifying = Verifying SHA-256 checksum and signature...
+settings.updates.status_installing = Preparing to replace the app...
+settings.updates.status_relaunching = Relaunching MacComander...
+settings.updates.status_failed = Error: %@
+settings.updates.last_checked = Last checked: %@
+settings.updates.mode_manual_help = In manual mode, the app shows a notification (if enabled) or only a badge in Settings.
+settings.updates.mode_auto_help = When a new version is found, the install prompt appears immediately.

@@ -42,9 +42,9 @@ public struct ToolbarVolumeItem: Identifiable, Equatable, Sendable {
         var result = volumes.map { volume in
             ToolbarVolumeItem(
                 id: volume.id.absoluteString,
-                title: volume.name,
+                title: volume.displayName,
                 systemImage: ToolbarVolumesSection.iconName(for: volume.kind),
-                tooltip: "Открыть «\(volume.name)»",
+                tooltip: L10n.f("toolbar.volumes.open_tooltip", "Открыть «%@»", volume.displayName),
                 kind: .volume(volume)
             )
         }
@@ -52,9 +52,9 @@ public struct ToolbarVolumeItem: Identifiable, Equatable, Sendable {
             result.append(
                 ToolbarVolumeItem(
                     id: "connect-network-drive",
-                    title: "Диск",
+                    title: L10n.t("toolbar.volumes.connect_short", "Диск"),
                     systemImage: "externaldrive.badge.plus",
-                    tooltip: "Подключить сетевой диск SMB / FTP / SFTP (⌘K)",
+                    tooltip: L10n.t("toolbar.volumes.connect_tooltip", "Подключить сетевой диск SMB / FTP / SFTP (⌘K)"),
                     kind: .connectDrive
                 )
             )
@@ -182,7 +182,7 @@ enum VolumesNSMenuPresenter {
         for volume in volumes {
             let iconName = ToolbarVolumesSection.iconName(for: volume.kind)
             menu.addItem(
-                ClosureMenuItem(title: volume.name, systemImage: iconName) {
+                ClosureMenuItem(title: volume.displayName, systemImage: iconName) {
                     onSelectVolume(volume.url)
                 }
             )
@@ -193,7 +193,7 @@ enum VolumesNSMenuPresenter {
             menu.addItem(.separator())
             for volume in ejectable {
                 menu.addItem(
-                    ClosureMenuItem(title: "Отключить «\(volume.name)»", systemImage: "eject") {
+                    ClosureMenuItem(title: L10n.f("drive.unmount_item", "Отключить «%@»", volume.displayName), systemImage: "eject") {
                         onUnmountVolume(volume)
                     }
                 )
@@ -203,7 +203,7 @@ enum VolumesNSMenuPresenter {
         if let onConnectNetworkDrive {
             menu.addItem(.separator())
             menu.addItem(
-                ClosureMenuItem(title: "Подключить сетевой диск…", systemImage: "externaldrive.badge.plus") {
+                ClosureMenuItem(title: L10n.t("drive.connect_remote", "Подключить сетевой диск…"), systemImage: "externaldrive.badge.plus") {
                     onConnectNetworkDrive()
                 }
             )

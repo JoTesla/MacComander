@@ -131,7 +131,7 @@ public struct FileItem: Identifiable, Hashable, Sendable {
         guard let size else {
             return ""
         }
-        return ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
+        return L10n.formatBytes(size)
     }
 
     /// Разделение имени на основу и расширение с учетом скрытых файлов (dotfiles).

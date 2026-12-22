@@ -47,7 +47,7 @@ public struct TabBarView: View {
             }
             .buttonStyle(.borderless)
             .frame(width: 24, height: 24)
-            .fastTooltip("Новая вкладка")
+            .fastTooltip(L10n.t("pane.tab.new", "Новая вкладка"))
         }
         .padding(.horizontal, 8)
         .frame(height: scale.tabHeight)
@@ -85,7 +85,7 @@ public struct TabBarView: View {
                         .foregroundStyle(appTheme.resolvedSecondaryText)
                 }
                 .buttonStyle(.borderless)
-                .fastTooltip("Закрыть вкладку")
+                .fastTooltip(L10n.t("pane.tab.close", "Закрыть вкладку"))
             }
         }
         .padding(.horizontal, 8)
@@ -130,13 +130,13 @@ public struct TabBarView: View {
             return true
         }
         .contextMenu {
-            Button(tab.isLocked ? "Открепить вкладку" : "Закрепить вкладку (Lock)") {
+            Button(tab.isLocked ? L10n.t("pane.tab.unlock", "Открепить вкладку") : L10n.t("pane.tab.lock", "Закрепить вкладку (Lock)")) {
                 pane.toggleLock(at: index)
             }
-            Button("Дублировать вкладку") {
+            Button(L10n.t("pane.tab.duplicate", "Дублировать вкладку")) {
                 pane.duplicateTab(at: index)
             }
-            if pane.tabs.count > 1 { Button("Закрыть вкладку") { pane.closeTab(at: index) } }
+            if pane.tabs.count > 1 { Button(L10n.t("pane.tab.close", "Закрыть вкладку")) { pane.closeTab(at: index) } }
         }
         .help(TabAndTerminalTitleFormatter.tabTooltip(for: tab, remoteProfileNames: remoteProfileNames))
     }
@@ -162,7 +162,7 @@ public struct BreadcrumbsBarView: View {
                     .font(.system(size: max(11, scale.fontSize - 1), weight: .semibold))
             }
             .buttonStyle(.borderless)
-            .fastTooltip("Корневой каталог (/)")
+            .fastTooltip(L10n.t("pane.root_tooltip", "Корневой каталог (/)"))
 
             Button {
                 pane.goUp()
@@ -171,10 +171,10 @@ public struct BreadcrumbsBarView: View {
                     .font(.system(size: max(11, scale.fontSize - 1), weight: .semibold))
             }
             .buttonStyle(.borderless)
-            .fastTooltip("На уровень выше (..)")
+            .fastTooltip(L10n.t("pane.up_tooltip", "На уровень выше (..)"))
 
             if editState.isEditing {
-                TextField("Путь...", text: $editState.draftPath)
+                TextField(L10n.t("pane.path_placeholder", "Путь..."), text: $editState.draftPath)
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: max(11, scale.fontSize - 1)))
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -192,7 +192,7 @@ public struct BreadcrumbsBarView: View {
                         Button {
                             pane.openVFSLocation(.remote(profileID: profileID, path: "/"))
                         } label: {
-                            Label("Сервер", systemImage: "network")
+                            Label(L10n.t("pane.server_label", "Сервер"), systemImage: "network")
                                 .font(.system(size: max(11, scale.fontSize - 1), weight: .semibold))
                         }
                         .buttonStyle(.borderless)
@@ -239,7 +239,7 @@ public struct BreadcrumbsBarView: View {
                         .foregroundStyle(Color.orange)
                 }
                 .buttonStyle(.borderless)
-                .fastTooltip("Отключиться от сервера")
+                .fastTooltip(L10n.t("pane.disconnect_tooltip", "Отключиться от сервера"))
             }
 
             Menu {
@@ -254,7 +254,7 @@ public struct BreadcrumbsBarView: View {
             }
             .menuStyle(.borderlessButton)
             .frame(width: 22)
-            .fastTooltip("История переходов (Alt+Down)")
+            .fastTooltip(L10n.t("pane.history_tooltip", "История переходов (Alt+Down)"))
 
             Button {
                 editState.draftPath = pane.currentURL.path
@@ -264,7 +264,7 @@ public struct BreadcrumbsBarView: View {
                     .foregroundStyle(appTheme.resolvedSecondaryText)
             }
             .buttonStyle(.borderless)
-            .fastTooltip("Редактировать путь (Cmd+L)")
+            .fastTooltip(L10n.t("pane.edit_path_tooltip", "Редактировать путь (Cmd+L)"))
         }
         .foregroundStyle(appTheme.resolvedPrimaryText)
         .padding(.horizontal, 10)

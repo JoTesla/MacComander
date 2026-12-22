@@ -1,3 +1,4 @@
+import CoreModels
 import SwiftUI
 
 @MainActor
@@ -17,7 +18,7 @@ struct PaneLoadingOverlayView: View {
                 VStack(spacing: 10) {
                     ProgressView()
                         .controlSize(.regular)
-                    Text("Загрузка папки…")
+                    Text(L10n.t("pane.loading", "Загрузка папки…"))
                         .font(.headline)
                     let displayPath = pane.loadingPath.isEmpty ? pane.currentDisplayPath : pane.loadingPath
                     Text(displayPath)
@@ -26,17 +27,17 @@ struct PaneLoadingOverlayView: View {
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
                     if state.isSlow {
-                        Text("Диск отвечает медленно. Другие вкладки и вторая панель продолжают работать.")
+                        Text(L10n.t("pane.loading_slow", "Диск отвечает медленно. Другие вкладки и вторая панель продолжают работать."))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
                     HStack(spacing: 8) {
-                        Button("Отмена") {
+                        Button(L10n.t("common.cancel", "Отмена")) {
                             pane.cancelCurrentLoad()
                         }
                         .buttonStyle(.bordered)
-                        Button("Домой (~)") {
+                        Button(L10n.t("pane.loading_home", "Домой (~)")) {
                             pane.navigateToHome()
                         }
                         .buttonStyle(.borderedProminent)

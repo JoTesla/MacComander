@@ -15,11 +15,12 @@ public struct DiskAnalyzerWindowView: View {
     }
 
     private var rootVolumeName: String {
-        workspace.volumes.first(where: { $0.url.standardizedFileURL.path == "/" })?.name ?? "Macintosh HD"
+        workspace.volumes.first(where: { $0.url.standardizedFileURL.path == "/" })?.displayName ?? "Macintosh HD"
     }
 
     public var body: some View {
         let _ = settings.localizationRevision
+        let windowTitle = L10n.t("analyzer.window_title", "Анализатор диска — MacComander")
         let theme = settings.activeTheme
         ZStack {
             if theme.isAdaptiveSystemDefault {
@@ -42,6 +43,8 @@ public struct DiskAnalyzerWindowView: View {
         .frame(minWidth: 820, minHeight: 540)
         .foregroundStyle(theme.resolvedPrimaryText)
         .applyMacComanderTheme(theme, applyWindowBackground: false)
+        .navigationTitle(windowTitle)
+        .syncWindowTitle(windowTitle)
         .confirmationDialog(
             L10n.f("analyzer.confirm_trash", "Удалить «%@» в Корзину?", viewModel.pendingTrashNode?.name ?? ""),
             isPresented: Binding(
@@ -75,7 +78,7 @@ public struct DiskAnalyzerWindowView: View {
         for vol in workspace.volumes where vol.kind != .network {
             let std = vol.url.standardizedFileURL
             if !rootOptions.contains(where: { $0.1 == std }) {
-                rootOptions.append((vol.name, std))
+                rootOptions.append((vol.displayName, std))
             }
         }
         if !rootOptions.contains(where: { $0.1 == viewModel.scanRootURL.standardizedFileURL }) {
@@ -103,7 +106,7 @@ public struct DiskAnalyzerWindowView: View {
 
             if viewModel.isScanning {
                 ProgressView().controlSize(.small)
-                Text("\(L10n.f("analyzer.scanning_files_short", "%d ф.", viewModel.scannedFilesCount)) • \(ByteCountFormatter.string(fromByteCount: viewModel.scannedBytes, countStyle: .file))")
+                Text("\(L10n.f("analyzer.scanning_files_short", "%d ф.", viewModel.scannedFilesCount)) • \(L10n.formatBytes(viewModel.scannedBytes))")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(theme.resolvedSecondaryText)
             }
@@ -220,8 +223,8 @@ public struct DiskAnalyzerWindowView: View {
             .scrollContentBackground(theme.isAdaptiveSystemDefault ? .automatic : .hidden)
 
             if let selected = viewModel.selectedNode, selected.isSparse {
-                let actual = ByteCountFormatter.string(fromByteCount: selected.sizeBytes, countStyle: .file)
-                let logical = ByteCountFormatter.string(fromByteCount: selected.logicalSizeBytes, countStyle: .file)
+                let actual = L10n.formatBytes(selected.sizeBytes)
+                let logical = L10n.formatBytes(selected.logicalSizeBytes)
                 Text(L10n.f("analyzer.sparse_detail", "* Разрежённый файл: на диске %@, лимит %@", actual, logical))
                     .font(.caption2)
                     .foregroundStyle(theme.resolvedSecondaryText)

@@ -66,6 +66,7 @@ struct MacComanderApp: App {
     }
 
     var body: some Scene {
+        let _ = settings.localizationRevision
         WindowGroup("MacComander") {
             WorkspaceRootView(
                 interfaceScale: interfaceScaleBinding,

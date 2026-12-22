@@ -86,7 +86,7 @@ struct ThemeCatalogItemRow: View {
             if isLoadingPreview {
                 ProgressView().controlSize(.small)
             } else if isPreviewing {
-                Button("Сбросить", action: onCancelPreview)
+                Button(L10n.t("common.reset", "Сбросить"), action: onCancelPreview)
                     .buttonStyle(.bordered)
                     .controlSize(.small)
             }
@@ -96,12 +96,12 @@ struct ThemeCatalogItemRow: View {
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(theme.resolvedAccentColor)
-                    Text("Установлена")
+                    Text(L10n.t("settings.themes.installed_badge", "Установлена"))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(theme.resolvedSecondaryText)
                 }
             } else {
-                Button("Установить", action: onInstall)
+                Button(L10n.t("settings.themes.install", "Установить"), action: onInstall)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
             }
@@ -110,11 +110,11 @@ struct ThemeCatalogItemRow: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onPreview)
         .contextMenu {
-            Button("Предпросмотр темы", action: onPreview)
-            Button(isInstalled ? "Переустановить и применить" : "Установить и применить", action: onInstall)
+            Button(L10n.t("settings.themes.preview_action", "Предпросмотр темы"), action: onPreview)
+            Button(isInstalled ? L10n.t("settings.themes.reinstall_apply", "Переустановить и применить") : L10n.t("settings.themes.install_apply", "Установить и применить"), action: onInstall)
             if hasAnyPreview {
                 Divider()
-                Button("Сбросить предпросмотр", action: onCancelPreview)
+                Button(L10n.t("settings.themes.reset_preview", "Сбросить предпросмотр"), action: onCancelPreview)
             }
         }
     }
@@ -130,14 +130,14 @@ struct ThemePreviewBannerView: View {
     var body: some View {
         HStack(spacing: 8) {
             ThemeSwatchView(theme: preview, borderColor: activeTheme.borderColor.swiftUIColor)
-            Text("Предпросмотр: \(preview.name)")
+            Text(L10n.f("settings.themes.status_preview", "Предпросмотр: «%@»", preview.name))
                 .font(.caption.weight(.medium))
                 .lineLimit(1)
             Spacer()
-            Button("Сохранить", action: onSave)
+            Button(L10n.t("common.save", "Сохранить"), action: onSave)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
-            Button("Сбросить", action: onReset)
+            Button(L10n.t("common.reset", "Сбросить"), action: onReset)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
         }
