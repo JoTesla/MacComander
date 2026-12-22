@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct MacComanderApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
     @AppStorage("interfaceScale") private var storedScale: String = InterfaceScale.standard.rawValue
     @StateObject private var settings: AppSettingsStore
     @StateObject private var workspace: WorkspaceViewModel
@@ -111,7 +112,8 @@ struct MacComanderApp: App {
                 tools: tools,
                 settings: settings,
                 interfaceScale: interfaceScaleBinding,
-                openWindow: openWindow
+                openWindow: openWindow,
+                dismissWindow: dismissWindow
             )
         }
 

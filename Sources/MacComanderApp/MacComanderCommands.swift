@@ -5,11 +5,12 @@ import SwiftUI
 
 /// Команды главного меню MacComander.
 struct MacComanderCommands: Commands {
-    let workspace: WorkspaceViewModel
+    @ObservedObject var workspace: WorkspaceViewModel
     let tools: ToolsCoordinator
     @ObservedObject var settings: AppSettingsStore
     let interfaceScale: Binding<InterfaceScale>
     let openWindow: OpenWindowAction
+    let dismissWindow: DismissWindowAction
 
     var body: some Commands {
         let _ = settings.localizationRevision
@@ -47,41 +48,24 @@ struct MacComanderCommands: Commands {
                 .boundShortcut(settings.shortcut(for: .activateLeftPanel))
             Button(L10n.t("menu.panels.activate_right", "Активировать правую панель")) { workspace.activatePanel(.right) }
                 .boundShortcut(settings.shortcut(for: .activateRightPanel))
-            Button(L10n.t("menu.panels.equalize", "Уравнять панели")) { workspace.equalizePanels() }
-                .boundShortcut(settings.shortcut(for: .equalizePanels))
             Button(L10n.t("menu.panels.open_in_right", "Открыть курсор в правой панели")) { workspace.openCursorInOppositePanel(targetSide: .right) }
                 .boundShortcut(settings.shortcut(for: .openCursorInRightPanel))
             Button(L10n.t("menu.panels.open_in_left", "Открыть курсор в левой панели")) { workspace.openCursorInOppositePanel(targetSide: .left) }
                 .boundShortcut(settings.shortcut(for: .openCursorInLeftPanel))
-            Divider()
-            Button(L10n.t("menu.panels.toggle_hidden", "Показать/скрыть скрытые файлы")) { workspace.toggleHiddenFiles() }
-                .boundShortcut(settings.shortcut(for: .toggleHiddenFiles))
-            Button(L10n.t("menu.panels.terminal", "Встроенный терминал")) {
-                tools.bottomPanel.toggleTerminal(syncURL: workspace.activePane.currentURL)
-                workspace.showTerminal = tools.bottomPanel.isVisible
-            }
-            .boundShortcut(settings.shortcut(for: .toggleTerminal))
-            Button(L10n.t("menu.panels.new_terminal", "Новая вкладка терминала")) {
-                _ = tools.bottomPanel.openNewTerminalTab(syncURL: workspace.activePane.currentURL)
-                workspace.showTerminal = tools.bottomPanel.isVisible
-            }
-            .boundShortcut(settings.shortcut(for: .newTerminalTab))
             Divider()
             Menu(L10n.t("menu.panels.view_mode", "Вид вкладки")) {
                 ForEach(PaneViewMode.allCases, id: \.self) { mode in
                     Button(mode.title) { workspace.activePane.setActiveTabViewMode(mode) }
                 }
             }
-            Divider()
-            Button(L10n.t("menu.panels.connect_server", "Подключиться к серверу…")) { tools.openRemoteConnections() }
-                .boundShortcut(settings.shortcut(for: .connectServer))
-            Divider()
-            Button(L10n.t("menu.panels.search", "Расширенный поиск…")) { workspace.openSearch() }
-                .boundShortcut(settings.shortcut(for: .advancedSearch))
             Button(L10n.t("menu.panels.quick_filter", "Быстрый фильтр")) { workspace.activePane.openQuickFilter() }
                 .boundShortcut(settings.shortcut(for: .quickFilter))
             Divider()
-            toolCommands
+            previewCommands
+        }
+
+        CommandMenu(L10n.t("menu.tools", "Инструменты")) {
+            toolbarToolsCommands
         }
 
         CommandGroup(replacing: .appInfo) {
@@ -105,42 +89,50 @@ struct MacComanderCommands: Commands {
     }
 
     @ViewBuilder
-    private var toolCommands: some View {
+    private var previewCommands: some View {
         Button(L10n.t("menu.panels.lister", "Просмотр (Lister)")) {
-            let pane = workspace.activePane
-            let item = pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }
-            tools.openLister(for: item)
+            tools.openLister(for: currentCursorItem())
         }
         Button(L10n.t("menu.panels.edit", "Правка (F4)")) {
-            let pane = workspace.activePane
-            let item = pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }
-            if !tools.openInExternalEditor(item: item) {
+            if !tools.openInExternalEditor(item: currentCursorItem()) {
                 workspace.postNotification(L10n.t("menu.notice.select_local_file_edit", "Выберите локальный файл для правки (F4)"))
             }
         }
         Button(L10n.t("menu.panels.quick_view", "Quick View")) {
-            let pane = workspace.activePane
-            let item = pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }
-            tools.toggleQuickView(activeSide: workspace.activePanel, targetItem: item)
+            tools.toggleQuickView(activeSide: workspace.activePanel, targetItem: currentCursorItem())
         }
         .boundShortcut(settings.shortcut(for: .quickView))
         Button(L10n.t("menu.panels.quick_look", "QuickLook")) {
-            let pane = workspace.activePane
-            let items = pane.visibleItems.filter { pane.selectedIDs.contains($0.id) && !$0.isParentEntry }
-            let chosen = items.isEmpty
-                ? (pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }.map { [$0] } ?? [])
-                : items
-            let urls: [URL] = chosen.compactMap { if case .local(let u) = $0.location, !$0.isParentEntry { return u }; return nil }
+            let urls: [URL] = selectedOrCursorItems().compactMap {
+                if case .local(let u) = $0.location, !$0.isParentEntry { return u }
+                return nil
+            }
             tools.openQuickLook(urls: urls)
         }
         .boundShortcut(settings.shortcut(for: .quickLook))
+    }
+
+    @ViewBuilder
+    private var toolbarToolsCommands: some View {
+        Button(L10n.t("menu.panels.toggle_hidden", "Показать/скрыть скрытые файлы")) { workspace.toggleHiddenFiles() }
+            .boundShortcut(settings.shortcut(for: .toggleHiddenFiles))
+        Button(L10n.t("menu.panels.equalize", "Уравнять панели")) { workspace.equalizePanels() }
+            .boundShortcut(settings.shortcut(for: .equalizePanels))
+        Divider()
+        Button(L10n.t("menu.tools.folder_sizes", "Подсчитать размеры папок")) {
+            workspace.activePane.calculateSizesForAllDirectories()
+        }
+        Toggle(
+            L10n.t("menu.tools.auto_folder_sizes", "Автоподсчёт размеров папок"),
+            isOn: Binding(
+                get: { workspace.autoCalculateFolderSizes },
+                set: { _ in workspace.toggleAutoFolderSizes() }
+            )
+        )
+        Button(L10n.t("menu.tools.disk_analyzer", "Анализатор диска")) { openDiskAnalyzerFromMenu() }
+        Divider()
         Button(L10n.t("menu.panels.multi_rename", "Групповое переименование…")) {
-            let pane = workspace.activePane
-            let selected = pane.visibleItems.filter { pane.selectedIDs.contains($0.id) && !$0.isParentEntry }
-            let chosen = selected.isEmpty
-                ? (pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }.map { [$0] } ?? [])
-                : selected
-            tools.openMultiRename(items: chosen)
+            tools.openMultiRename(items: selectedOrCursorItems())
         }
         .boundShortcut(settings.shortcut(for: .multiRename))
         Button(L10n.t("menu.panels.compare_dirs", "Сравнить каталоги")) {
@@ -158,13 +150,62 @@ struct MacComanderCommands: Commands {
             tools.openSyncDirs(leftURL: workspace.leftPane.currentURL, rightURL: workspace.rightPane.currentURL)
         }
         Button(L10n.t("menu.panels.checksums", "Контрольные суммы…")) {
-            let pane = workspace.activePane
-            let selected = pane.visibleItems.filter { pane.selectedIDs.contains($0.id) && !$0.isParentEntry }
-            let chosen = selected.isEmpty
-                ? (pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }.map { [$0] } ?? [])
-                : selected
-            tools.openChecksums(items: chosen, directory: pane.currentURL)
+            tools.openChecksums(items: selectedOrCursorItems(), directory: workspace.activePane.currentURL)
         }
+        Divider()
+        Button(L10n.t("menu.panels.search", "Расширенный поиск…")) { workspace.openSearch() }
+            .boundShortcut(settings.shortcut(for: .advancedSearch))
+        Button(L10n.t("menu.panels.connect_server", "Подключиться к серверу…")) { tools.openRemoteConnections() }
+            .boundShortcut(settings.shortcut(for: .connectServer))
+        Button(L10n.t("menu.panels.terminal", "Встроенный терминал")) {
+            tools.bottomPanel.toggleTerminal(syncURL: workspace.activePane.currentURL)
+            workspace.showTerminal = tools.bottomPanel.isVisible
+        }
+        .boundShortcut(settings.shortcut(for: .toggleTerminal))
+        Button(L10n.t("menu.panels.new_terminal", "Новая вкладка терминала")) {
+            _ = tools.bottomPanel.openNewTerminalTab(syncURL: workspace.activePane.currentURL)
+            workspace.showTerminal = tools.bottomPanel.isVisible
+        }
+        .boundShortcut(settings.shortcut(for: .newTerminalTab))
+        Divider()
+        Button(L10n.t("menu.tools.customize_toolbar", "Настроить кнопки тулбара…")) {
+            settings.pendingSettingsTabSelection = "toolbar"
+            openWindow(id: SettingsWindowPersistence.windowID)
+        }
+        Button(L10n.t("menu.app.settings", "Настройки…")) {
+            openWindow(id: SettingsWindowPersistence.windowID)
+        }
+    }
+
+    private func openDiskAnalyzerFromMenu() {
+        if settings.diskAnalyzerDisplayMode == .bottomPanel {
+            tools.diskAnalyzer.isSeparateWindowPresented = false
+            dismissWindow(id: DiskAnalyzerViewModel.windowID)
+            tools.bottomPanel.openOrToggleDiskAnalyzer(
+                syncURL: workspace.activePane.currentURL,
+                currentScanRoot: tools.diskAnalyzer.scanRootURL,
+                hasLoadedContent: tools.diskAnalyzer.currentNode != nil || tools.diskAnalyzer.isScanning
+            ) { url in
+                tools.openDiskAnalyzer(rootURL: url)
+            }
+            workspace.showTerminal = tools.bottomPanel.isVisible
+        } else {
+            tools.bottomPanel.closeDiskAnalyzerTab()
+            workspace.showTerminal = tools.bottomPanel.isVisible
+            tools.openDiskAnalyzer(rootURL: workspace.activePane.currentURL)
+            openWindow(id: DiskAnalyzerViewModel.windowID)
+        }
+    }
+
+    private func currentCursorItem() -> FileItem? {
+        let pane = workspace.activePane
+        return pane.cursorID.flatMap { id in pane.visibleItems.first(where: { $0.id == id }) }
+    }
+
+    private func selectedOrCursorItems() -> [FileItem] {
+        let pane = workspace.activePane
+        let selected = pane.visibleItems.filter { pane.selectedIDs.contains($0.id) && !$0.isParentEntry }
+        return selected.isEmpty ? (currentCursorItem().map { [$0] } ?? []) : selected
     }
 }
 

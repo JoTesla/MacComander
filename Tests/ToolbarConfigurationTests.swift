@@ -199,4 +199,44 @@ struct ToolbarConfigurationTests {
         #expect(ToolbarAdaptiveLayoutPlanner.estimatedActionsWidth(items: ToolbarItemID.allCases, showLabel: true)
             > ToolbarAdaptiveLayoutPlanner.estimatedActionsWidth(items: [.search], showLabel: true))
     }
+
+    @Test("Системное меню Инструменты содержит все 13 действий тулбара и переводы RU/EN")
+    func toolsCommandMenuCoversAllToolbarActions() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let commandsURL = root.appendingPathComponent("Sources/MacComanderApp/MacComanderCommands.swift")
+        let source = try String(contentsOf: commandsURL, encoding: .utf8)
+
+        #expect(source.contains(#"CommandMenu(L10n.t("menu.tools""#))
+        let requiredCalls = [
+            "toggleHiddenFiles()",
+            "equalizePanels()",
+            "calculateSizesForAllDirectories()",
+            "toggleAutoFolderSizes()",
+            "openOrToggleDiskAnalyzer(",
+            "openMultiRename(",
+            "openCompareFilesOnly(",
+            "openSyncDirs(",
+            "openChecksums(",
+            "openSearch()",
+            "openRemoteConnections()",
+            "toggleTerminal(",
+            "SettingsWindowPersistence.windowID"
+        ]
+        for call in requiredCalls {
+            #expect(source.contains(call), "Отсутствует вызов \(call) в MacComanderCommands.swift")
+        }
+
+        let cmdCommaCount = source.components(separatedBy: #".keyboardShortcut(",", modifiers: .command)"#).count - 1
+        #expect(cmdCommaCount == 1)
+
+        let manager = LocalizationManager.shared
+        let ruKeys = manager.allKeys(for: "ru")
+        let enKeys = manager.allKeys(for: "en")
+        for key in ["menu.tools", "menu.tools.folder_sizes", "menu.tools.auto_folder_sizes", "menu.tools.disk_analyzer", "menu.tools.customize_toolbar"] {
+            #expect(ruKeys.contains(key))
+            #expect(enKeys.contains(key))
+        }
+    }
 }
