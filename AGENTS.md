@@ -9,6 +9,10 @@
   - **Только Swift Package Manager (`Package.swift`)**. Категорически запрещено создавать `.xcodeproj`, `.xcworkspace` и вызывать `xcodebuild`.
   - Чистые системные фреймворки: `SwiftUI`, `AppKit`, `UniformTypeIdentifiers`, `QuickLookUI`, `Quartz`, `PDFKit`, `AVKit`, `AVFoundation`, `CryptoKit`, `Compression`, `AppleArchive`, `Network`, `Security`, `Synchronization`, `os`.
 
+## Общение с пользователем
+- Писать только простым понятным русским языком — про поведение программы, что именно исправлено и как это работает для пользователя.
+- Категорически запрещено упоминать в ответах пользователю имена классов, структур, методов, переменных, модификаторов, куски кода, пути к файлам и технический жаргон (если пользователь сам прямо не попросил показать код или файлы).
+
 ## Модульная архитектура SPM (9 таргетов)
 1. `CoreModels` — `FileItem`, `FilePermissions`, `SortDescriptor`, `InterfaceScale`, `ColorRule`, `VFSProvider` и протоколы (без внешних зависимостей).
 2. `CoreFileSystem` — локальное чтение ФС (`FileManager` + POSIX `Darwin.lstat`), мониторинг (`DispatchSource`), асинхронный подсчет размеров папок, `xattr`, маски.
