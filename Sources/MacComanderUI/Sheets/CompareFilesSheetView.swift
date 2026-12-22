@@ -15,21 +15,21 @@ public struct CompareFilesSheetView: View {
     public var body: some View {
         VStack(spacing: 10) {
             HStack {
-                Text("Сравнение файлов")
+                Text(L10n.t("sheet.compare.title", "Сравнение файлов"))
                     .font(.headline)
                 Spacer()
                 if let result = vm.result {
-                    Text("Отличий: \(result.totalDifferences)")
+                    Text(L10n.f("sheet.compare.diffs_count", "Отличий: %d", result.totalDifferences))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(appTheme.resolvedSecondaryText)
                 }
-                Button("◀ Предыдущее") { vm.previousDifference() }
+                Button(L10n.t("sheet.compare.prev", "◀ Предыдущее")) { vm.previousDifference() }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .disabled((vm.result?.totalDifferences ?? 0) == 0)
-                Button("Следующее ▶") { vm.nextDifference() }
+                Button(L10n.t("sheet.compare.next", "Следующее ▶")) { vm.nextDifference() }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .disabled((vm.result?.totalDifferences ?? 0) == 0)
-                Button("Закрыть") { dismiss() }
+                Button(L10n.t("common.close", "Закрыть")) { dismiss() }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .keyboardShortcut(.cancelAction)
             }
@@ -42,7 +42,7 @@ public struct CompareFilesSheetView: View {
             ThemedSheetDivider(theme: appTheme)
 
             if vm.isLoading {
-                ProgressView("Сравнение...")
+                ProgressView(L10n.t("sheet.compare.loading", "Сравнение..."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = vm.errorMessage {
                 Text(error).foregroundStyle(Color.red)

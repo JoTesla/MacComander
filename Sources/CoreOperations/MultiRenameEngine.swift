@@ -22,7 +22,7 @@ public struct MultiRenameEngine: Sendable {
             regexError = nil
         case .failure(let error):
             compiledRegex = nil
-            regexError = "Невалидный RegEx: \(error.localizedDescription)"
+            regexError = L10n.f("rename.err.invalid_regex", "Невалидный RegEx: %@", error.localizedDescription)
         }
 
         var drafts: [(url: URL, oldName: String, newName: String, error: String?)] = []
@@ -64,7 +64,7 @@ public struct MultiRenameEngine: Sendable {
         try Task.checkCancellation()
         let active = preview.filter { $0.isChanged }
         if let invalid = active.first(where: { $0.hasCollision || $0.errorMessage != nil }) {
-            let reason = invalid.errorMessage ?? "Обнаружена коллизия имени: \(invalid.newName)"
+            let reason = invalid.errorMessage ?? L10n.f("rename.err.name_collision", "Обнаружена коллизия имени: %@", invalid.newName)
             throw VFSError.alreadyExists(reason)
         }
         guard !active.isEmpty else {
@@ -190,13 +190,13 @@ public struct MultiRenameEngine: Sendable {
 
     private func validateFileName(_ name: String) -> String? {
         if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return "Пустое имя файла"
+            return L10n.t("rename.err.empty_name", "Пустое имя файла")
         }
         if name == "." || name == ".." {
-            return "Недопустимое имя: \(name)"
+            return L10n.f("rename.err.invalid_name", "Недопустимое имя: %@", name)
         }
         if name.contains("/") || name.contains("\\") {
-            return "Имя содержит разделитель пути"
+            return L10n.t("rename.err.path_separator", "Имя содержит разделитель пути")
         }
         return nil
     }
@@ -241,7 +241,7 @@ public struct MultiRenameEngine: Sendable {
             }
 
             let hasCollision = duplicateInBatch || externalCollision
-            let message = d.error ?? (duplicateInBatch ? "Дубликат в списке" : (externalCollision ? "Файл уже существует" : nil))
+            let message = d.error ?? (duplicateInBatch ? L10n.t("rename.err.duplicate_in_list", "Дубликат в списке") : (externalCollision ? L10n.t("rename.err.file_exists", "Файл уже существует") : nil))
             return MultiRenamePreviewItem(
                 sourceURL: d.url,
                 oldName: d.oldName,

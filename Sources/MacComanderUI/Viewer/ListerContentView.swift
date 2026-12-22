@@ -39,7 +39,7 @@ public struct ListerContentView: View {
                     footerBar
                 }
             } else {
-                Text("Выберите файл для просмотра")
+                Text(L10n.t("viewer.select_file", "Выберите файл для просмотра"))
                     .foregroundStyle(appTheme.resolvedSecondaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -79,28 +79,28 @@ public struct ListerContentView: View {
 
     private var headerBar: some View {
         HStack(spacing: 8) {
-            Text(directoryItem?.name ?? targetURL?.lastPathComponent ?? "Просмотр")
+            Text(directoryItem?.name ?? targetURL?.lastPathComponent ?? L10n.t("viewer.title", "Просмотр"))
                 .font(.system(size: 12, weight: .semibold))
                 .lineLimit(1)
 
             Spacer(minLength: 6)
 
             if directoryItem?.isDirectory != true && targetURL != nil {
-                Picker("Режим", selection: Binding(
+                Picker(L10n.t("sheet.checksum.mode", "Режим"), selection: Binding(
                     get: { vm.mode },
                     set: { vm.setMode($0, isDarkMode: resolvedIsDarkMode) }
                 )) {
-                    Text("Текст").tag(ViewerContentMode.text)
-                    Text("Код").tag(ViewerContentMode.code)
+                    Text(L10n.t("viewer.mode.text", "Текст")).tag(ViewerContentMode.text)
+                    Text(L10n.t("viewer.mode.code", "Код")).tag(ViewerContentMode.code)
                     Text("Hex").tag(ViewerContentMode.hex)
-                    Text("Медиа").tag(ViewerContentMode.image)
+                    Text(L10n.t("viewer.mode.media", "Медиа")).tag(ViewerContentMode.image)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(width: 210)
 
                 if vm.mode == .text || vm.mode == .code {
-                    Picker("Кодировка", selection: Binding(
+                    Picker(L10n.t("sheet.search.encoding", "Кодировка"), selection: Binding(
                         get: { vm.encoding },
                         set: { vm.setEncoding($0, isDarkMode: resolvedIsDarkMode) }
                     )) {
@@ -111,13 +111,13 @@ public struct ListerContentView: View {
                     .labelsHidden()
                     .frame(width: 112)
 
-                    Toggle("Перенос", isOn: $vm.wordWrap)
+                    Toggle(L10n.t("viewer.word_wrap", "Перенос"), isOn: $vm.wordWrap)
                         .toggleStyle(.checkbox)
                         .font(.caption)
                 }
             }
 
-            Button("Закрыть") {
+            Button(L10n.t("common.close", "Закрыть")) {
                 vm.close()
                 onClose()
             }
@@ -136,7 +136,7 @@ public struct ListerContentView: View {
                 .padding()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if vm.isLoading {
-            ProgressView("Загрузка...")
+            ProgressView(L10n.t("common.loading", "Загрузка..."))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             switch vm.mode {
@@ -184,11 +184,11 @@ public struct ListerContentView: View {
 
     private var footerBar: some View {
         HStack(spacing: 8) {
-            TextField("Поиск в файле...", text: $vm.searchQuery)
+            TextField(L10n.t("viewer.search_placeholder", "Поиск в файле..."), text: $vm.searchQuery)
                 .themedSheetField(appTheme)
                 .frame(width: 180)
                 .onSubmit { vm.findNext(isDarkMode: resolvedIsDarkMode) }
-            Button("Найти") { vm.findNext(isDarkMode: resolvedIsDarkMode) }
+            Button(L10n.t("sheet.search.find", "Найти")) { vm.findNext(isDarkMode: resolvedIsDarkMode) }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
             if !vm.searchStatus.isEmpty {
                 Text(vm.searchStatus)
@@ -196,7 +196,7 @@ public struct ListerContentView: View {
                     .foregroundStyle(appTheme.resolvedSecondaryText)
             }
             Spacer()
-            Text(String(format: "0x%08X / %d Б", vm.windowOffset, vm.fileSize))
+            Text(String(format: "0x%08X / %d %@", vm.windowOffset, vm.fileSize, L10n.t("unit.bytes", "Б")))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(appTheme.resolvedSecondaryText)
             Button("⏮") { vm.goToStart(isDarkMode: resolvedIsDarkMode) }
@@ -218,10 +218,10 @@ public struct ListerContentView: View {
             Label(item.name, systemImage: "folder.fill")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(appTheme.resolvedAccentColor)
-            Text("Тип: Директория")
-            Text("Размер: \(item.formattedSize)")
-            Text("Права: \(item.permissions.symbolicString)")
-            Text("Изменено: \(item.modificationDate.formatted(date: .abbreviated, time: .shortened))")
+            Text(L10n.t("viewer.dir_type", "Тип: Директория"))
+            Text(L10n.f("viewer.dir_size", "Размер: %@", item.formattedSize))
+            Text(L10n.f("viewer.dir_perms", "Права: %@", item.permissions.symbolicString))
+            Text(L10n.f("viewer.dir_modified", "Изменено: %@", item.modificationDate.formatted(date: .abbreviated, time: .shortened)))
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -38,17 +38,17 @@ public final class MappedFileReader: @unchecked Sendable {
 
         let fd = Darwin.open(standardized.path, O_RDONLY)
         guard fd >= 0 else {
-            throw VFSError.ioError("Не удалось открыть \(standardized.path): \(String(cString: Darwin.strerror(errno)))")
+            throw VFSError.ioError(L10n.f("viewer.err.open_failed", "Не удалось открыть %@: %@", standardized.path, String(cString: Darwin.strerror(errno))))
         }
         // Дескриптор закрывается сразу после mmap: ядро удерживает ссылку на inode.
         defer { Darwin.close(fd) }
 
         var st = Darwin.stat()
         guard Darwin.fstat(fd, &st) == 0 else {
-            throw VFSError.ioError("fstat failed для \(standardized.path): \(String(cString: Darwin.strerror(errno)))")
+            throw VFSError.ioError(L10n.f("viewer.err.fstat_failed", "fstat failed для %@: %@", standardized.path, String(cString: Darwin.strerror(errno))))
         }
         guard (st.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG) else {
-            throw VFSError.invalidLocation("Объект не является обычным файлом: \(standardized.path)")
+            throw VFSError.invalidLocation(L10n.f("viewer.err.not_regular_file", "Объект не является обычным файлом: %@", standardized.path))
         }
 
         let size = Int(st.st_size)
@@ -60,7 +60,7 @@ public final class MappedFileReader: @unchecked Sendable {
 
         let ptr = Darwin.mmap(nil, size, PROT_READ, MAP_PRIVATE, fd, 0)
         guard let ptr, ptr != MAP_FAILED else {
-            throw VFSError.ioError("mmap failed для \(standardized.path): \(String(cString: Darwin.strerror(errno)))")
+            throw VFSError.ioError(L10n.f("viewer.err.mmap_failed", "mmap failed для %@: %@", standardized.path, String(cString: Darwin.strerror(errno))))
         }
 
         self.byteCount = size

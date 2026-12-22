@@ -24,12 +24,12 @@ public enum SMBMountError: Error, LocalizedError, Sendable, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .invalidAddress: return "Некорректный SMB-адрес сервера"
-        case .cancelled: return "Подключение к SMB отменено"
-        case .authenticationFailed: return "Неверный логин или пароль для сетевого диска"
-        case .guestNotSupported: return "Сервер отключил гостевой вход — укажите логин и пароль"
-        case .noSharesAvailable: return "На сервере не найдено доступных общих папок"
-        case .mountFailed(let code): return "Не удалось подключить SMB-диск (код \(code))"
+        case .invalidAddress: return L10n.t("smb.err.invalid_address", "Некорректный SMB-адрес сервера")
+        case .cancelled: return L10n.t("smb.err.cancelled", "Подключение к SMB отменено")
+        case .authenticationFailed: return L10n.t("smb.err.auth_failed", "Неверный логин или пароль для сетевого диска")
+        case .guestNotSupported: return L10n.t("smb.err.guest_not_supported", "Сервер отключил гостевой вход — укажите логин и пароль")
+        case .noSharesAvailable: return L10n.t("smb.err.no_shares", "На сервере не найдено доступных общих папок")
+        case .mountFailed(let code): return L10n.f("smb.err.mount_failed", "Не удалось подключить SMB-диск (код %d)", code)
         }
     }
 }

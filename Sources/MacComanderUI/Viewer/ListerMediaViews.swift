@@ -1,6 +1,7 @@
 import AppKit
 import AVKit
 import CoreFileSystem
+import CoreModels
 import ImageIO
 import PDFKit
 import SwiftUI
@@ -52,10 +53,10 @@ public struct ListerImageView: View {
                     }
                 }
             } else if zoomState.isLoading {
-                ProgressView("Загрузка изображения...")
+                ProgressView(L10n.t("viewer.image_loading", "Загрузка изображения..."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                Text("Не удалось загрузить изображение")
+                Text(L10n.t("viewer.image_error", "Не удалось загрузить изображение"))
                     .foregroundStyle(Color.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

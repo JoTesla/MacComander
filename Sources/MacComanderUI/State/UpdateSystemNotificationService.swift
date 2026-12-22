@@ -78,10 +78,10 @@ public final class MacOSUpdateNotificationService: NSObject, UpdateSystemNotific
         guard Self.isRunningInsideAppBundle else { return }
         configureCenterIfPossible()
         let content = UNMutableNotificationContent()
-        content.title = "Доступен MacComander v\(release.version.description)"
+        content.title = L10n.f("update.push.title", "Доступен MacComander v%@", release.version.description)
         content.body = release.name.isEmpty
-            ? "Нажмите, чтобы открыть раздел обновлений или установить новую версию."
-            : "\(release.name) — нажмите, чтобы обновить приложение."
+            ? L10n.t("update.push.body_default", "Нажмите, чтобы открыть раздел обновлений или установить новую версию.")
+            : L10n.f("update.push.body_named", "%@ — нажмите, чтобы обновить приложение.", release.name)
         content.sound = .default
         content.categoryIdentifier = Self.categoryID
 
@@ -94,8 +94,8 @@ public final class MacOSUpdateNotificationService: NSObject, UpdateSystemNotific
         let status = await authorizationStatus()
         guard status == .authorized else { return false }
         let content = UNMutableNotificationContent()
-        content.title = "MacComander: уведомления работают"
-        content.body = "Вы будете получать системные уведомления о новых версиях даже при свёрнутом окне."
+        content.title = L10n.t("update.push.test_title", "MacComander: уведомления работают")
+        content.body = L10n.t("update.push.test_body", "Вы будете получать системные уведомления о новых версиях даже при свёрнутом окне.")
         content.sound = .default
         content.categoryIdentifier = Self.categoryID
         let request = UNNotificationRequest(identifier: Self.testRequestID, content: content, trigger: nil)
@@ -161,12 +161,12 @@ public final class MacOSUpdateNotificationService: NSObject, UpdateSystemNotific
         center.delegate = self
         let installAction = UNNotificationAction(
             identifier: Self.installActionID,
-            title: "Установить",
+            title: L10n.t("settings.themes.install", "Установить"),
             options: [.foreground]
         )
         let openAction = UNNotificationAction(
             identifier: Self.openActionID,
-            title: "Открыть",
+            title: L10n.t("ctx.open", "Открыть"),
             options: [.foreground]
         )
         let category = UNNotificationCategory(
@@ -215,7 +215,7 @@ public final class MacOSBackgroundUpdateScheduler: UpdateBackgroundScheduling, @
                 let token = BackgroundActivityToken(
                     raw: ProcessInfo.processInfo.beginActivity(
                         options: .background,
-                        reason: "Проверка обновлений MacComander"
+                        reason: "MacComander Update Check"
                     )
                 )
                 defer { ProcessInfo.processInfo.endActivity(token.raw) }

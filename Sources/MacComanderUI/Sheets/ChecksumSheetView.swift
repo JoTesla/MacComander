@@ -15,12 +15,12 @@ public struct ChecksumSheetView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Контрольные суммы")
+                Text(L10n.t("sheet.checksum.title", "Контрольные суммы"))
                     .font(.headline)
                 Spacer()
-                Picker("Режим", selection: $vm.mode) {
+                Picker(L10n.t("sheet.checksum.mode", "Режим"), selection: $vm.mode) {
                     ForEach(ChecksumMode.allCases, id: \.self) { mode in
-                        Text(mode.rawValue).tag(mode)
+                        Text(mode.title).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -40,14 +40,14 @@ public struct ChecksumSheetView: View {
 
             if let existingURL = vm.pendingOverwriteURL {
                 HStack(spacing: 8) {
-                    Text("Файл \(existingURL.lastPathComponent) уже существует.")
+                    Text(L10n.f("sheet.checksum.exists", "Файл %@ уже существует.", existingURL.lastPathComponent))
                         .font(.caption)
                         .foregroundStyle(Color.orange)
-                    Button("Заменить") {
+                    Button(L10n.t("common.replace", "Заменить")) {
                         Task { await vm.confirmOverwriteManifest() }
                     }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
-                    Button("Отмена") {
+                    Button(L10n.t("common.cancel", "Отмена")) {
                         vm.cancelOverwriteManifest()
                     }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
@@ -60,7 +60,7 @@ public struct ChecksumSheetView: View {
                     .font(.caption)
                     .foregroundStyle(appTheme.resolvedSecondaryText)
                 Spacer()
-                Button("Закрыть") { dismiss() }
+                Button(L10n.t("common.close", "Закрыть")) { dismiss() }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .keyboardShortcut(.cancelAction)
             }
@@ -79,7 +79,7 @@ public struct ChecksumSheetView: View {
     private var createContent: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Picker("Алгоритм:", selection: $vm.algorithm) {
+                Picker(L10n.t("sheet.checksum.algorithm", "Алгоритм:"), selection: $vm.algorithm) {
                     ForEach(ChecksumAlgorithm.allCases, id: \.self) { algo in
                         Text(algo.displayName).tag(algo)
                     }
@@ -87,12 +87,12 @@ public struct ChecksumSheetView: View {
                 .frame(width: 210)
                 TextField("checksums.sha256", text: $vm.manifestFileName)
                     .themedSheetField(appTheme)
-                Button("Рассчитать") {
+                Button(L10n.t("sheet.checksum.calculate", "Рассчитать")) {
                     Task { await vm.generateManifest(saveToDisk: false) }
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 .disabled(vm.isBusy)
-                Button("Сохранить файл") {
+                Button(L10n.t("sheet.checksum.save_file", "Сохранить файл")) {
                     Task { await vm.generateManifest(saveToDisk: true) }
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
@@ -100,7 +100,7 @@ public struct ChecksumSheetView: View {
             }
 
             ScrollView {
-                Text(vm.manifestPreview.isEmpty ? "Нет данных" : vm.manifestPreview)
+                Text(vm.manifestPreview.isEmpty ? L10n.t("sheet.checksum.no_data", "Нет данных") : vm.manifestPreview)
                     .font(.system(size: 11, design: .monospaced))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
@@ -113,7 +113,7 @@ public struct ChecksumSheetView: View {
     private var verifyContent: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Button("Повторить проверку") {
+                Button(L10n.t("sheet.checksum.retry_verify", "Повторить проверку")) {
                     Task { await vm.verify() }
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
@@ -122,13 +122,13 @@ public struct ChecksumSheetView: View {
             }
 
             Table(vm.verificationResults) {
-                TableColumn("Файл") { r in Text(r.relativePath).lineLimit(1) }
-                TableColumn("Статус") { r in
+                TableColumn(L10n.t("sheet.sync.col_file", "Файл")) { r in Text(r.relativePath).lineLimit(1) }
+                TableColumn(L10n.t("sheet.checksum.col_status", "Статус")) { r in
                     Text(statusTitle(r.status))
                         .foregroundStyle(statusColor(r.status))
                         .fontWeight(.semibold)
                 }
-                TableColumn("Ожидаемый") { r in Text(r.expectedHash).font(.system(size: 10, design: .monospaced)).lineLimit(1) }
+                TableColumn(L10n.t("sheet.checksum.col_expected", "Ожидаемый")) { r in Text(r.expectedHash).font(.system(size: 10, design: .monospaced)).lineLimit(1) }
             }
             .frame(minHeight: 240)
             .themedSheetSurface(appTheme)

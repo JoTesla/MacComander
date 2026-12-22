@@ -58,18 +58,18 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
                 .padding(.bottom, 52)
                 .padding(.trailing, 14)
             }
-            .alert("Обнаружено новое обновление", isPresented: promptBinding) {
-                Button("Установить сейчас") {
+            .alert(L10n.t("update.overlay.alert_title", "Обнаружено новое обновление"), isPresented: promptBinding) {
+                Button(L10n.t("update.overlay.install_now", "Установить сейчас")) {
                     updater.installAvailableUpdate()
                 }
-                Button("Позже", role: .cancel) {
+                Button(L10n.t("common.later", "Позже"), role: .cancel) {
                     updater.deferAutoInstallPrompt()
                 }
             } message: {
                 if let release = updater.availableRelease {
                     Text(ReleaseNotesFormatter.alertMessage(for: release))
                 } else {
-                    Text("Обнаружено новое обновление MacComander. Хотите установить его сейчас?")
+                    Text(L10n.t("update.overlay.alert_generic", "Обнаружено новое обновление MacComander. Хотите установить его сейчас?"))
                 }
             }
     }
@@ -80,23 +80,23 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
                 .font(.system(size: 19))
                 .foregroundStyle(Color.orange)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Сброшен «Полный доступ к диску»")
+                Text(L10n.t("update.overlay.fda_title", "Сброшен «Полный доступ к диску»"))
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(appTheme.resolvedPrimaryText)
-                Text("После обновления macOS сбросила доступ к дискам. Разрешите MacComander.app в Системных настройках.")
+                Text(L10n.t("update.overlay.fda_body", "После обновления macOS сбросила доступ к дискам. Разрешите MacComander.app в Системных настройках."))
                     .font(.system(size: 11))
                     .foregroundStyle(appTheme.resolvedSecondaryText)
                     .lineLimit(2)
             }
             .frame(maxWidth: 300, alignment: .leading)
 
-            Button("Открыть настройки") {
+            Button(L10n.t("update.overlay.open_settings", "Открыть настройки")) {
                 updater.resetAndOpenFullDiskAccessSettings()
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.small)
 
-            Button("Показать .app") {
+            Button(L10n.t("update.overlay.reveal_app", "Показать .app")) {
                 updater.revealAppInFinderForFDA()
             }
             .buttonStyle(.bordered)
@@ -110,7 +110,7 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
                     .foregroundStyle(appTheme.resolvedSecondaryText)
             }
             .buttonStyle(.plain)
-            .help("Скрыть уведомление")
+            .help(L10n.t("update.overlay.dismiss", "Скрыть уведомление"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -124,13 +124,13 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
                 .font(.system(size: 19))
                 .foregroundStyle(Color.orange)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Сброшено разрешение уведомлений")
+                Text(L10n.t("update.overlay.notif_title", "Сброшено разрешение уведомлений"))
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(appTheme.resolvedPrimaryText)
                 Text(
                     isDenied
-                        ? "Уведомления для MacComander отключены в macOS. Откройте настройки, чтобы включить пуши снова."
-                        : "После обновления macOS сбросила разрешение на пуш-уведомления. Разрешите их снова или откройте настройки."
+                        ? L10n.t("update.overlay.notif_denied", "Уведомления для MacComander отключены в macOS. Откройте настройки, чтобы включить пуши снова.")
+                        : L10n.t("update.overlay.notif_reset", "После обновления macOS сбросила разрешение на пуш-уведомления. Разрешите их снова или откройте настройки.")
                 )
                 .font(.system(size: 11))
                 .foregroundStyle(appTheme.resolvedSecondaryText)
@@ -138,13 +138,13 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
             }
             .frame(maxWidth: 300, alignment: .leading)
 
-            Button(isDenied ? "Настройки macOS" : "Разрешить") {
+            Button(isDenied ? L10n.t("update.overlay.macos_settings", "Настройки macOS") : L10n.t("update.overlay.allow", "Разрешить")) {
                 Task { await updater.requestSystemNotificationPermissionAgain() }
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.small)
 
-            Button("Настройки") {
+            Button(L10n.t("common.settings", "Настройки")) {
                 if let openPermissions = updater.onRequestOpenPermissionsSettings {
                     openPermissions()
                 } else {
@@ -162,7 +162,7 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
                     .foregroundStyle(appTheme.resolvedSecondaryText)
             }
             .buttonStyle(.plain)
-            .help("Скрыть уведомление")
+            .help(L10n.t("update.overlay.dismiss", "Скрыть уведомление"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -177,21 +177,21 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
                     .font(.system(size: 20))
                     .foregroundStyle(appTheme.resolvedAccentColor)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Доступно обновление v\(release.version.description)")
+                    Text(L10n.f("settings.updates.available_badge", "Доступно обновление v%@", release.version.description))
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(appTheme.resolvedPrimaryText)
-                    Text("Текущая версия: v\(updater.currentVersion.description)")
+                    Text(L10n.f("update.overlay.current_version", "Текущая версия: v%@", updater.currentVersion.description))
                         .font(.system(size: 11))
                         .foregroundStyle(appTheme.resolvedSecondaryText)
                 }
                 Spacer(minLength: 8)
-                Button("Установить") {
+                Button(L10n.t("settings.themes.install", "Установить")) {
                     updater.installAvailableUpdate()
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
 
-                Button("Настройки") {
+                Button(L10n.t("common.settings", "Настройки")) {
                     if let openUpdates = updater.onRequestOpenUpdatesSettings {
                         openUpdates()
                     } else {
@@ -209,7 +209,7 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
                         .foregroundStyle(appTheme.resolvedSecondaryText)
                 }
                 .buttonStyle(.plain)
-                .help("Скрыть уведомление")
+                .help(L10n.t("update.overlay.dismiss", "Скрыть уведомление"))
             }
 
             if hasNotes {
@@ -239,7 +239,7 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
                     .foregroundStyle(appTheme.resolvedPrimaryText)
                 Spacer(minLength: 8)
                 if case .downloading = updater.state {
-                    Button("Отменить") {
+                    Button(L10n.t("common.cancel", "Отменить")) {
                         updater.cancelUpdate()
                     }
                     .buttonStyle(.borderless)
@@ -260,15 +260,15 @@ struct WorkspaceUpdateOverlayModifier: ViewModifier {
     private var progressTitle: String {
         switch updater.state {
         case .downloading(let rel, let progress):
-            return "Загрузка v\(rel.version.description): \(Int((progress * 100).rounded()))%"
+            return L10n.f("update.overlay.downloading_ver", "Загрузка v%@: %d%%", rel.version.description, Int((progress * 100).rounded()))
         case .verifying:
-            return "Проверка подписи и SHA-256..."
+            return L10n.t("update.overlay.verifying", "Проверка подписи и SHA-256...")
         case .installing:
-            return "Установка обновления..."
+            return L10n.t("update.overlay.installing", "Установка обновления...")
         case .relaunching:
-            return "Перезапуск приложения..."
+            return L10n.t("update.overlay.relaunching", "Перезапуск приложения...")
         default:
-            return "Обновление..."
+            return L10n.t("update.overlay.updating", "Обновление...")
         }
     }
 

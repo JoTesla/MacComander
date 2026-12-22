@@ -76,14 +76,14 @@ public enum ThemeCatalogError: LocalizedError, Sendable, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .httpError(let code): return "Ошибка сети (HTTP \(code))"
-        case .responseTooLarge(let maxBytes): return "Файл темы превышает лимит \(maxBytes / (1024 * 1024)) МБ"
-        case .invalidCatalogResponse: return "Не удалось разобрать ответ каталога тем"
-        case .archiveExtractionFailed(let msg): return "Ошибка распаковки VSIX: \(msg)"
-        case .themeNotFoundInVSIX: return "В пакете VSIX не найден файл темы"
-        case .iconPackNotColorTheme: return "Пакет содержит только набор иконок, без цветовой темы"
-        case .unsafeArchivePath(let path): return "Небезопасный путь или ссылка в архиве: \(path)"
-        case .timedOut(let seconds): return "Превышено время ожидания загрузки темы (\(seconds) с)"
+        case .httpError(let code): return L10n.f("err.theme.http", "Ошибка сети (HTTP %d)", code)
+        case .responseTooLarge(let maxBytes): return L10n.f("err.theme.too_large", "Файл темы превышает лимит %d МБ", maxBytes / (1024 * 1024))
+        case .invalidCatalogResponse: return L10n.t("err.theme.invalid_catalog", "Не удалось разобрать ответ каталога тем")
+        case .archiveExtractionFailed(let msg): return L10n.f("err.theme.vsix_extract", "Ошибка распаковки VSIX: %@", msg)
+        case .themeNotFoundInVSIX: return L10n.t("err.theme.vsix_not_found", "В пакете VSIX не найден файл темы")
+        case .iconPackNotColorTheme: return L10n.t("err.theme.icon_pack", "Пакет содержит только набор иконок, без цветовой темы")
+        case .unsafeArchivePath(let path): return L10n.f("err.theme.unsafe_path", "Небезопасный путь или ссылка в архиве: %@", path)
+        case .timedOut(let seconds): return L10n.f("err.theme.timeout", "Превышено время ожидания загрузки темы (%d с)", seconds)
         }
     }
 }

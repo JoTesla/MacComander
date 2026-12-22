@@ -22,7 +22,7 @@ public struct LocalFileReader: Sendable {
                 throw VFSError.notFound(directoryURL.path)
             }
             guard isDir.boolValue else {
-                throw VFSError.invalidLocation("Путь не является директорией: \(directoryURL.path)")
+                throw VFSError.invalidLocation(L10n.f("fs.err.not_directory", "Путь не является директорией: %@", directoryURL.path))
             }
 
             let names: [String]

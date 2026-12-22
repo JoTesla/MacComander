@@ -21,7 +21,7 @@ public struct SyncDirsSheetView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Синхронизация каталогов")
+                Text(L10n.t("sheet.sync.title", "Синхронизация каталогов"))
                     .font(.headline)
                 Spacer()
                 if vm.isBusy {
@@ -33,9 +33,9 @@ public struct SyncDirsSheetView: View {
             }
 
             HStack {
-                Text("Слева: \(vm.leftRoot.path)").font(.caption).lineLimit(1)
+                Text(L10n.f("sheet.sync.left_path", "Слева: %@", vm.leftRoot.path)).font(.caption).lineLimit(1)
                 Spacer()
-                Text("Справа: \(vm.rightRoot.path)").font(.caption).lineLimit(1)
+                Text(L10n.f("sheet.sync.right_path", "Справа: %@", vm.rightRoot.path)).font(.caption).lineLimit(1)
             }
             .foregroundStyle(appTheme.resolvedSecondaryText)
 
@@ -45,25 +45,25 @@ public struct SyncDirsSheetView: View {
                 Toggle("!=", isOn: $vm.showDifferent).toggleStyle(.button)
                 Toggle("<-", isOn: $vm.showCopyToLeft).toggleStyle(.button)
                 Spacer()
-                Toggle("По содержимому", isOn: $vm.compareByContent)
-                Toggle("Скрытые", isOn: $vm.includeHidden)
+                Toggle(L10n.t("sheet.sync.by_content", "По содержимому"), isOn: $vm.compareByContent)
+                Toggle(L10n.t("sheet.sync.include_hidden", "Скрытые"), isOn: $vm.includeHidden)
             }
 
             Table(vm.visibleEntries) {
-                TableColumn("Файл") { entry in
+                TableColumn(L10n.t("sheet.sync.col_file", "Файл")) { entry in
                     Text(entry.relativePath).lineLimit(1)
                 }
-                TableColumn("Размер (Л)") { entry in
+                TableColumn(L10n.t("sheet.sync.col_size_left", "Размер (Л)")) { entry in
                     Text(entry.leftSize.map { "\($0)" } ?? "—").monospacedDigit()
                 }
-                TableColumn("Действие") { entry in
+                TableColumn(L10n.t("sheet.sync.col_action", "Действие")) { entry in
                     Button(entry.selectedAction.symbol) {
                         vm.toggleAction(for: entry.id)
                     }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .foregroundStyle(actionColor(entry.selectedAction))
                 }
-                TableColumn("Размер (П)") { entry in
+                TableColumn(L10n.t("sheet.sync.col_size_right", "Размер (П)")) { entry in
                     Text(entry.rightSize.map { "\($0)" } ?? "—").monospacedDigit()
                 }
             }
@@ -75,13 +75,13 @@ public struct SyncDirsSheetView: View {
             }
 
             HStack {
-                Button("Сканировать") {
+                Button(L10n.t("sheet.sync.scan", "Сканировать")) {
                     Task { await vm.scan() }
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 .disabled(vm.isBusy)
 
-                Button("Синхронизировать") {
+                Button(L10n.t("sheet.sync.apply", "Синхронизировать")) {
                     Task { await vm.applySync() }
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
@@ -89,7 +89,7 @@ public struct SyncDirsSheetView: View {
                 .keyboardShortcut(.defaultAction)
 
                 Spacer()
-                Button("Закрыть") { dismiss() }
+                Button(L10n.t("common.close", "Закрыть")) { dismiss() }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .keyboardShortcut(.cancelAction)
             }

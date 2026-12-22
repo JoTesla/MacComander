@@ -424,3 +424,411 @@ settings.updates.status_failed = Ошибка: %@
 settings.updates.last_checked = Последняя проверка: %@
 settings.updates.mode_manual_help = При ручном режиме приложение покажет уведомление (если разрешено) или только значок в настройках.
 settings.updates.mode_auto_help = При обнаружении новой версии сразу появится запрос на установку.
+
+# --- Общие действия ---
+common.apply = Применить
+common.cancelled = Отменено
+common.delete = Удалить
+common.later = Позже
+common.replace = Заменить
+
+# --- Ошибки архивов ---
+archive.err.7z_missing = 7z не установлен
+archive.err.delete_unsupported = Удаление отдельных записей архива не поддерживается
+archive.err.expected_archive_path = Ожидался путь внутри архива: %@
+archive.err.format_unsupported = Формат не поддерживается
+archive.err.gz_readonly = Добавление файлов в .gz не поддерживается
+archive.err.mkdir_unsupported = Создание папок напрямую внутри архива не поддерживается
+archive.err.output_limit = Превышен лимит вывода процесса (%d байт)
+archive.err.rename_unsupported = Переименование внутри архива не поддерживается
+archive.err.symlink_blocked = Распаковка симлинков из архива заблокирована: %@
+archive.err.tool_not_found = Утилита не найдена: %@
+archive.err.unsafe_dest = Небезопасный путь назначения в архиве: %@
+archive.err.unsafe_path = Обнаружен небезопасный путь в архиве (Zip-Slip): %@
+
+# --- Контрольные суммы ---
+checksum.calculated_count = Рассчитано файлов: %d
+checksum.err_empty_name = Имя файла манифеста не может быть пустым
+checksum.err_invalid_name = Недопустимое имя файла: %@
+checksum.err_name_separators = Имя манифеста не должно содержать разделители пути
+checksum.exists_confirm = Файл уже существует: подтвердите замену
+checksum.mode_create = Создать манифест
+checksum.mode_verify = Проверить
+checksum.no_manifest = Не выбран файл манифеста (.sha256 / .md5 / .sfv)
+checksum.ok_count = OK: %d из %d
+checksum.overwritten = Перезаписано: %@
+checksum.save_cancelled = Сохранение отменено
+
+# --- Перенос в Программы и очистка DMG ---
+cleanup.dmg.body = Приложение установлено в «Программы». Извлечь образ и переместить установщик в Корзину?
+cleanup.dmg.eject_only = Только извлечь
+cleanup.dmg.eject_trash = Извлечь и в Корзину
+cleanup.dmg.keep = Оставить
+cleanup.dmg.title = Удалить установщик %@?
+cleanup.err_copy_apps = Не удалось скопировать приложение в «Программы»
+cleanup.err_eject = Не удалось извлечь образ %@
+cleanup.err_only_bundle = Перенос в «Программы» доступен только из собранного MacComander.app
+cleanup.err_relaunch = Приложение скопировано, но не удалось перезапустить из %@
+cleanup.move_apps.action = Переместить
+cleanup.move_apps.body = Приложение запущено из образа диска. Переместите его в «Программы», чтобы стабильно сохранять настройки и обновления.
+cleanup.move_apps.title = Переместить MacComander в «Программы»?
+
+# --- Цветовые правила ---
+color_rule.archive = Архивы
+color_rule.directory = Папки
+color_rule.executable = Исполняемые
+color_rule.hidden = Скрытые
+color_rule.media = Видео и аудио
+color_rule.parent_entry = Родительская папка
+color_rule.regular = Обычные файлы
+color_rule.symlink = Симлинки
+
+# --- Сравнение каталогов и файлов ---
+compare.dirs_identical = Каталоги совпадают: различий не найдено
+compare.dirs_summary = Сравнение каталогов: выделено слева %d, справа %d
+compare.select_two_files = Выберите 2 локальных файла или наведите курсор на файлы в обеих панелях
+
+# --- Диски и панели ---
+drive.unmount_failed = Не удалось отключить «%@»: %@
+drive.unmounted = Диск «%@» отключён
+pane.load_cancelled = Загрузка отменена
+pane.open_failed = Не удалось открыть «%@»: не найдено приложение по умолчанию
+pane.side.left = Левая панель
+pane.side.right = Правая панель
+pane.tab_locked_status = Вкладка закреплена: %@
+search.tab_title = Поиск: %@
+workspace.panels_synced = Панели синхронизированы: %@
+
+# --- Ошибки тем и каталога ---
+err.theme.http = Ошибка сети (HTTP %d)
+err.theme.icon_pack = Пакет содержит только набор иконок, без цветовой темы
+err.theme.invalid_catalog = Не удалось разобрать ответ каталога тем
+err.theme.timeout = Превышено время ожидания загрузки темы (%d с)
+err.theme.too_large = Файл темы превышает лимит %d МБ
+err.theme.unsafe_path = Небезопасный путь или ссылка в архиве: %@
+err.theme.vsix_extract = Ошибка распаковки VSIX: %@
+err.theme.vsix_not_found = В пакете VSIX не найден файл темы
+theme_import.err.invalid_encoding = Файл темы не в кодировке UTF-8
+theme_import.err.invalid_json = Ошибка разбора JSON/JSONC: %@
+theme_import.err.invalid_xml = Ошибка разбора XML-темы: %@
+theme_import.err.unsupported_format = Неподдерживаемый формат темы: %@
+settings.themes.from_cache = Из кэша: %d тем
+settings.themes.updated_count = Обновлено: %d тем
+
+# --- Ошибки файловой системы ---
+fs.err.not_directory = Путь не является директорией: %@
+fs.err.watch_open_failed = Не удалось открыть %@ для наблюдения: %@
+
+# --- Операции и баннер прогресса ---
+op.banner.collapse = Свернуть
+op.banner.expand = Развернуть
+op.banner.running_count = Выполняется операций: %d
+op.banner.speed = %.1f МБ/с
+op.banner.speed_eta = %@ • ~%d с
+op.copy_title = Копирование (%d)
+op.move_title = Перемещение (%d)
+op.delete_cancelled = Удаление отменено
+op.delete_error = Ошибка удаления: %@
+op.delete_title = Удаление (%d)
+op.trash_title = В Корзину (%d)
+op.deleted_perm = Удалено безвозвратно: %d
+op.trashed_count = Перемещено в Корзину: %d
+op.dir_created = Создан каталог: %@
+op.enter_dir_name = Введите имя каталога
+op.trash_unsupported_confirm = Том не поддерживает Корзину — подтвердите безвозвратное удаление
+op.trash_unsupported_prefix = Том не поддерживает Корзину:
+op.err.copy_into_self = Нельзя копировать или перемещать папку внутрь самой себя: %@
+op.err.empty_dir_name = Имя директории не может быть пустым
+op.err.invalid_new_name = Некорректное новое имя: %@
+op.err.move_into_self = Нельзя перемещать папку внутрь самой себя: %@
+op.err.rename_failed = Не удалось переименовать %@: %@
+op.err.same_object = Нельзя копировать или перемещать объект сам на себя: %@
+op.err.write_interrupted = Прервана запись во временный файл: %@
+op.err_empty_name = Имя не может быть пустым
+op.err_invalid_name = Недопустимое имя: %@
+op.err_name_separators = Имя не должно содержать разделители пути
+op.err_same_name = Новое имя совпадает с исходным
+
+# --- Удалённые подключения и SMB ---
+remote.connected_to = Подключено: %@
+remote.connecting_to = Подключение к %@...
+remote.device_selected = Выбрано устройство: %@
+remote.enter_host = Укажите адрес сервера (например, smb://192.168.1.1/usb)
+remote.err.control_char = Недопустимый управляющий символ в поле %@
+remote.err.empty_address = Введите адрес сервера или сетевого диска (например, smb://192.168.1.1/usb)
+remote.err.invalid_host = Не удалось распознать имя сервера или IP-адрес
+remote.err.profile_not_found = Профиль подключения %@
+remote.err.rename_unsupported = Переименование на удалённом сервере не поддерживается этим транспортом
+remote.profile_deleted = Профиль удалён
+remote.resolving_host = Определение адреса: %@...
+remote.saved_profile = Сохранено: %@
+remote.starting_smb = Запуск подключения SMB...
+smb.err.auth_failed = Неверный логин или пароль для сетевого диска
+smb.err.cancelled = Подключение к SMB отменено
+smb.err.guest_not_supported = Сервер отключил гостевой вход — укажите логин и пароль
+smb.err.invalid_address = Некорректный SMB-адрес сервера
+smb.err.invalid_url = Некорректный SMB URL
+smb.err.mount_failed = Не удалось подключить SMB-диск (код %d)
+smb.err.no_shares = На сервере не найдено доступных общих папок
+
+# --- Групповое переименование ---
+rename.case.first_upper = Первая заглавная
+rename.case.lowercase = нижний регистр
+rename.case.title_case = Каждое Слово С Заглавной
+rename.case.unchanged = Без изменений
+rename.case.uppercase = ВЕРХНИЙ РЕГИСТР
+rename.done_count = Переименовано объектов: %d
+rename.err.duplicate_in_list = Дубликат в списке
+rename.err.duplicate_target = Дубликат целевого имени: %@
+rename.err.empty_name = Пустое имя файла
+rename.err.exists_fmt = Файл уже существует: %@
+rename.err.file_exists = Файл уже существует
+rename.err.invalid_name = Недопустимое имя: %@
+rename.err.invalid_regex = Невалидный RegEx: %@
+rename.err.name_collision = Обнаружена коллизия имени: %@
+rename.err.path_separator = Имя содержит разделитель пути
+rename.err.rename_to_failed = Не удалось переименовать в %@: %@
+rename.err.stage_failed = Не удалось подготовить %@: %@
+rename.err.target_exists = Целевой файл уже существует: %@
+rename.undo_done = Откат выполнен: %d
+
+# --- Горячие клавиши ---
+settings.shortcuts.press_keys = Нажмите клавиши...
+shortcuts.act.bottom = В конец списка
+shortcuts.act.left_drive = Выбор диска для левой панели
+shortcuts.act.page_down = Страница вниз
+shortcuts.act.page_up = Страница вверх
+shortcuts.act.right_drive = Выбор диска для правой панели
+shortcuts.act.top = В начало списка
+shortcuts.cat.drives = Выбор дисков
+shortcuts.cat.navigation = Навигация по списку
+shortcuts.cat.tabs = Команды вкладок
+
+# --- Диалоги: контрольные суммы ---
+sheet.checksum.algorithm = Алгоритм:
+sheet.checksum.calculate = Рассчитать
+sheet.checksum.col_expected = Ожидаемый
+sheet.checksum.col_status = Статус
+sheet.checksum.exists = Файл %@ уже существует.
+sheet.checksum.mode = Режим
+sheet.checksum.no_data = Нет данных
+sheet.checksum.retry_verify = Повторить проверку
+sheet.checksum.save_file = Сохранить файл
+sheet.checksum.title = Контрольные суммы
+
+# --- Диалоги: сравнение файлов ---
+sheet.compare.diffs_count = Отличий: %d
+sheet.compare.loading = Сравнение...
+sheet.compare.next = Следующее ▶
+sheet.compare.prev = ◀ Предыдущее
+sheet.compare.title = Сравнение файлов
+
+# --- Диалоги: конфликты и операции ---
+sheet.conflict.destination = Назначение
+sheet.conflict.new_name = Новое имя
+sheet.conflict.overwrite_older = Перезаписать только старые
+sheet.conflict.rename_prompt = Переименовать копируемый файл:
+sheet.conflict.replace_all = Заменить все
+sheet.conflict.skip = Пропустить
+sheet.conflict.skip_all = Пропустить все
+sheet.conflict.source = Источник
+sheet.conflict.title = Файл уже существует
+sheet.mask.deselect_title = Снять выделение по маске
+sheet.mask.placeholder = Например: *.txt; invoice_*
+sheet.mask.select_title = Выделить по маске
+sheet.op.affected_count = Будет затронуто объектов: %d
+sheet.op.copy = Копировать
+sheet.op.copy_title = Копировать (F5)
+sheet.op.create = Создать
+sheet.op.delete_perm_short = Удалить безвозвратно?
+sheet.op.delete_perm_title = Удалить безвозвратно (Shift+F8)?
+sheet.op.delete_trash_title = Переместить в Корзину (F8)?
+sheet.op.dest_path = Путь назначения:
+sheet.op.dest_placeholder = /путь/назначения
+sheet.op.items_count = Объектов: %d
+sheet.op.mask_label = Маска фильтра (например *.jpg; *.png):
+sheet.op.mkdir_hint = Можно указать вложенный путь, например: 2026/12/Project_A
+sheet.op.mkdir_placeholder = Имя каталога
+sheet.op.mkdir_title = Создать каталог (F7)
+sheet.op.move = Переместить
+sheet.op.move_title = Переместить (F6)
+sheet.op.to_trash = В Корзину
+sheet.op.trash_unsupported_hint = Сетевой или внешний том не поддерживает Корзину. Файлы будут удалены немедленно без возможности восстановления.
+
+# --- Диалоги: удалённые подключения ---
+sheet.remote.add_favorite = В избранное
+sheet.remote.anonymous = Гость / Без пароля (анонимный вход)
+sheet.remote.bonjour = В локальной сети (Bonjour)
+sheet.remote.connect = Подключиться
+sheet.remote.connecting = Подключение...
+sheet.remote.examples = Примеры: smb://192.168.1.1/usb, \\\\192.168.1.1\\disk, ftp://192.168.1.1
+sheet.remote.fav_name = Название в избранном (необязательно)
+sheet.remote.favorites = Избранные
+sheet.remote.host = Сервер (IP или имя)
+sheet.remote.new = Новое
+sheet.remote.parse = Разобрать
+sheet.remote.password = Пароль (Keychain)
+sheet.remote.port = Порт
+sheet.remote.protocol = Протокол
+sheet.remote.quick_address = Быстрый адрес (вставьте ссылку или IP роутера)
+sheet.remote.quick_placeholder = smb://192.168.1.1/usb или 192.168.1.1
+sheet.remote.searching = Поиск устройств SMB/FTP в сети...
+sheet.remote.share_path = Папка / шара
+sheet.remote.smb_hint = Если оставить папку «/», macOS покажет список всех общих дисков на роутере.
+sheet.remote.smb_label = SMB (Роутер / Mac / NAS)
+sheet.remote.title = Подключение к серверу или роутеру
+sheet.remote.username = Логин
+
+# --- Диалоги: групповое переименование ---
+sheet.rename.apply = Переименовать
+sheet.rename.case = Регистр:
+sheet.rename.changed = Изменено: %d из %d
+sheet.rename.col_new = Новое имя
+sheet.rename.col_old = Старое имя
+sheet.rename.collision = Коллизия
+sheet.rename.digits = Цифр:
+sheet.rename.ext_mask = Расширение:
+sheet.rename.find = Найти:
+sheet.rename.name_mask = Маска имени:
+sheet.rename.new_placeholder = Новое...
+sheet.rename.pattern_placeholder = Шаблон...
+sheet.rename.replace = Заменить:
+sheet.rename.start = Старт:
+sheet.rename.step = Шаг:
+sheet.rename.title = Групповое переименование (Cmd+M)
+sheet.rename.undo = Откат (Undo)
+sheet.rename.will_change = Изменится
+
+# --- Диалоги: расширенный поиск ---
+sheet.search.case_sensitive = Регистр
+sheet.search.date_from = Дата от:
+sheet.search.date_to = до:
+sheet.search.encoding = Кодировка
+sheet.search.encoding_auto = Авто
+sheet.search.feed_to_panel = Файлы на панель
+sheet.search.find = Найти
+sheet.search.folder = Папка:
+sheet.search.folder_placeholder = /путь
+sheet.search.found = Найдено: %d
+sheet.search.go = Перейти
+sheet.search.hidden = Скрытые
+sheet.search.name = Имя:
+sheet.search.only_dirs = Только папки
+sheet.search.only_exec = Исполняемые
+sheet.search.size = Размер
+sheet.search.stop = Стоп
+sheet.search.text = Текст:
+sheet.search.text_placeholder = Поиск внутри файла...
+sheet.search.title = Расширенный поиск (Alt+F7 / Cmd+F)
+
+# --- Диалоги: синхронизация каталогов ---
+sheet.sync.apply = Синхронизировать
+sheet.sync.by_content = По содержимому
+sheet.sync.col_action = Действие
+sheet.sync.col_file = Файл
+sheet.sync.col_size_left = Размер (Л)
+sheet.sync.col_size_right = Размер (П)
+sheet.sync.include_hidden = Скрытые
+sheet.sync.left_path = Слева: %@
+sheet.sync.right_path = Справа: %@
+sheet.sync.scan = Сканировать
+sheet.sync.title = Синхронизация каталогов
+
+# --- Синхронизация ---
+sync.copied_count = Скопировано: %d
+sync.err.create_failed = Не удалось создать %@: %@
+sync.err.outside_root = Путь вне корня синхронизации: %@
+sync.err.replace_failed = Не удалось заменить %@: %@
+sync.err.temp_create_failed = Не удалось создать временный файл: %@
+sync.found_files = Найдено файлов: %d
+sync.scanning = Сканирование...
+sync.skipped_conflicts = ", пропущено (конфликт): %d"
+
+# --- Терминал ---
+terminal.err_open_slave = Ошибка: не удалось открыть %@\n
+terminal.err_openpt = Ошибка: posix_openpt завершился с кодом %d\n
+terminal.err_pts = Ошибка: не удалось инициализировать PTY slave\n
+terminal.err_start_zsh = Не удалось запустить /bin/zsh: %@\n
+terminal.history_detail = история
+
+# --- Ошибки и баннеры обновлений ---
+update.err.app_not_in_dmg = Внутри образа DMG не найдено приложение MacComander.app.
+update.err.bundle_id_mismatch = Не совпадает CFBundleIdentifier
+update.err.checksum_mismatch = Контрольная сумма SHA-256 загруженного образа не совпадает.
+update.err.copy_failed = Не удалось скопировать новую версию: %@
+update.err.helper_failed = Не удалось запустить установщик обновления: %@
+update.err.http = Ошибка HTTP %d при обращении к GitHub.
+update.err.insecure_url = Ссылка на загрузку обновления должна использовать HTTPS.
+update.err.invalid_response = Некорректный ответ GitHub Releases API.
+update.err.invalid_signature = Проверка подписи нового приложения не пройдена: %@
+update.err.mount_failed = Не удалось смонтировать образ DMG: %@
+update.err.no_dmg = В релизе не найден образ .dmg для установки.
+update.err.no_stable = Стабильный релиз пока не опубликован.
+update.err.not_app_bundle = Автообновление доступно только при запуске из бандла .app.
+update.err.read_only = Нет прав на запись в папку «%@». Переместите приложение в /Applications.
+update.overlay.alert_generic = Обнаружено новое обновление MacComander. Хотите установить его сейчас?
+update.overlay.alert_title = Обнаружено новое обновление
+update.overlay.allow = Разрешить
+update.overlay.current_version = Текущая версия: v%@
+update.overlay.dismiss = Скрыть уведомление
+update.overlay.downloading_ver = Загрузка v%@: %d%%
+update.overlay.fda_body = После обновления macOS сбросила доступ к дискам. Разрешите MacComander.app в Системных настройках.
+update.overlay.fda_title = Сброшен «Полный доступ к диску»
+update.overlay.install_now = Установить сейчас
+update.overlay.installing = Установка обновления...
+update.overlay.macos_settings = Настройки macOS
+update.overlay.notif_denied = Уведомления для MacComander отключены в macOS. Откройте настройки, чтобы включить пуши снова.
+update.overlay.notif_reset = После обновления macOS сбросила разрешение на пуш-уведомления. Разрешите их снова или откройте настройки.
+update.overlay.notif_title = Сброшено разрешение уведомлений
+update.overlay.open_settings = Открыть настройки
+update.overlay.relaunching = Перезапуск приложения...
+update.overlay.reveal_app = Показать .app
+update.overlay.updating = Обновление...
+update.overlay.verifying = Проверка подписи и SHA-256...
+update.push.body_default = Нажмите, чтобы открыть раздел обновлений или установить новую версию.
+update.push.body_named = %@ — нажмите, чтобы обновить приложение.
+update.push.test_body = Вы будете получать системные уведомления о новых версиях даже при свёрнутом окне.
+update.push.test_failed = Не удалось отправить пуш — проверьте разрешение в macOS
+update.push.test_sent = Тестовое уведомление отправлено
+update.push.test_title = MacComander: уведомления работают
+update.push.title = Доступен MacComander v%@
+
+# --- VFS ---
+vfs.copied_count = Скопировано объектов (VFS): %d
+vfs.err.already_exists = Объект уже существует: %@
+vfs.err.archive_corrupted = Архив поврежден или имеет неподдерживаемый формат: %@
+vfs.err.auth_failed = Ошибка аутентификации на сервере: %@
+vfs.err.cancelled = Операция отменена пользователем
+vfs.err.connection_failed = Ошибка подключения: %@
+vfs.err.invalid_location = Некорректный путь: %@
+vfs.err.io = Ошибка ввода-вывода: %@
+vfs.err.not_found = Объект не найден: %@
+vfs.err.permission_denied = Недостаточно прав доступа: %@
+vfs.err.unsupported = Операция не поддерживается: %@
+vfs.err_copy_unsupported = Копирование между %@ и %@ не поддерживается
+vfs.err_net_provider_uninit = Сетевой провайдер не инициализирован
+vfs.error = Ошибка VFS: %@
+vfs.op_cancelled = Операция VFS отменена
+
+# --- Просмотрщик (Lister) ---
+viewer.dir_modified = Изменено: %@
+viewer.dir_perms = Права: %@
+viewer.dir_size = Размер: %@
+viewer.dir_type = Тип: Директория
+viewer.err.fstat_failed = fstat failed для %@: %@
+viewer.err.mmap_failed = mmap failed для %@: %@
+viewer.err.not_regular_file = Объект не является обычным файлом: %@
+viewer.err.open_failed = Не удалось открыть %@: %@
+viewer.found_at = Найдено: 0x%08X
+viewer.image_error = Не удалось загрузить изображение
+viewer.image_loading = Загрузка изображения...
+viewer.mode.code = Код
+viewer.mode.media = Медиа
+viewer.mode.text = Текст
+viewer.no_more_matches = Больше совпадений не найдено
+viewer.search_placeholder = Поиск в файле...
+viewer.searching = Поиск...
+viewer.select_file = Выберите файл для просмотра
+viewer.title = Просмотр
+viewer.unrepresentable = Текст не представим в %@
+viewer.word_wrap = Перенос

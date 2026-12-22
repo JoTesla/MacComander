@@ -4,9 +4,17 @@ import Foundation
 
 /// Единица измерения размера в окне расширенного поиска.
 public enum SearchSizeUnit: String, CaseIterable, Sendable {
-    case bytes = "Б"
-    case kilobytes = "КБ"
-    case megabytes = "МБ"
+    case bytes = "B"
+    case kilobytes = "KB"
+    case megabytes = "MB"
+
+    public var title: String {
+        switch self {
+        case .bytes: return L10n.t("unit.bytes", "Б")
+        case .kilobytes: return L10n.t("unit.kb", "КБ")
+        case .megabytes: return L10n.t("unit.mb", "МБ")
+        }
+    }
 
     public var multiplier: Int64 {
         switch self {
@@ -123,7 +131,8 @@ public final class SearchSheetViewModel: ObservableObject {
 
     /// Выгрузка найденных файлов на панель (`Feed to listbox`).
     public func feedResults(to pane: FilePaneViewModel) {
-        let title = namePattern.trimmingCharacters(in: .whitespaces).isEmpty ? "Поиск" : "Поиск: \(namePattern)"
+        let trimmedPattern = namePattern.trimmingCharacters(in: .whitespaces)
+        let title = trimmedPattern.isEmpty ? L10n.t("common.search", "Поиск") : L10n.f("search.tab_title", "Поиск: %@", namePattern)
         pane.feedSearchResults(results, title: title)
     }
 }

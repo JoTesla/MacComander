@@ -128,7 +128,7 @@ public final class MultiRenameViewModel: ObservableObject {
             lastTransaction = tx
             onTransactionSaved?(tx)
             applyRenamedItems(from: tx)
-            statusMessage = "Переименовано объектов: \(tx.entries.count)"
+            statusMessage = L10n.f("rename.done_count", "Переименовано объектов: %d", tx.entries.count)
             onReload?()
             isExecuting = false
             await refreshPreviewNow()
@@ -151,7 +151,7 @@ public final class MultiRenameViewModel: ObservableObject {
             try await engine.undo(tx)
             lastTransaction = nil
             onTransactionSaved?(nil)
-            statusMessage = "Откат выполнен: \(tx.entries.count)"
+            statusMessage = L10n.f("rename.undo_done", "Откат выполнен: %d", tx.entries.count)
             onReload?()
             isExecuting = false
             return true

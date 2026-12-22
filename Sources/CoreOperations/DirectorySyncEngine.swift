@@ -121,7 +121,7 @@ public struct DirectorySyncEngine: Sendable {
 
                 guard Self.isInsidePrefix(src, prefix: srcPrefix),
                       Self.isInsidePrefix(dst, prefix: dstPrefix) else {
-                    errors.append("Путь вне корня синхронизации: \(entry.relativePath)")
+                    errors.append(L10n.f("sync.err.outside_root", "Путь вне корня синхронизации: %@", entry.relativePath))
                     continue
                 }
 
@@ -242,7 +242,7 @@ public struct DirectorySyncEngine: Sendable {
         try fm.createDirectory(at: parent, withIntermediateDirectories: true)
         let tempURL = parent.appendingPathComponent(".mc_sync_tmp_\(UUID().uuidString)")
         guard fm.createFile(atPath: tempURL.path, contents: nil) else {
-            throw VFSError.ioError("Не удалось создать временный файл: \(tempURL.path)")
+            throw VFSError.ioError(L10n.f("sync.err.temp_create_failed", "Не удалось создать временный файл: %@", tempURL.path))
         }
         var committed = false
         defer {
@@ -266,11 +266,11 @@ public struct DirectorySyncEngine: Sendable {
             let rc = Darwin.renamex_np(tempURL.path, dst.path, UInt32(RENAME_EXCL))
             if rc != 0 {
                 if errno == EEXIST { return false }
-                throw VFSError.ioError("Не удалось создать \(dst.path): \(String(cString: Darwin.strerror(errno)))")
+                throw VFSError.ioError(L10n.f("sync.err.create_failed", "Не удалось создать %@: %@", dst.path, String(cString: Darwin.strerror(errno))))
             }
         } else {
             guard Darwin.rename(tempURL.path, dst.path) == 0 else {
-                throw VFSError.ioError("Не удалось заменить \(dst.path): \(String(cString: Darwin.strerror(errno)))")
+                throw VFSError.ioError(L10n.f("sync.err.replace_failed", "Не удалось заменить %@: %@", dst.path, String(cString: Darwin.strerror(errno))))
             }
         }
         committed = true

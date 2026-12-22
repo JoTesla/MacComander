@@ -31,10 +31,10 @@ public struct RemoteConnectionsSheetView: View {
     public var body: some View {
         VStack(spacing: 12) {
             HStack {
-                Label("Подключение к серверу или роутеру", systemImage: "externaldrive.connected.to.line.below")
+                Label(L10n.t("sheet.remote.title", "Подключение к серверу или роутеру"), systemImage: "externaldrive.connected.to.line.below")
                     .font(.headline)
                 Spacer()
-                Button("Закрыть") {
+                Button(L10n.t("common.close", "Закрыть")) {
                     viewModel.draftPassword = ""
                     onClose()
                 }
@@ -62,14 +62,14 @@ public struct RemoteConnectionsSheetView: View {
     private var sidebarColumn: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Избранные")
+                Text(L10n.t("sheet.remote.favorites", "Избранные"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(appTheme.resolvedSecondaryText)
                 Spacer()
                 Button {
                     viewModel.startNewProfile()
                 } label: {
-                    Label("Новое", systemImage: "plus")
+                    Label(L10n.t("sheet.remote.new", "Новое"), systemImage: "plus")
                         .font(.caption)
                 }
                 .buttonStyle(.borderless)
@@ -94,7 +94,7 @@ public struct RemoteConnectionsSheetView: View {
                             .foregroundStyle(appTheme.resolvedAccentColor)
                     }
                     .buttonStyle(.borderless)
-                    .fastTooltip("Подключиться")
+                    .fastTooltip(L10n.t("sheet.remote.connect", "Подключиться"))
                 }
                 .listRowBackground(viewModel.selectedProfileID == profile.id && !appTheme.isAdaptiveSystemDefault ? appTheme.selectionBackground.swiftUIColor.opacity(0.45) : Color.clear)
                 .tag(profile.id)
@@ -106,12 +106,12 @@ public struct RemoteConnectionsSheetView: View {
             .frame(height: 155)
 
             HStack {
-                Text("В локальной сети (Bonjour)")
+                Text(L10n.t("sheet.remote.bonjour", "В локальной сети (Bonjour)"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(appTheme.resolvedSecondaryText)
                 Spacer()
                 if let _ = viewModel.selectedProfileID {
-                    Button("Удалить") {
+                    Button(L10n.t("common.delete", "Удалить")) {
                         viewModel.deleteSelectedProfile()
                     }
                     .font(.caption)
@@ -122,7 +122,7 @@ public struct RemoteConnectionsSheetView: View {
 
             List(selection: $viewModel.selectedDiscoveredServiceID) {
                 if discovery.services.isEmpty {
-                    Text("Поиск устройств SMB/FTP в сети...")
+                    Text(L10n.t("sheet.remote.searching", "Поиск устройств SMB/FTP в сети..."))
                         .font(.caption)
                         .foregroundStyle(appTheme.resolvedSecondaryText)
                         .listRowBackground(Color.clear)
@@ -164,49 +164,49 @@ public struct RemoteConnectionsSheetView: View {
     private var connectionEditorColumn: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Быстрый адрес (вставьте ссылку или IP роутера)")
+                Text(L10n.t("sheet.remote.quick_address", "Быстрый адрес (вставьте ссылку или IP роутера)"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(appTheme.resolvedSecondaryText)
                 HStack(spacing: 6) {
-                    TextField("smb://192.168.1.1/usb или 192.168.1.1", text: $viewModel.quickAddress)
+                    TextField(L10n.t("sheet.remote.quick_placeholder", "smb://192.168.1.1/usb или 192.168.1.1"), text: $viewModel.quickAddress)
                         .themedSheetField(appTheme)
                         .onSubmit { triggerConnect() }
-                    Button("Разобрать") {
+                    Button(L10n.t("sheet.remote.parse", "Разобрать")) {
                         _ = viewModel.applyQuickAddress()
                     }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 }
-                Text("Примеры: smb://192.168.1.1/usb, \\\\192.168.1.1\\disk, ftp://192.168.1.1")
+                Text(L10n.t("sheet.remote.examples", "Примеры: smb://192.168.1.1/usb, \\\\192.168.1.1\\disk, ftp://192.168.1.1"))
                     .font(.caption2)
                     .foregroundStyle(appTheme.resolvedSecondaryText)
             }
 
             Form {
-                Picker("Протокол", selection: Binding(
+                Picker(L10n.t("sheet.remote.protocol", "Протокол"), selection: Binding(
                     get: { viewModel.draftProtocol },
                     set: { viewModel.setProtocol($0) }
                 )) {
-                    Text("SMB (Роутер / Mac / NAS)").tag(RemoteProtocol.smb)
+                    Text(L10n.t("sheet.remote.smb_label", "SMB (Роутер / Mac / NAS)")).tag(RemoteProtocol.smb)
                     Text("FTP").tag(RemoteProtocol.ftp)
                     Text("SFTP").tag(RemoteProtocol.sftp)
                 }
 
-                Toggle("Гость / Без пароля (анонимный вход)", isOn: $viewModel.draftUseAnonymous)
+                Toggle(L10n.t("sheet.remote.anonymous", "Гость / Без пароля (анонимный вход)"), isOn: $viewModel.draftUseAnonymous)
 
-                TextField("Сервер (IP или имя)", text: $viewModel.draftHost)
-                TextField("Папка / шара", text: $viewModel.draftInitialPath)
+                TextField(L10n.t("sheet.remote.host", "Сервер (IP или имя)"), text: $viewModel.draftHost)
+                TextField(L10n.t("sheet.remote.share_path", "Папка / шара"), text: $viewModel.draftInitialPath)
                 if !viewModel.draftUseAnonymous {
-                    TextField("Логин", text: $viewModel.draftUsername)
-                    SecureField("Пароль (Keychain)", text: $viewModel.draftPassword)
+                    TextField(L10n.t("sheet.remote.username", "Логин"), text: $viewModel.draftUsername)
+                    SecureField(L10n.t("sheet.remote.password", "Пароль (Keychain)"), text: $viewModel.draftPassword)
                 }
-                TextField("Порт", text: $viewModel.draftPort)
-                TextField("Название в избранном (необязательно)", text: $viewModel.draftName)
+                TextField(L10n.t("sheet.remote.port", "Порт"), text: $viewModel.draftPort)
+                TextField(L10n.t("sheet.remote.fav_name", "Название в избранном (необязательно)"), text: $viewModel.draftName)
             }
             .formStyle(.grouped)
             .themedSheetSurface(appTheme)
 
             if viewModel.draftProtocol == .smb {
-                Text("Если оставить папку «/», macOS покажет список всех общих дисков на роутере.")
+                Text(L10n.t("sheet.remote.smb_hint", "Если оставить папку «/», macOS покажет список всех общих дисков на роутере."))
                     .font(.caption2)
                     .foregroundStyle(appTheme.resolvedSecondaryText)
             }
@@ -231,13 +231,13 @@ public struct RemoteConnectionsSheetView: View {
                     .lineLimit(1)
             }
             Spacer()
-            Button("В избранное") {
+            Button(L10n.t("sheet.remote.add_favorite", "В избранное")) {
                 _ = viewModel.saveDraft()
             }
             .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
             .disabled(viewModel.isConnecting)
 
-            Button(viewModel.isConnecting ? "Подключение..." : "Подключиться") {
+            Button(viewModel.isConnecting ? L10n.t("sheet.remote.connecting", "Подключение...") : L10n.t("sheet.remote.connect", "Подключиться")) {
                 triggerConnect()
             }
             .keyboardShortcut(.defaultAction)

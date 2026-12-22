@@ -129,8 +129,8 @@ extension AppUpdateCoordinator {
     public func sendTestPushNotification() async {
         let sent = await notificationService.deliverTestNotification()
         testPushStatusMessage = sent
-            ? "Тестовое уведомление отправлено"
-            : "Не удалось отправить пуш — проверьте разрешение в macOS"
+            ? L10n.t("update.push.test_sent", "Тестовое уведомление отправлено")
+            : L10n.t("update.push.test_failed", "Не удалось отправить пуш — проверьте разрешение в macOS")
     }
 
     public func handleAppDidBecomeActive() {

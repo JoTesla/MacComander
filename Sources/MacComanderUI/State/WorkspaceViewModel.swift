@@ -14,7 +14,7 @@ public final class WorkspaceViewModel: ObservableObject {
     @Published public var isSearchPresented: Bool = false
     @Published public var autoCalculateFolderSizes: Bool = false
     @Published public internal(set) var volumes: [VolumeEntry] = []
-    @Published public var lastNotification: String = "Готово к работе"
+    @Published public var lastNotification: String = L10n.t("status_bar.ready", "Готово к работе")
     @Published public private(set) var notificationToken: UInt64 = 0
     @Published public var terminalSyncURL: URL?
 
@@ -139,11 +139,11 @@ public final class WorkspaceViewModel: ObservableObject {
                 }
                 await MainActor.run {
                     self?.refreshVolumes()
-                    self?.lastNotification = "Диск «\(name)» отключён"
+                    self?.lastNotification = L10n.f("drive.unmounted", "Диск «%@» отключён", name)
                 }
             } catch {
                 await MainActor.run {
-                    self?.lastNotification = "Не удалось отключить «\(name)»: \(error.localizedDescription)"
+                    self?.lastNotification = L10n.f("drive.unmount_failed", "Не удалось отключить «%@»: %@", name, error.localizedDescription)
                 }
             }
         }
@@ -189,7 +189,7 @@ public final class WorkspaceViewModel: ObservableObject {
     public func equalizePanels() {
         let target = activePane.currentURL
         _ = inactivePane.navigate(to: target)
-        lastNotification = "Панели синхронизированы: \(target.path)"
+        lastNotification = L10n.f("workspace.panels_synced", "Панели синхронизированы: %@", target.path)
     }
 
     /// Открывает папку под курсором в противоположной панели (`Cmd+Left`/`Cmd+Right`).

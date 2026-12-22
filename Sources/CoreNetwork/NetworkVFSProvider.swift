@@ -144,7 +144,7 @@ public struct SMBShareHelper: Sendable {
         try CurlConfigSanitizer.validateField(profile.initialPath, fieldName: "initialPath")
         let sharePath = profile.initialPath.hasPrefix("/") ? profile.initialPath : "/\(profile.initialPath)"
         guard let url = URL(string: "smb://\(profile.host):\(profile.port)\(sharePath)") else {
-            throw VFSError.invalidLocation("Некорректный SMB URL")
+            throw VFSError.invalidLocation(L10n.t("smb.err.invalid_url", "Некорректный SMB URL"))
         }
         return url
     }
@@ -263,7 +263,7 @@ public struct NetworkVFSProvider: VFSProvider, Sendable {
     }
 
     public func renameItem(at location: VFSLocation, to newName: String) async throws -> VFSLocation {
-        throw VFSError.unsupportedOperation("Переименование на удалённом сервере не поддерживается этим транспортом")
+        throw VFSError.unsupportedOperation(L10n.t("remote.err.rename_unsupported", "Переименование на удалённом сервере не поддерживается этим транспортом"))
     }
 
     public func exists(at location: VFSLocation) async -> Bool {
@@ -278,7 +278,7 @@ public struct NetworkVFSProvider: VFSProvider, Sendable {
     private func loadProfileAndPassword(id: UUID) throws -> (RemoteConnectionProfile, String?) {
         let profiles = try profilesStore.loadProfiles()
         guard let profile = profiles.first(where: { $0.id == id }) else {
-            throw VFSError.notFound("Профиль подключения \(id.uuidString)")
+            throw VFSError.notFound(L10n.f("remote.err.profile_not_found", "Профиль подключения %@", id.uuidString))
         }
         let password: String?
         if profile.useAnonymous {

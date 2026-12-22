@@ -17,46 +17,46 @@ public struct AdvancedSearchSheetView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Расширенный поиск (Alt+F7 / Cmd+F)")
+                Text(L10n.t("sheet.search.title", "Расширенный поиск (Alt+F7 / Cmd+F)"))
                     .font(.headline)
                 Spacer()
                 if vm.isSearching {
                     ProgressView().scaleEffect(0.7)
                 }
-                Text("Найдено: \(vm.results.count)")
+                Text(L10n.f("sheet.search.found", "Найдено: %d", vm.results.count))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(appTheme.resolvedSecondaryText)
             }
 
             HStack {
-                Text("Папка:").frame(width: 60, alignment: .trailing)
-                TextField("/путь", text: $vm.rootPath)
+                Text(L10n.t("sheet.search.folder", "Папка:")).frame(width: 60, alignment: .trailing)
+                TextField(L10n.t("sheet.search.folder_placeholder", "/путь"), text: $vm.rootPath)
                     .themedSheetField(appTheme)
             }
 
             HStack {
-                Text("Имя:").frame(width: 60, alignment: .trailing)
+                Text(L10n.t("sheet.search.name", "Имя:")).frame(width: 60, alignment: .trailing)
                 TextField("*.swift; README*", text: $vm.namePattern)
                     .themedSheetField(appTheme)
                 Toggle("RegEx", isOn: $vm.isRegexName)
             }
 
             HStack {
-                Text("Текст:").frame(width: 60, alignment: .trailing)
-                TextField("Поиск внутри файла...", text: $vm.contentQuery)
+                Text(L10n.t("sheet.search.text", "Текст:")).frame(width: 60, alignment: .trailing)
+                TextField(L10n.t("sheet.search.text_placeholder", "Поиск внутри файла..."), text: $vm.contentQuery)
                     .themedSheetField(appTheme)
-                Picker("Кодировка", selection: $vm.contentEncoding) {
-                    Text("Авто").tag(TextEncodingOption.auto)
+                Picker(L10n.t("sheet.search.encoding", "Кодировка"), selection: $vm.contentEncoding) {
+                    Text(L10n.t("sheet.search.encoding_auto", "Авто")).tag(TextEncodingOption.auto)
                     Text("UTF-8").tag(TextEncodingOption.utf8)
                     Text("CP1251").tag(TextEncodingOption.windows1251)
                 }
                 .labelsHidden()
                 .frame(width: 96)
-                Toggle("Регистр", isOn: $vm.isCaseSensitiveContent)
+                Toggle(L10n.t("sheet.search.case_sensitive", "Регистр"), isOn: $vm.isCaseSensitiveContent)
             }
 
             HStack(spacing: 16) {
-                Toggle("Размер", isOn: $vm.useSizeFilter)
+                Toggle(L10n.t("sheet.search.size", "Размер"), isOn: $vm.useSizeFilter)
                 if vm.useSizeFilter {
                     Picker("", selection: $vm.sizeOperator) {
                         Text(">").tag(SizeComparisonOperator.greaterThan)
@@ -70,25 +70,25 @@ public struct AdvancedSearchSheetView: View {
                         .frame(width: 70)
                     Picker("", selection: $vm.sizeUnit) {
                         ForEach(SearchSizeUnit.allCases, id: \.self) { unit in
-                            Text(unit.rawValue).tag(unit)
+                            Text(unit.title).tag(unit)
                         }
                     }
                     .labelsHidden()
                     .frame(width: 64)
                 }
                 Spacer()
-                Toggle("Скрытые", isOn: $vm.includeHidden)
-                Toggle("Только папки", isOn: $vm.onlyDirectories)
-                Toggle("Исполняемые", isOn: $vm.onlyExecutable)
+                Toggle(L10n.t("sheet.search.hidden", "Скрытые"), isOn: $vm.includeHidden)
+                Toggle(L10n.t("sheet.search.only_dirs", "Только папки"), isOn: $vm.onlyDirectories)
+                Toggle(L10n.t("sheet.search.only_exec", "Исполняемые"), isOn: $vm.onlyExecutable)
             }
 
             HStack(spacing: 12) {
-                Toggle("Дата от:", isOn: $vm.useDateFrom)
+                Toggle(L10n.t("sheet.search.date_from", "Дата от:"), isOn: $vm.useDateFrom)
                 if vm.useDateFrom {
                     DatePicker("", selection: $vm.dateFrom, displayedComponents: .date)
                         .labelsHidden()
                 }
-                Toggle("до:", isOn: $vm.useDateTo)
+                Toggle(L10n.t("sheet.search.date_to", "до:"), isOn: $vm.useDateTo)
                 if vm.useDateTo {
                     DatePicker("", selection: $vm.dateTo, displayedComponents: .date)
                         .labelsHidden()
@@ -127,7 +127,7 @@ public struct AdvancedSearchSheetView: View {
             .themedSheetSurface(appTheme)
 
             HStack {
-                Button(vm.isSearching ? "Стоп" : "Найти") {
+                Button(vm.isSearching ? L10n.t("sheet.search.stop", "Стоп") : L10n.t("sheet.search.find", "Найти")) {
                     if vm.isSearching {
                         vm.stopSearch()
                     } else {
@@ -137,14 +137,14 @@ public struct AdvancedSearchSheetView: View {
                 .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                 .keyboardShortcut(.defaultAction)
 
-                Button("Перейти") {
+                Button(L10n.t("sheet.search.go", "Перейти")) {
                     vm.revealSelected(in: targetPane)
                     dismiss()
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 .disabled(vm.selectedResultID == nil)
 
-                Button("Файлы на панель") {
+                Button(L10n.t("sheet.search.feed_to_panel", "Файлы на панель")) {
                     vm.feedResults(to: targetPane)
                     dismiss()
                 }
@@ -153,7 +153,7 @@ public struct AdvancedSearchSheetView: View {
 
                 Spacer()
 
-                Button("Закрыть") {
+                Button(L10n.t("common.close", "Закрыть")) {
                     vm.stopSearch()
                     dismiss()
                 }

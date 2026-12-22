@@ -59,7 +59,7 @@ public final class DirectoryWatcher: Sendable {
         let path = directoryURL.path
         let fd = Darwin.open(path, O_EVTONLY)
         guard fd >= 0 else {
-            throw VFSError.ioError("Не удалось открыть \(path) для наблюдения: \(String(cString: Darwin.strerror(errno)))")
+            throw VFSError.ioError(L10n.f("fs.err.watch_open_failed", "Не удалось открыть %@ для наблюдения: %@", path, String(cString: Darwin.strerror(errno))))
         }
 
         let source = DispatchSource.makeFileSystemObjectSource(

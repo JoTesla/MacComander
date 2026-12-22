@@ -19,7 +19,7 @@ enum MultiRenameExecutor {
                     .appendingPathComponent(".mc_mrt_tmp_\(token)_\(index)")
                 guard Darwin.renamex_np(entry.originalURL.path, tempURL.path, UInt32(RENAME_EXCL)) == 0 else {
                     let msg = String(cString: Darwin.strerror(errno))
-                    throw VFSError.ioError("Не удалось подготовить \(entry.originalURL.lastPathComponent): \(msg)")
+                    throw VFSError.ioError(L10n.f("rename.err.stage_failed", "Не удалось подготовить %@: %@", entry.originalURL.lastPathComponent, msg))
                 }
                 staged.append((tempURL, entry))
             }
@@ -38,10 +38,10 @@ enum MultiRenameExecutor {
                 guard rc == 0 else {
                     let code = errno
                     if code == EEXIST {
-                        throw VFSError.alreadyExists("Файл уже существует: \(item.entry.renamedURL.lastPathComponent)")
+                        throw VFSError.alreadyExists(L10n.f("rename.err.exists_fmt", "Файл уже существует: %@", item.entry.renamedURL.lastPathComponent))
                     }
                     let msg = String(cString: Darwin.strerror(code))
-                    throw VFSError.ioError("Не удалось переименовать в \(item.entry.renamedURL.lastPathComponent): \(msg)")
+                    throw VFSError.ioError(L10n.f("rename.err.rename_to_failed", "Не удалось переименовать в %@: %@", item.entry.renamedURL.lastPathComponent, msg))
                 }
                 committed.append(item)
             }
@@ -65,7 +65,7 @@ enum MultiRenameExecutor {
         for entry in entries {
             let targetLower = entry.renamedURL.path.lowercased()
             if !seenTargets.insert(targetLower).inserted {
-                throw VFSError.alreadyExists("Дубликат целевого имени: \(entry.renamedURL.lastPathComponent)")
+                throw VFSError.alreadyExists(L10n.f("rename.err.duplicate_target", "Дубликат целевого имени: %@", entry.renamedURL.lastPathComponent))
             }
             if participating.contains(targetLower) {
                 continue
@@ -74,7 +74,7 @@ enum MultiRenameExecutor {
             let existing = (try? fm.contentsOfDirectory(atPath: dirURL.path)) ?? []
             let targetNameLower = entry.renamedURL.lastPathComponent.lowercased()
             if existing.contains(where: { $0.lowercased() == targetNameLower }) {
-                throw VFSError.alreadyExists("Целевой файл уже существует: \(entry.renamedURL.lastPathComponent)")
+                throw VFSError.alreadyExists(L10n.f("rename.err.target_exists", "Целевой файл уже существует: %@", entry.renamedURL.lastPathComponent))
             }
         }
     }

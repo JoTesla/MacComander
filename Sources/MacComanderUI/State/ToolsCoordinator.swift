@@ -15,9 +15,9 @@ public struct DirectoryCompareSummary: Equatable, Sendable {
 
     public var statusMessage: String {
         if !hasDifferences {
-            return "Каталоги совпадают: различий не найдено"
+            return L10n.t("compare.dirs_identical", "Каталоги совпадают: различий не найдено")
         }
-        return "Сравнение каталогов: выделено слева \(leftSelectedCount), справа \(rightSelectedCount)"
+        return L10n.f("compare.dirs_summary", "Сравнение каталогов: выделено слева %d, справа %d", leftSelectedCount, rightSelectedCount)
     }
 }
 
@@ -131,7 +131,7 @@ public final class ToolsCoordinator: ObservableObject {
     @discardableResult
     public func openCompareFilesOnly(activePane: FilePaneViewModel, leftPane: FilePaneViewModel, rightPane: FilePaneViewModel) -> String? {
         guard let pair = resolveCompareFilePair(activePane: activePane, leftPane: leftPane, rightPane: rightPane) else {
-            return "Выберите 2 локальных файла или наведите курсор на файлы в обеих панелях"
+            return L10n.t("compare.select_two_files", "Выберите 2 локальных файла или наведите курсор на файлы в обеих панелях")
         }
         comparePair = pair
         isComparePresented = true

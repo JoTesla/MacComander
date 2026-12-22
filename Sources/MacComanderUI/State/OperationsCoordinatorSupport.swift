@@ -15,16 +15,16 @@ extension OperationsCoordinator {
     public static func validateRenameName(_ raw: String, originalName: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
-            return "Имя не может быть пустым"
+            return L10n.t("op.err_empty_name", "Имя не может быть пустым")
         }
         if trimmed == "." || trimmed == ".." {
-            return "Недопустимое имя: \(trimmed)"
+            return L10n.f("op.err_invalid_name", "Недопустимое имя: %@", trimmed)
         }
         if trimmed.contains("/") || trimmed.contains("\\") {
-            return "Имя не должно содержать разделители пути"
+            return L10n.t("op.err_name_separators", "Имя не должно содержать разделители пути")
         }
         if trimmed == originalName {
-            return "Новое имя совпадает с исходным"
+            return L10n.t("op.err_same_name", "Новое имя совпадает с исходным")
         }
         return nil
     }

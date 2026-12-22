@@ -69,25 +69,25 @@ public enum VFSError: Error, LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .notFound(let path):
-            return "Объект не найден: \(path)"
+            return L10n.f("vfs.err.not_found", "Объект не найден: %@", path)
         case .permissionDenied(let path):
-            return "Недостаточно прав доступа: \(path)"
+            return L10n.f("vfs.err.permission_denied", "Недостаточно прав доступа: %@", path)
         case .alreadyExists(let path):
-            return "Объект уже существует: \(path)"
+            return L10n.f("vfs.err.already_exists", "Объект уже существует: %@", path)
         case .unsupportedOperation(let reason):
-            return "Операция не поддерживается: \(reason)"
+            return L10n.f("vfs.err.unsupported", "Операция не поддерживается: %@", reason)
         case .invalidLocation(let details):
-            return "Некорректный путь: \(details)"
+            return L10n.f("vfs.err.invalid_location", "Некорректный путь: %@", details)
         case .authenticationFailed(let host):
-            return "Ошибка аутентификации на сервере: \(host)"
+            return L10n.f("vfs.err.auth_failed", "Ошибка аутентификации на сервере: %@", host)
         case .connectionFailed(let details):
-            return "Ошибка подключения: \(details)"
+            return L10n.f("vfs.err.connection_failed", "Ошибка подключения: %@", details)
         case .archiveCorrupted(let path):
-            return "Архив поврежден или имеет неподдерживаемый формат: \(path)"
+            return L10n.f("vfs.err.archive_corrupted", "Архив поврежден или имеет неподдерживаемый формат: %@", path)
         case .cancelled:
-            return "Операция отменена пользователем"
+            return L10n.t("vfs.err.cancelled", "Операция отменена пользователем")
         case .ioError(let message):
-            return "Ошибка ввода-вывода: \(message)"
+            return L10n.f("vfs.err.io", "Ошибка ввода-вывода: %@", message)
         }
     }
 }

@@ -41,9 +41,9 @@ public enum QuickServerURLParseError: Error, LocalizedError, Sendable, Equatable
     public var errorDescription: String? {
         switch self {
         case .emptyInput:
-            return "Введите адрес сервера или сетевого диска (например, smb://192.168.1.1/usb)"
+            return L10n.t("remote.err.empty_address", "Введите адрес сервера или сетевого диска (например, smb://192.168.1.1/usb)")
         case .invalidHost:
-            return "Не удалось распознать имя сервера или IP-адрес"
+            return L10n.t("remote.err.invalid_host", "Не удалось распознать имя сервера или IP-адрес")
         }
     }
 }

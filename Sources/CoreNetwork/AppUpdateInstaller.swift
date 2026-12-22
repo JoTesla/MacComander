@@ -128,7 +128,7 @@ public struct AppUpdateInstaller: Sendable {
             guard let plist = NSDictionary(contentsOf: infoURL),
                   let bundleID = plist["CFBundleIdentifier"] as? String,
                   bundleID == expectedID else {
-                throw AppUpdateError.invalidBundleSignature("Не совпадает CFBundleIdentifier")
+                throw AppUpdateError.invalidBundleSignature(L10n.t("update.err.bundle_id_mismatch", "Не совпадает CFBundleIdentifier"))
             }
 
             let signRes = try runner.run(

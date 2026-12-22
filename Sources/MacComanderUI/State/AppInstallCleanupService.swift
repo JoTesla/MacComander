@@ -122,7 +122,7 @@ public struct MacOSAppInstallCleanupService: AppInstallCleanupManaging {
             let result = try Self.runCommand("/usr/bin/hdiutil", arguments: ["detach", image.mountPoint.path])
             guard result.exitCode == 0 else {
                 let msg = String(data: result.stderr, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                throw VFSError.ioError(msg.isEmpty ? "Не удалось извлечь образ \(image.mountPoint.lastPathComponent)" : msg)
+                throw VFSError.ioError(msg.isEmpty ? L10n.f("cleanup.err_eject", "Не удалось извлечь образ %@", image.mountPoint.lastPathComponent) : msg)
             }
         }
     }
@@ -135,7 +135,7 @@ public struct MacOSAppInstallCleanupService: AppInstallCleanupManaging {
 
     public func moveCurrentAppToApplicationsAndRelaunch() async throws {
         guard MacOSUpdateNotificationService.isRunningInsideAppBundle else {
-            throw VFSError.invalidLocation("Перенос в «Программы» доступен только из собранного MacComander.app")
+            throw VFSError.invalidLocation(L10n.t("cleanup.err_only_bundle", "Перенос в «Программы» доступен только из собранного MacComander.app"))
         }
         let sourceURL = Bundle.main.bundleURL.standardizedFileURL
         try await BlockingIOExecutor.run(label: "com.maccomander.install.move-app", qos: .userInitiated) { _ in
@@ -157,7 +157,7 @@ public struct MacOSAppInstallCleanupService: AppInstallCleanupManaging {
             let stagedApp = stagingDir.appendingPathComponent(sourceURL.lastPathComponent)
             let copyResult = try Self.runCommand("/usr/bin/ditto", arguments: [sourceURL.path, stagedApp.path])
             guard copyResult.exitCode == 0 else {
-                throw VFSError.ioError("Не удалось скопировать приложение в «Программы»")
+                throw VFSError.ioError(L10n.t("cleanup.err_copy_apps", "Не удалось скопировать приложение в «Программы»"))
             }
             _ = try? Self.runCommand("/usr/bin/xattr", arguments: ["-dr", "com.apple.quarantine", stagedApp.path])
 
@@ -177,7 +177,7 @@ public struct MacOSAppInstallCleanupService: AppInstallCleanupManaging {
 
             let openResult = try Self.runCommand("/usr/bin/open", arguments: ["-n", targetURL.path])
             guard openResult.exitCode == 0 else {
-                throw VFSError.ioError("Приложение скопировано, но не удалось перезапустить из \(targetURL.path)")
+                throw VFSError.ioError(L10n.f("cleanup.err_relaunch", "Приложение скопировано, но не удалось перезапустить из %@", targetURL.path))
             }
         }
     }

@@ -424,3 +424,411 @@ settings.updates.status_failed = Error: %@
 settings.updates.last_checked = Last checked: %@
 settings.updates.mode_manual_help = In manual mode, the app shows a notification (if enabled) or only a badge in Settings.
 settings.updates.mode_auto_help = When a new version is found, the install prompt appears immediately.
+
+# --- Common actions ---
+common.apply = Apply
+common.cancelled = Cancelled
+common.delete = Delete
+common.later = Later
+common.replace = Replace
+
+# --- Archive errors ---
+archive.err.7z_missing = 7z is not installed
+archive.err.delete_unsupported = Deleting individual archive entries is not supported
+archive.err.expected_archive_path = Expected a path inside an archive: %@
+archive.err.format_unsupported = Format is not supported
+archive.err.gz_readonly = Adding files to .gz archives is not supported
+archive.err.mkdir_unsupported = Creating folders directly inside an archive is not supported
+archive.err.output_limit = Process output limit exceeded (%d bytes)
+archive.err.rename_unsupported = Renaming inside an archive is not supported
+archive.err.symlink_blocked = Extracting symlinks from archives is blocked: %@
+archive.err.tool_not_found = Utility not found: %@
+archive.err.unsafe_dest = Unsafe destination path inside archive: %@
+archive.err.unsafe_path = Unsafe archive path detected (Zip-Slip): %@
+
+# --- Checksums ---
+checksum.calculated_count = Calculated files: %d
+checksum.err_empty_name = Manifest file name cannot be empty
+checksum.err_invalid_name = Invalid file name: %@
+checksum.err_name_separators = Manifest name must not contain path separators
+checksum.exists_confirm = File already exists: please confirm replacement
+checksum.mode_create = Create Manifest
+checksum.mode_verify = Verify
+checksum.no_manifest = No manifest file selected (.sha256 / .md5 / .sfv)
+checksum.ok_count = OK: %d of %d
+checksum.overwritten = Overwritten: %@
+checksum.save_cancelled = Save cancelled
+
+# --- Move to Applications & DMG cleanup ---
+cleanup.dmg.body = The app is installed in Applications. Eject the disk image and move the installer to Trash?
+cleanup.dmg.eject_only = Eject Only
+cleanup.dmg.eject_trash = Eject & Trash
+cleanup.dmg.keep = Keep
+cleanup.dmg.title = Remove installer %@?
+cleanup.err_copy_apps = Failed to copy the app to Applications
+cleanup.err_eject = Failed to eject disk image %@
+cleanup.err_only_bundle = Moving to Applications is only available when running from MacComander.app
+cleanup.err_relaunch = App copied, but failed to relaunch from %@
+cleanup.move_apps.action = Move
+cleanup.move_apps.body = The app is running from a disk image. Move it to Applications to reliably keep settings and updates.
+cleanup.move_apps.title = Move MacComander to Applications?
+
+# --- Color rules ---
+color_rule.archive = Archives
+color_rule.directory = Folders
+color_rule.executable = Executables
+color_rule.hidden = Hidden
+color_rule.media = Video & Audio
+color_rule.parent_entry = Parent folder
+color_rule.regular = Regular files
+color_rule.symlink = Symlinks
+
+# --- Directory & file comparison ---
+compare.dirs_identical = Directories are identical: no differences found
+compare.dirs_summary = Directory compare: selected %d left, %d right
+compare.select_two_files = Select 2 local files or focus files in both panels
+
+# --- Drives & panes ---
+drive.unmount_failed = Failed to eject "%@": %@
+drive.unmounted = Volume "%@" ejected
+pane.load_cancelled = Loading cancelled
+pane.open_failed = Could not open "%@": no default application found
+pane.side.left = Left panel
+pane.side.right = Right panel
+pane.tab_locked_status = Tab is locked: %@
+search.tab_title = Search: %@
+workspace.panels_synced = Panels synced: %@
+
+# --- Theme & catalog errors ---
+err.theme.http = Network error (HTTP %d)
+err.theme.icon_pack = Package contains only icons, no color theme
+err.theme.invalid_catalog = Failed to parse theme catalog response
+err.theme.timeout = Theme download timed out (%d s)
+err.theme.too_large = Theme file exceeds the %d MB limit
+err.theme.unsafe_path = Unsafe path or link inside archive: %@
+err.theme.vsix_extract = VSIX extraction failed: %@
+err.theme.vsix_not_found = No theme file found inside VSIX package
+theme_import.err.invalid_encoding = Theme file is not valid UTF-8
+theme_import.err.invalid_json = JSON/JSONC parse error: %@
+theme_import.err.invalid_xml = XML theme parse error: %@
+theme_import.err.unsupported_format = Unsupported theme format: %@
+settings.themes.from_cache = From cache: %d themes
+settings.themes.updated_count = Updated: %d themes
+
+# --- File system errors ---
+fs.err.not_directory = Path is not a directory: %@
+fs.err.watch_open_failed = Could not open %@ for watching: %@
+
+# --- Operations & progress banner ---
+op.banner.collapse = Collapse
+op.banner.expand = Expand
+op.banner.running_count = Running operations: %d
+op.banner.speed = %.1f MB/s
+op.banner.speed_eta = %@ • ~%d s
+op.copy_title = Copy (%d)
+op.move_title = Move (%d)
+op.delete_cancelled = Delete cancelled
+op.delete_error = Delete error: %@
+op.delete_title = Delete (%d)
+op.trash_title = Move to Trash (%d)
+op.deleted_perm = Permanently deleted: %d
+op.trashed_count = Moved to Trash: %d
+op.dir_created = Created folder: %@
+op.enter_dir_name = Enter a folder name
+op.trash_unsupported_confirm = Volume does not support Trash — confirm permanent deletion
+op.trash_unsupported_prefix = Volume does not support Trash:
+op.err.copy_into_self = Cannot copy or move a folder into itself: %@
+op.err.empty_dir_name = Folder name cannot be empty
+op.err.invalid_new_name = Invalid new name: %@
+op.err.move_into_self = Cannot move a folder into itself: %@
+op.err.rename_failed = Could not rename %@: %@
+op.err.same_object = Cannot copy or move an item onto itself: %@
+op.err.write_interrupted = Write to temporary file interrupted: %@
+op.err_empty_name = Name cannot be empty
+op.err_invalid_name = Invalid name: %@
+op.err_name_separators = Name must not contain path separators
+op.err_same_name = New name matches the original name
+
+# --- Remote connections & SMB ---
+remote.connected_to = Connected: %@
+remote.connecting_to = Connecting to %@...
+remote.device_selected = Selected device: %@
+remote.enter_host = Enter a server address (e.g. smb://192.168.1.1/usb)
+remote.err.control_char = Invalid control character in field %@
+remote.err.empty_address = Enter a server or network share address (e.g. smb://192.168.1.1/usb)
+remote.err.invalid_host = Could not parse server name or IP address
+remote.err.profile_not_found = Connection profile %@
+remote.err.rename_unsupported = Renaming on a remote server is not supported by this transport
+remote.profile_deleted = Profile deleted
+remote.resolving_host = Resolving address: %@...
+remote.saved_profile = Saved: %@
+remote.starting_smb = Starting SMB connection...
+smb.err.auth_failed = Invalid username or password for the network share
+smb.err.cancelled = SMB connection cancelled
+smb.err.guest_not_supported = Server disabled guest access — enter username and password
+smb.err.invalid_address = Invalid SMB server address
+smb.err.invalid_url = Invalid SMB URL
+smb.err.mount_failed = Could not mount SMB share (code %d)
+smb.err.no_shares = No shared folders available on the server
+
+# --- Multi-rename ---
+rename.case.first_upper = First letter uppercase
+rename.case.lowercase = lowercase
+rename.case.title_case = Title Case
+rename.case.unchanged = Unchanged
+rename.case.uppercase = UPPERCASE
+rename.done_count = Renamed items: %d
+rename.err.duplicate_in_list = Duplicate in list
+rename.err.duplicate_target = Duplicate target name: %@
+rename.err.empty_name = Empty file name
+rename.err.exists_fmt = File already exists: %@
+rename.err.file_exists = File already exists
+rename.err.invalid_name = Invalid name: %@
+rename.err.invalid_regex = Invalid RegEx: %@
+rename.err.name_collision = Name collision detected: %@
+rename.err.path_separator = Name contains a path separator
+rename.err.rename_to_failed = Could not rename to %@: %@
+rename.err.stage_failed = Could not prepare %@: %@
+rename.err.target_exists = Target file already exists: %@
+rename.undo_done = Undo completed: %d
+
+# --- Shortcuts ---
+settings.shortcuts.press_keys = Press keys...
+shortcuts.act.bottom = Go to bottom
+shortcuts.act.left_drive = Choose drive for left panel
+shortcuts.act.page_down = Page down
+shortcuts.act.page_up = Page up
+shortcuts.act.right_drive = Choose drive for right panel
+shortcuts.act.top = Go to top
+shortcuts.cat.drives = Drives
+shortcuts.cat.navigation = List Navigation
+shortcuts.cat.tabs = Tab Commands
+
+# --- Sheets: checksums ---
+sheet.checksum.algorithm = Algorithm:
+sheet.checksum.calculate = Calculate
+sheet.checksum.col_expected = Expected
+sheet.checksum.col_status = Status
+sheet.checksum.exists = File %@ already exists.
+sheet.checksum.mode = Mode
+sheet.checksum.no_data = No data
+sheet.checksum.retry_verify = Verify Again
+sheet.checksum.save_file = Save File
+sheet.checksum.title = Checksums
+
+# --- Sheets: file comparison ---
+sheet.compare.diffs_count = Differences: %d
+sheet.compare.loading = Comparing...
+sheet.compare.next = Next ▶
+sheet.compare.prev = ◀ Previous
+sheet.compare.title = Compare Files
+
+# --- Sheets: conflicts & operations ---
+sheet.conflict.destination = Destination
+sheet.conflict.new_name = New name
+sheet.conflict.overwrite_older = Overwrite older only
+sheet.conflict.rename_prompt = Rename the copied file:
+sheet.conflict.replace_all = Replace All
+sheet.conflict.skip = Skip
+sheet.conflict.skip_all = Skip All
+sheet.conflict.source = Source
+sheet.conflict.title = File Already Exists
+sheet.mask.deselect_title = Deselect by Mask
+sheet.mask.placeholder = e.g. *.txt; invoice_*
+sheet.mask.select_title = Select by Mask
+sheet.op.affected_count = Affected items: %d
+sheet.op.copy = Copy
+sheet.op.copy_title = Copy (F5)
+sheet.op.create = Create
+sheet.op.delete_perm_short = Delete permanently?
+sheet.op.delete_perm_title = Delete permanently (Shift+F8)?
+sheet.op.delete_trash_title = Move to Trash (F8)?
+sheet.op.dest_path = Destination path:
+sheet.op.dest_placeholder = /destination/path
+sheet.op.items_count = Items: %d
+sheet.op.mask_label = Filter mask (e.g. *.jpg; *.png):
+sheet.op.mkdir_hint = Nested paths are supported, e.g. 2026/12/Project_A
+sheet.op.mkdir_placeholder = Folder name
+sheet.op.mkdir_title = New Folder (F7)
+sheet.op.move = Move
+sheet.op.move_title = Move (F6)
+sheet.op.to_trash = Move to Trash
+sheet.op.trash_unsupported_hint = This network or external volume does not support Trash. Files will be deleted immediately and cannot be recovered.
+
+# --- Sheets: remote connections ---
+sheet.remote.add_favorite = Save Favorite
+sheet.remote.anonymous = Guest / No password (anonymous)
+sheet.remote.bonjour = Local Network (Bonjour)
+sheet.remote.connect = Connect
+sheet.remote.connecting = Connecting...
+sheet.remote.examples = Examples: smb://192.168.1.1/usb, \\\\192.168.1.1\\disk, ftp://192.168.1.1
+sheet.remote.fav_name = Favorite name (optional)
+sheet.remote.favorites = Favorites
+sheet.remote.host = Server (IP or host)
+sheet.remote.new = New
+sheet.remote.parse = Parse
+sheet.remote.password = Password (Keychain)
+sheet.remote.port = Port
+sheet.remote.protocol = Protocol
+sheet.remote.quick_address = Quick address (paste a URL or router IP)
+sheet.remote.quick_placeholder = smb://192.168.1.1/usb or 192.168.1.1
+sheet.remote.searching = Searching for SMB/FTP devices on the network...
+sheet.remote.share_path = Folder / share
+sheet.remote.smb_hint = Leave folder as "/" to let macOS show all shared volumes on the router.
+sheet.remote.smb_label = SMB (Router / Mac / NAS)
+sheet.remote.title = Connect to Server or Router
+sheet.remote.username = Username
+
+# --- Sheets: multi-rename ---
+sheet.rename.apply = Rename
+sheet.rename.case = Case:
+sheet.rename.changed = Changed: %d of %d
+sheet.rename.col_new = New Name
+sheet.rename.col_old = Old Name
+sheet.rename.collision = Collision
+sheet.rename.digits = Digits:
+sheet.rename.ext_mask = Extension:
+sheet.rename.find = Find:
+sheet.rename.name_mask = Name mask:
+sheet.rename.new_placeholder = New...
+sheet.rename.pattern_placeholder = Pattern...
+sheet.rename.replace = Replace:
+sheet.rename.start = Start:
+sheet.rename.step = Step:
+sheet.rename.title = Multi-Rename (Cmd+M)
+sheet.rename.undo = Undo
+sheet.rename.will_change = Will change
+
+# --- Sheets: advanced search ---
+sheet.search.case_sensitive = Case sensitive
+sheet.search.date_from = Date from:
+sheet.search.date_to = to:
+sheet.search.encoding = Encoding
+sheet.search.encoding_auto = Auto
+sheet.search.feed_to_panel = Feed to Panel
+sheet.search.find = Find
+sheet.search.folder = Folder:
+sheet.search.folder_placeholder = /path
+sheet.search.found = Found: %d
+sheet.search.go = Go To
+sheet.search.hidden = Hidden
+sheet.search.name = Name:
+sheet.search.only_dirs = Folders only
+sheet.search.only_exec = Executables
+sheet.search.size = Size
+sheet.search.stop = Stop
+sheet.search.text = Text:
+sheet.search.text_placeholder = Search inside files...
+sheet.search.title = Advanced Search (Alt+F7 / Cmd+F)
+
+# --- Sheets: directory synchronization ---
+sheet.sync.apply = Synchronize
+sheet.sync.by_content = By content
+sheet.sync.col_action = Action
+sheet.sync.col_file = File
+sheet.sync.col_size_left = Size (L)
+sheet.sync.col_size_right = Size (R)
+sheet.sync.include_hidden = Hidden
+sheet.sync.left_path = Left: %@
+sheet.sync.right_path = Right: %@
+sheet.sync.scan = Scan
+sheet.sync.title = Synchronize Directories
+
+# --- Synchronization ---
+sync.copied_count = Copied: %d
+sync.err.create_failed = Could not create %@: %@
+sync.err.outside_root = Path outside sync root: %@
+sync.err.replace_failed = Could not replace %@: %@
+sync.err.temp_create_failed = Could not create temporary file: %@
+sync.found_files = Found files: %d
+sync.scanning = Scanning...
+sync.skipped_conflicts = ", skipped (conflict): %d"
+
+# --- Terminal ---
+terminal.err_open_slave = Error: failed to open %@\n
+terminal.err_openpt = Error: posix_openpt failed with code %d\n
+terminal.err_pts = Error: failed to initialize PTY slave\n
+terminal.err_start_zsh = Failed to launch /bin/zsh: %@\n
+terminal.history_detail = history
+
+# --- Update errors & banners ---
+update.err.app_not_in_dmg = MacComander.app was not found inside the DMG image.
+update.err.bundle_id_mismatch = CFBundleIdentifier mismatch
+update.err.checksum_mismatch = SHA-256 checksum of the downloaded image does not match.
+update.err.copy_failed = Could not copy the new version: %@
+update.err.helper_failed = Could not launch the update installer: %@
+update.err.http = HTTP error %d while contacting GitHub.
+update.err.insecure_url = Update download URL must use HTTPS.
+update.err.invalid_response = Invalid GitHub Releases API response.
+update.err.invalid_signature = Signature check failed for the new app: %@
+update.err.mount_failed = Could not mount DMG image: %@
+update.err.no_dmg = No .dmg asset found in the release.
+update.err.no_stable = No stable release has been published yet.
+update.err.not_app_bundle = Auto-update is only available when running from an .app bundle.
+update.err.read_only = No write permission in "%@". Move the app to /Applications.
+update.overlay.alert_generic = A new MacComander update is available. Install it now?
+update.overlay.alert_title = Update Available
+update.overlay.allow = Allow
+update.overlay.current_version = Current version: v%@
+update.overlay.dismiss = Dismiss notification
+update.overlay.downloading_ver = Downloading v%@: %d%%
+update.overlay.fda_body = macOS reset disk access after the update. Re-enable MacComander.app in System Settings.
+update.overlay.fda_title = Full Disk Access Reset
+update.overlay.install_now = Install Now
+update.overlay.installing = Installing update...
+update.overlay.macos_settings = macOS Settings
+update.overlay.notif_denied = Notifications for MacComander are disabled in macOS. Open Settings to re-enable push alerts.
+update.overlay.notif_reset = macOS reset notification permission after the update. Allow them again or open Settings.
+update.overlay.notif_title = Notification Permission Reset
+update.overlay.open_settings = Open Settings
+update.overlay.relaunching = Relaunching app...
+update.overlay.reveal_app = Reveal .app
+update.overlay.updating = Updating...
+update.overlay.verifying = Verifying signature and SHA-256...
+update.push.body_default = Click to open Updates or install the new version.
+update.push.body_named = %@ — click to update the app.
+update.push.test_body = You will receive system notifications about new versions even while minimized.
+update.push.test_failed = Could not send push notification — check macOS permission
+update.push.test_sent = Test notification sent
+update.push.test_title = MacComander: notifications work
+update.push.title = MacComander v%@ is available
+
+# --- VFS ---
+vfs.copied_count = Copied items (VFS): %d
+vfs.err.already_exists = Item already exists: %@
+vfs.err.archive_corrupted = Archive is corrupted or has an unsupported format: %@
+vfs.err.auth_failed = Authentication failed on server: %@
+vfs.err.cancelled = Operation cancelled by user
+vfs.err.connection_failed = Connection error: %@
+vfs.err.invalid_location = Invalid path: %@
+vfs.err.io = I/O error: %@
+vfs.err.not_found = Item not found: %@
+vfs.err.permission_denied = Permission denied: %@
+vfs.err.unsupported = Operation is not supported: %@
+vfs.err_copy_unsupported = Copying between %@ and %@ is not supported
+vfs.err_net_provider_uninit = Network provider is not initialized
+vfs.error = VFS error: %@
+vfs.op_cancelled = VFS operation cancelled
+
+# --- Viewer (Lister) ---
+viewer.dir_modified = Modified: %@
+viewer.dir_perms = Rights: %@
+viewer.dir_size = Size: %@
+viewer.dir_type = Type: Directory
+viewer.err.fstat_failed = fstat failed for %@: %@
+viewer.err.mmap_failed = mmap failed for %@: %@
+viewer.err.not_regular_file = Not a regular file: %@
+viewer.err.open_failed = Could not open %@: %@
+viewer.found_at = Found: 0x%08X
+viewer.image_error = Failed to load image
+viewer.image_loading = Loading image...
+viewer.mode.code = Code
+viewer.mode.media = Media
+viewer.mode.text = Text
+viewer.no_more_matches = No more matches found
+viewer.search_placeholder = Search in file...
+viewer.searching = Searching...
+viewer.select_file = Select a file to view
+viewer.title = Viewer
+viewer.unrepresentable = Text cannot be represented in %@
+viewer.word_wrap = Wrap

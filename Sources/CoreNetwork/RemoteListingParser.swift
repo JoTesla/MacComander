@@ -8,7 +8,7 @@ public enum CurlConfigSanitizer {
             scalar.value == 0x0D || scalar.value == 0x0A || scalar.value == 0x00
         }
         if hasForbidden {
-            throw VFSError.invalidLocation("Недопустимый управляющий символ в поле \(fieldName)")
+            throw VFSError.invalidLocation(L10n.f("remote.err.control_char", "Недопустимый управляющий символ в поле %@", fieldName))
         }
     }
 

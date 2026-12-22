@@ -158,10 +158,10 @@ public struct FileColorEngine: Sendable {
     private let mediaExtensions: Set<String>
     private let executableExtensions: Set<String>
 
-    public static let defaultRules: [ColorRule] = [
+    public static var defaultRules: [ColorRule] { [
         ColorRule(
             category: .parentEntry,
-            displayName: "Родительская папка",
+            displayName: L10n.t("color_rule.parent_entry", "Родительская папка"),
             color: AdaptiveColor(
                 light: RGBAColor(red: 0.35, green: 0.40, blue: 0.48),
                 dark: RGBAColor(red: 0.68, green: 0.74, blue: 0.82)
@@ -169,7 +169,7 @@ public struct FileColorEngine: Sendable {
         ),
         ColorRule(
             category: .directory,
-            displayName: "Папки",
+            displayName: L10n.t("color_rule.directory", "Папки"),
             color: AdaptiveColor(
                 light: RGBAColor(red: 0.05, green: 0.36, blue: 0.78),
                 dark: RGBAColor(red: 0.42, green: 0.71, blue: 1.00)
@@ -177,7 +177,7 @@ public struct FileColorEngine: Sendable {
         ),
         ColorRule(
             category: .symlink,
-            displayName: "Симлинки",
+            displayName: L10n.t("color_rule.symlink", "Симлинки"),
             color: AdaptiveColor(
                 light: RGBAColor(red: 0.00, green: 0.54, blue: 0.58),
                 dark: RGBAColor(red: 0.32, green: 0.86, blue: 0.88)
@@ -185,7 +185,7 @@ public struct FileColorEngine: Sendable {
         ),
         ColorRule(
             category: .archive,
-            displayName: "Архивы",
+            displayName: L10n.t("color_rule.archive", "Архивы"),
             color: AdaptiveColor(
                 light: RGBAColor(red: 0.56, green: 0.22, blue: 0.68),
                 dark: RGBAColor(red: 0.82, green: 0.55, blue: 0.96)
@@ -194,7 +194,7 @@ public struct FileColorEngine: Sendable {
         ),
         ColorRule(
             category: .media,
-            displayName: "Видео и аудио",
+            displayName: L10n.t("color_rule.media", "Видео и аудио"),
             color: AdaptiveColor(
                 light: RGBAColor(red: 0.76, green: 0.36, blue: 0.02),
                 dark: RGBAColor(red: 1.00, green: 0.66, blue: 0.30)
@@ -203,7 +203,7 @@ public struct FileColorEngine: Sendable {
         ),
         ColorRule(
             category: .executable,
-            displayName: "Исполняемые",
+            displayName: L10n.t("color_rule.executable", "Исполняемые"),
             color: AdaptiveColor(
                 light: RGBAColor(red: 0.08, green: 0.52, blue: 0.24),
                 dark: RGBAColor(red: 0.42, green: 0.88, blue: 0.54)
@@ -212,7 +212,7 @@ public struct FileColorEngine: Sendable {
         ),
         ColorRule(
             category: .hidden,
-            displayName: "Скрытые",
+            displayName: L10n.t("color_rule.hidden", "Скрытые"),
             color: AdaptiveColor(
                 light: RGBAColor(red: 0.46, green: 0.48, blue: 0.52, alpha: 0.82),
                 dark: RGBAColor(red: 0.58, green: 0.62, blue: 0.68, alpha: 0.82)
@@ -220,13 +220,13 @@ public struct FileColorEngine: Sendable {
         ),
         ColorRule(
             category: .regular,
-            displayName: "Обычные файлы",
+            displayName: L10n.t("color_rule.regular", "Обычные файлы"),
             color: AdaptiveColor(
                 light: RGBAColor(red: 0.12, green: 0.14, blue: 0.18),
                 dark: RGBAColor(red: 0.92, green: 0.94, blue: 0.97)
             )
         )
-    ]
+    ] }
 
     private static let fallbackColor = AdaptiveColor(
         light: RGBAColor(red: 0.12, green: 0.14, blue: 0.18),

@@ -42,7 +42,7 @@ extension FilePaneViewModel {
         if case .local(let url) = location {
             let previousSearchID = tabs[activeTabIndex].searchResultsID
             guard tabs[activeTabIndex].navigate(to: url) else {
-                statusMessage = "Вкладка закреплена: \(tabs[activeTabIndex].rootLockURL?.path ?? "")"
+                statusMessage = L10n.f("pane.tab_locked_status", "Вкладка закреплена: %@", tabs[activeTabIndex].rootLockURL?.path ?? "")
                 return
             }
             if let previousSearchID {
@@ -150,7 +150,7 @@ extension FilePaneViewModel {
                     loaded = try await archiver.listDirectory(at: location, includeHidden: includeHidden)
                 case .remote:
                     guard let netProvider else {
-                        throw VFSError.connectionFailed("Сетевой провайдер не инициализирован")
+                        throw VFSError.connectionFailed(L10n.t("vfs.err_net_provider_uninit", "Сетевой провайдер не инициализирован"))
                     }
                     loaded = try await netProvider.listDirectory(at: location, includeHidden: includeHidden)
                 case .local, .searchResults:
@@ -211,7 +211,7 @@ extension FilePaneViewModel {
         if externalURLOpener(url) {
             statusMessage = ""
         } else {
-            statusMessage = "Не удалось открыть «\(displayName)»: не найдено приложение по умолчанию"
+            statusMessage = L10n.f("pane.open_failed", "Не удалось открыть «%@»: не найдено приложение по умолчанию", displayName)
         }
     }
 

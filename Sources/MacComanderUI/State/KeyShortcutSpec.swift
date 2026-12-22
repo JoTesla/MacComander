@@ -132,9 +132,9 @@ public enum ShortcutCategory: String, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .tabs: return "Команды вкладок"
-        case .navigation: return "Навигация по списку"
-        case .drives: return "Выбор дисков"
+        case .tabs: return L10n.t("shortcuts.cat.tabs", "Команды вкладок")
+        case .navigation: return L10n.t("shortcuts.cat.navigation", "Навигация по списку")
+        case .drives: return L10n.t("shortcuts.cat.drives", "Выбор дисков")
         }
     }
 }
@@ -169,15 +169,15 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
 
     public var title: String {
         switch self {
-        case .newTab: return "Новая вкладка"
-        case .closeTab: return "Закрыть вкладку"
-        case .duplicateTab: return "Дублировать вкладку"
-        case .scrollToTop: return "В начало списка"
-        case .scrollToBottom: return "В конец списка"
-        case .pageUp: return "Страница вверх"
-        case .pageDown: return "Страница вниз"
-        case .selectLeftDrive: return "Выбор диска для левой панели"
-        case .selectRightDrive: return "Выбор диска для правой панели"
+        case .newTab: return L10n.t("pane.tab.new", "Новая вкладка")
+        case .closeTab: return L10n.t("pane.tab.close", "Закрыть вкладку")
+        case .duplicateTab: return L10n.t("pane.tab.duplicate", "Дублировать вкладку")
+        case .scrollToTop: return L10n.t("shortcuts.act.top", "В начало списка")
+        case .scrollToBottom: return L10n.t("shortcuts.act.bottom", "В конец списка")
+        case .pageUp: return L10n.t("shortcuts.act.page_up", "Страница вверх")
+        case .pageDown: return L10n.t("shortcuts.act.page_down", "Страница вниз")
+        case .selectLeftDrive: return L10n.t("shortcuts.act.left_drive", "Выбор диска для левой панели")
+        case .selectRightDrive: return L10n.t("shortcuts.act.right_drive", "Выбор диска для правой панели")
         }
     }
 

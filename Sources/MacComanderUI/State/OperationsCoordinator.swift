@@ -94,7 +94,7 @@ public final class OperationsCoordinator: ObservableObject {
         let expanded = (destinationPath as NSString).expandingTildeInPath
         let destinationURL = URL(fileURLWithPath: expanded).standardizedFileURL
         let mask = (maskPattern == "*.*" || maskPattern == "*") ? nil : maskPattern
-        let title = isMove ? "Перемещение (\(sources.count))" : "Копирование (\(sources.count))"
+        let title = isMove ? L10n.f("op.move_title", "Перемещение (%d)", sources.count) : L10n.f("op.copy_title", "Копирование (%d)", sources.count)
 
         let request = FileOperationRequest(
             kind: isMove ? .move : .copy,
@@ -111,7 +111,7 @@ public final class OperationsCoordinator: ObservableObject {
         guard let workspace else { return }
         let name = directoryName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {
-            errorMessage = "Введите имя каталога"
+            errorMessage = L10n.t("op.enter_dir_name", "Введите имя каталога")
             return
         }
         let parentURL = workspace.activePane.currentURL
@@ -120,7 +120,7 @@ public final class OperationsCoordinator: ObservableObject {
             _ = try worker.createDirectory(named: name, in: parentURL)
             dismissDialog()
             workspace.activePane.reload(preservingSelection: true)
-            workspace.postNotification("Создан каталог: \(name)")
+            workspace.postNotification(L10n.f("op.dir_created", "Создан каталог: %@", name))
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -138,7 +138,7 @@ public final class OperationsCoordinator: ObservableObject {
 
         let request = FileOperationRequest(
             kind: permanent ? .delete : .trash,
-            title: permanent ? "Удаление (\(urls.count))" : "В Корзину (\(urls.count))",
+            title: permanent ? L10n.f("op.delete_title", "Удаление (%d)", urls.count) : L10n.f("op.trash_title", "В Корзину (%d)", urls.count),
             sources: urls
         )
         dismissDialog()
@@ -155,7 +155,7 @@ public final class OperationsCoordinator: ObservableObject {
                 pane.selectedIDs.subtract(deletedIDs)
                 pane.reload(preservingSelection: true)
                 workspace.postNotification(
-                    permanent ? "Удалено безвозвратно: \(urls.count)" : "Перемещено в Корзину: \(urls.count)"
+                    permanent ? L10n.f("op.deleted_perm", "Удалено безвозвратно: %d", urls.count) : L10n.f("op.trashed_count", "Перемещено в Корзину: %d", urls.count)
                 )
             case .failed(let message):
                 pane.reload(preservingSelection: true)
@@ -164,14 +164,14 @@ public final class OperationsCoordinator: ObservableObject {
                     self.deleteTrashUnsupported = true
                     self.errorMessage = nil
                     self.activeDialog = .delete(permanent: true)
-                    workspace.postNotification("Том не поддерживает Корзину — подтвердите безвозвратное удаление")
+                    workspace.postNotification(L10n.t("op.trash_unsupported_confirm", "Том не поддерживает Корзину — подтвердите безвозвратное удаление"))
                 } else {
                     self.errorMessage = message
-                    workspace.postNotification("Ошибка удаления: \(message)")
+                    workspace.postNotification(L10n.f("op.delete_error", "Ошибка удаления: %@", message))
                 }
             case .cancelled:
                 pane.reload(preservingSelection: true)
-                workspace.postNotification("Удаление отменено")
+                workspace.postNotification(L10n.t("op.delete_cancelled", "Удаление отменено"))
             case .queued, .running:
                 break
             }
@@ -203,7 +203,7 @@ public final class OperationsCoordinator: ObservableObject {
         guard let workspace, !urls.isEmpty else { return }
         let request = FileOperationRequest(
             kind: isCopy ? .copy : .move,
-            title: isCopy ? "Копирование (\(urls.count))" : "Перемещение (\(urls.count))",
+            title: isCopy ? L10n.f("op.copy_title", "Копирование (%d)", urls.count) : L10n.f("op.move_title", "Перемещение (%d)", urls.count),
             sources: urls,
             destinationDirectory: destinationURL.standardizedFileURL
         )

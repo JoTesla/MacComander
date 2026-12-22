@@ -37,24 +37,24 @@ public struct OperationDialogsView: View {
     }
 
     private func copyOrMoveContent(isMove: Bool) -> some View {
-        let title = isMove ? "Переместить (F6)" : "Копировать (F5)"
-        let actionTitle = isMove ? "Переместить" : "Копировать"
+        let title = isMove ? L10n.t("sheet.op.move_title", "Переместить (F6)") : L10n.t("sheet.op.copy_title", "Копировать (F5)")
+        let actionTitle = isMove ? L10n.t("sheet.op.move", "Переместить") : L10n.t("sheet.op.copy", "Копировать")
         return Group {
             Text(title)
                 .font(.headline)
-            Text("Объектов: \(coordinator.targetItems.count)")
+            Text(L10n.f("sheet.op.items_count", "Объектов: %d", coordinator.targetItems.count))
                 .font(.subheadline)
                 .foregroundStyle(appTheme.resolvedSecondaryText)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Путь назначения:")
+                Text(L10n.t("sheet.op.dest_path", "Путь назначения:"))
                     .font(.caption)
-                TextField("/путь/назначения", text: $coordinator.destinationPath)
+                TextField(L10n.t("sheet.op.dest_placeholder", "/путь/назначения"), text: $coordinator.destinationPath)
                     .themedSheetField(appTheme)
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Маска фильтра (например *.jpg; *.png):")
+                Text(L10n.t("sheet.op.mask_label", "Маска фильтра (например *.jpg; *.png):"))
                     .font(.caption)
                 TextField("*.*", text: $coordinator.maskPattern)
                     .themedSheetField(appTheme)
@@ -62,7 +62,7 @@ public struct OperationDialogsView: View {
 
             HStack {
                 Spacer()
-                Button("Отмена") {
+                Button(L10n.t("common.cancel", "Отмена")) {
                     coordinator.dismissDialog()
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
@@ -77,23 +77,23 @@ public struct OperationDialogsView: View {
 
     private var createDirectoryContent: some View {
         Group {
-            Text("Создать каталог (F7)")
+            Text(L10n.t("sheet.op.mkdir_title", "Создать каталог (F7)"))
                 .font(.headline)
-            Text("Можно указать вложенный путь, например: 2026/12/Project_A")
+            Text(L10n.t("sheet.op.mkdir_hint", "Можно указать вложенный путь, например: 2026/12/Project_A"))
                 .font(.caption)
                 .foregroundStyle(appTheme.resolvedSecondaryText)
-            TextField("Имя каталога", text: $coordinator.directoryName)
+            TextField(L10n.t("sheet.op.mkdir_placeholder", "Имя каталога"), text: $coordinator.directoryName)
                 .themedSheetField(appTheme)
                 .onSubmit {
                     coordinator.confirmCreateDirectory()
                 }
             HStack {
                 Spacer()
-                Button("Отмена") {
+                Button(L10n.t("common.cancel", "Отмена")) {
                     coordinator.dismissDialog()
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
-                Button("Создать") {
+                Button(L10n.t("sheet.op.create", "Создать")) {
                     coordinator.confirmCreateDirectory()
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
@@ -104,19 +104,19 @@ public struct OperationDialogsView: View {
 
     private func deleteContent(permanent: Bool) -> some View {
         let title = coordinator.deleteTrashUnsupported
-            ? "Удалить безвозвратно?"
-            : (permanent ? "Удалить безвозвратно (Shift+F8)?" : "Переместить в Корзину (F8)?")
-        let buttonTitle = permanent ? "Удалить навсегда" : "В Корзину"
+            ? L10n.t("sheet.op.delete_perm_short", "Удалить безвозвратно?")
+            : (permanent ? L10n.t("sheet.op.delete_perm_title", "Удалить безвозвратно (Shift+F8)?") : L10n.t("sheet.op.delete_trash_title", "Переместить в Корзину (F8)?"))
+        let buttonTitle = permanent ? L10n.t("analyzer.delete_permanently", "Удалить навсегда") : L10n.t("sheet.op.to_trash", "В Корзину")
         return Group {
             Text(title)
                 .font(.headline)
                 .foregroundStyle(permanent ? Color.red : appTheme.resolvedPrimaryText)
             if coordinator.deleteTrashUnsupported {
-                Text("Сетевой или внешний том не поддерживает Корзину. Файлы будут удалены немедленно без возможности восстановления.")
+                Text(L10n.t("sheet.op.trash_unsupported_hint", "Сетевой или внешний том не поддерживает Корзину. Файлы будут удалены немедленно без возможности восстановления."))
                     .font(.caption)
                     .foregroundStyle(Color.orange)
             }
-            Text("Будет затронуто объектов: \(coordinator.targetItems.count)")
+            Text(L10n.f("sheet.op.affected_count", "Будет затронуто объектов: %d", coordinator.targetItems.count))
                 .font(.subheadline)
             if coordinator.targetItems.count <= 5 {
                 VStack(alignment: .leading, spacing: 2) {
@@ -131,7 +131,7 @@ public struct OperationDialogsView: View {
             }
             HStack {
                 Spacer()
-                Button("Отмена") {
+                Button(L10n.t("common.cancel", "Отмена")) {
                     coordinator.dismissDialog()
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
@@ -158,24 +158,24 @@ public struct ConflictResolutionSheet: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Файл уже существует")
+            Text(L10n.t("sheet.conflict.title", "Файл уже существует"))
                 .font(.headline)
             Text(conflict.destinationURL.lastPathComponent)
                 .font(.subheadline.weight(.semibold))
 
             HStack(spacing: 16) {
-                metaBlock(title: "Источник", size: conflict.sourceSize, date: conflict.sourceDate)
+                metaBlock(title: L10n.t("sheet.conflict.source", "Источник"), size: conflict.sourceSize, date: conflict.sourceDate)
                 ThemedSheetDivider(theme: appTheme).frame(height: 44)
-                metaBlock(title: "Назначение", size: conflict.destinationSize, date: conflict.destinationDate)
+                metaBlock(title: L10n.t("sheet.conflict.destination", "Назначение"), size: conflict.destinationSize, date: conflict.destinationDate)
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Переименовать копируемый файл:")
+                Text(L10n.t("sheet.conflict.rename_prompt", "Переименовать копируемый файл:"))
                     .font(.caption)
                 HStack {
-                    TextField("Новое имя", text: $coordinator.renameConflictInput)
+                    TextField(L10n.t("sheet.conflict.new_name", "Новое имя"), text: $coordinator.renameConflictInput)
                         .themedSheetField(appTheme)
-                    Button("Переименовать") {
+                    Button(L10n.t("sheet.rename.apply", "Переименовать")) {
                         coordinator.resolveConflict(.rename(coordinator.renameConflictInput))
                     }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
@@ -188,23 +188,23 @@ public struct ConflictResolutionSheet: View {
             }
 
             HStack(spacing: 8) {
-                Button("Заменить") { coordinator.resolveConflict(.replace) }
+                Button(L10n.t("common.replace", "Заменить")) { coordinator.resolveConflict(.replace) }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
-                Button("Заменить все") { coordinator.resolveConflict(.replaceAll) }
+                Button(L10n.t("sheet.conflict.replace_all", "Заменить все")) { coordinator.resolveConflict(.replaceAll) }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
-                Button("Пропустить") { coordinator.resolveConflict(.skip) }
+                Button(L10n.t("sheet.conflict.skip", "Пропустить")) { coordinator.resolveConflict(.skip) }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
-                Button("Пропустить все") { coordinator.resolveConflict(.skipAll) }
+                Button(L10n.t("sheet.conflict.skip_all", "Пропустить все")) { coordinator.resolveConflict(.skipAll) }
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
             }
 
             HStack {
-                Button("Перезаписать только старые") {
+                Button(L10n.t("sheet.conflict.overwrite_older", "Перезаписать только старые")) {
                     coordinator.resolveConflict(.overwriteOlder)
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                 Spacer()
-                Button("Отмена") {
+                Button(L10n.t("common.cancel", "Отмена")) {
                     coordinator.cancelConflict()
                 }
                 .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))

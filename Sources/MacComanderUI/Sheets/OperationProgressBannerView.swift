@@ -29,7 +29,7 @@ public struct OperationProgressBannerView: View {
                         .font(.system(size: max(11, scale.fontSize - 1), weight: .semibold))
                         .lineLimit(1)
                     Spacer()
-                    Button(store.isMinimized ? "Развернуть" : "Свернуть") {
+                    Button(store.isMinimized ? L10n.t("op.banner.expand", "Развернуть") : L10n.t("op.banner.collapse", "Свернуть")) {
                         store.isMinimized.toggle()
                     }
                     .buttonStyle(.borderless)
@@ -47,7 +47,7 @@ public struct OperationProgressBannerView: View {
                                 Text(speedAndETA(for: snapshot))
                                     .font(.system(size: max(10, scale.fontSize - 2)).monospacedDigit())
                                     .foregroundStyle(Color.secondary)
-                                Button("Отменить") {
+                                Button(L10n.t("common.cancel", "Отменить")) {
                                     onCancel(snapshot.id)
                                 }
                                 .buttonStyle(.borderless)
@@ -70,14 +70,14 @@ public struct OperationProgressBannerView: View {
         if snapshots.count == 1, let first = snapshots.first {
             return first.title
         }
-        return "Выполняется операций: \(snapshots.count)"
+        return L10n.f("op.banner.running_count", "Выполняется операций: %d", snapshots.count)
     }
 
     private func speedAndETA(for snapshot: OperationProgressSnapshot) -> String {
         let mbPerSec = snapshot.bytesPerSecond / 1_048_576.0
-        let speedText = String(format: "%.1f МБ/с", mbPerSec)
+        let speedText = L10n.f("op.banner.speed", "%.1f МБ/с", mbPerSec)
         if let eta = snapshot.estimatedRemainingSeconds, eta.isFinite, eta >= 0 {
-            return "\(speedText) • ~\(Int(ceil(eta))) с"
+            return L10n.f("op.banner.speed_eta", "%@ • ~%d с", speedText, Int(ceil(eta)))
         }
         return speedText
     }

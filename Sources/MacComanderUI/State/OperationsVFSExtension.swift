@@ -51,7 +51,7 @@ extension OperationsCoordinator {
                     )
                 case (.remote, .local(let destDir)):
                     guard let netProvider else {
-                        throw VFSError.connectionFailed("Сетевой провайдер не инициализирован")
+                        throw VFSError.connectionFailed(L10n.t("vfs.err_net_provider_uninit", "Сетевой провайдер не инициализирован"))
                     }
                     let targetFile = destDir.appendingPathComponent(item.name)
                     try await netProvider.copyOut(item: item, to: targetFile, overwrite: false)
@@ -65,7 +65,7 @@ extension OperationsCoordinator {
                         overwrite: false
                     )
                 default:
-                    throw VFSError.unsupportedOperation("Копирование между \(srcLoc.displayPath) и \(dstLoc.displayPath) не поддерживается")
+                    throw VFSError.unsupportedOperation(L10n.f("vfs.err_copy_unsupported", "Копирование между %@ и %@ не поддерживается", srcLoc.displayPath, dstLoc.displayPath))
                 }
             }
         }
@@ -77,13 +77,13 @@ extension OperationsCoordinator {
                 work.cancel()
             }
             errorMessage = nil
-            workspace.postNotification("Скопировано объектов (VFS): \(items.filter { !$0.isParentEntry }.count)")
+            workspace.postNotification(L10n.f("vfs.copied_count", "Скопировано объектов (VFS): %d", items.filter { !$0.isParentEntry }.count))
             destinationPane.reload(preservingSelection: true)
         } catch is CancellationError {
-            workspace.postNotification("Операция VFS отменена")
+            workspace.postNotification(L10n.t("vfs.op_cancelled", "Операция VFS отменена"))
         } catch {
             errorMessage = error.localizedDescription
-            workspace.postNotification("Ошибка VFS: \(error.localizedDescription)")
+            workspace.postNotification(L10n.f("vfs.error", "Ошибка VFS: %@", error.localizedDescription))
         }
     }
 

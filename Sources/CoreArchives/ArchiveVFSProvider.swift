@@ -17,7 +17,7 @@ public struct ArchiveVFSProvider: VFSProvider, Sendable {
 
     public func listDirectory(at location: VFSLocation, includeHidden: Bool) async throws -> [FileItem] {
         guard case .archive(let archiveURL, let rawInner) = location else {
-            throw VFSError.invalidLocation("Ожидался путь внутри архива: \(location.displayPath)")
+            throw VFSError.invalidLocation(L10n.f("archive.err.expected_archive_path", "Ожидался путь внутри архива: %@", location.displayPath))
         }
         guard let format = ArchiveFormat.detect(url: archiveURL) else {
             throw VFSError.archiveCorrupted(archiveURL.path)
@@ -115,7 +115,7 @@ public struct ArchiveVFSProvider: VFSProvider, Sendable {
             try await extractGzip(archiveURL: archiveURL, to: dest, overwrite: overwrite)
         case .sevenZip:
             guard ArchiveProcessRunner.isSevenZipAvailable else {
-                throw VFSError.unsupportedOperation("7z не установлен")
+                throw VFSError.unsupportedOperation(L10n.t("archive.err.7z_missing", "7z не установлен"))
             }
             var args = ["x", overwrite ? "-aoa" : "-aos", "-y", "-o\(dest.path)", "--", archiveURL.path]
             if !inner.isEmpty { args.append(inner) }
@@ -133,12 +133,12 @@ public struct ArchiveVFSProvider: VFSProvider, Sendable {
             throw VFSError.archiveCorrupted(archiveURL.path)
         }
         if format.isReadOnly {
-            throw VFSError.unsupportedOperation("Добавление файлов в .gz не поддерживается")
+            throw VFSError.unsupportedOperation(L10n.t("archive.err.gz_readonly", "Добавление файлов в .gz не поддерживается"))
         }
 
         let inner = ArchiveListingParser.normalizeInnerPath(rawInner)
         if !inner.isEmpty && !Self.isSafeArchivePath(inner) {
-            throw VFSError.invalidLocation("Небезопасный путь назначения в архиве: \(inner)")
+            throw VFSError.invalidLocation(L10n.f("archive.err.unsafe_dest", "Небезопасный путь назначения в архиве: %@", inner))
         }
         let src = localSourceURL.standardizedFileURL
         let fm = FileManager.default
@@ -183,7 +183,7 @@ public struct ArchiveVFSProvider: VFSProvider, Sendable {
             )
         case .sevenZip:
             guard ArchiveProcessRunner.isSevenZipAvailable else {
-                throw VFSError.unsupportedOperation("7z не установлен")
+                throw VFSError.unsupportedOperation(L10n.t("archive.err.7z_missing", "7z не установлен"))
             }
             result = try await runner.run(
                 executablePath: ArchiveProcessRunner.sevenZipPath,
@@ -191,21 +191,21 @@ public struct ArchiveVFSProvider: VFSProvider, Sendable {
                 currentDirectory: workingDir
             )
         case .tgz, .gz:
-            throw VFSError.unsupportedOperation("Формат не поддерживается")
+            throw VFSError.unsupportedOperation(L10n.t("archive.err.format_unsupported", "Формат не поддерживается"))
         }
         guard result.exitCode == 0 else { throw VFSError.ioError(result.stderrString) }
     }
 
     public func createDirectory(named name: String, in parent: VFSLocation) async throws -> VFSLocation {
-        throw VFSError.unsupportedOperation("Создание папок напрямую внутри архива не поддерживается")
+        throw VFSError.unsupportedOperation(L10n.t("archive.err.mkdir_unsupported", "Создание папок напрямую внутри архива не поддерживается"))
     }
 
     public func deleteItem(at location: VFSLocation) async throws {
-        throw VFSError.unsupportedOperation("Удаление отдельных записей архива не поддерживается")
+        throw VFSError.unsupportedOperation(L10n.t("archive.err.delete_unsupported", "Удаление отдельных записей архива не поддерживается"))
     }
 
     public func renameItem(at location: VFSLocation, to newName: String) async throws -> VFSLocation {
-        throw VFSError.unsupportedOperation("Переименование внутри архива не поддерживается")
+        throw VFSError.unsupportedOperation(L10n.t("archive.err.rename_unsupported", "Переименование внутри архива не поддерживается"))
     }
 
     public func exists(at location: VFSLocation) async -> Bool {
@@ -283,7 +283,7 @@ public struct ArchiveVFSProvider: VFSProvider, Sendable {
             guard res.exitCode == 0 else { throw VFSError.archiveCorrupted(res.stderrString) }
             return ArchiveListingParser.parseBsdtarListing(res.stdoutString)
         case .sevenZip:
-            guard ArchiveProcessRunner.isSevenZipAvailable else { throw VFSError.unsupportedOperation("7z не установлен") }
+            guard ArchiveProcessRunner.isSevenZipAvailable else { throw VFSError.unsupportedOperation(L10n.t("archive.err.7z_missing", "7z не установлен")) }
             let res = try await runner.run(executablePath: ArchiveProcessRunner.sevenZipPath, arguments: ["l", "-slt", "--", archiveURL.path])
             guard res.exitCode == 0 else { throw VFSError.archiveCorrupted(res.stderrString) }
             return ArchiveListingParser.parseSevenZipListing(res.stdoutString)

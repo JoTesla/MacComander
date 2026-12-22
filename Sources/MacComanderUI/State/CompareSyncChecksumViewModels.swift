@@ -1,3 +1,4 @@
+import CoreModels
 import CoreOperations
 import Foundation
 
@@ -90,7 +91,7 @@ public final class SyncDirsViewModel: ObservableObject {
     public func scan() async {
         isBusy = true
         errorMessage = nil
-        statusMessage = "Сканирование..."
+        statusMessage = L10n.t("sync.scanning", "Сканирование...")
         defer { isBusy = false }
         do {
             let scanned = try await engine.scan(
@@ -100,9 +101,9 @@ public final class SyncDirsViewModel: ObservableObject {
                 compareByContent: compareByContent
             )
             entries = scanned
-            statusMessage = "Найдено файлов: \(scanned.count)"
+            statusMessage = L10n.f("sync.found_files", "Найдено файлов: %d", scanned.count)
         } catch is CancellationError {
-            statusMessage = "Отменено"
+            statusMessage = L10n.t("common.cancelled", "Отменено")
         } catch {
             errorMessage = error.localizedDescription
             statusMessage = ""
@@ -135,9 +136,9 @@ public final class SyncDirsViewModel: ObservableObject {
                 leftRoot: leftRoot,
                 rightRoot: rightRoot
             )
-            var summary = "Скопировано: \(result.copiedCount)"
+            var summary = L10n.f("sync.copied_count", "Скопировано: %d", result.copiedCount)
             if !result.skippedConflicts.isEmpty {
-                summary += ", пропущено (конфликт): \(result.skippedConflicts.count)"
+                summary += L10n.f("sync.skipped_conflicts", ", пропущено (конфликт): %d", result.skippedConflicts.count)
             }
             if !result.errors.isEmpty {
                 errorMessage = result.errors.joined(separator: "; ")
@@ -148,7 +149,7 @@ public final class SyncDirsViewModel: ObservableObject {
             statusMessage = summary
             return result
         } catch is CancellationError {
-            statusMessage = "Отменено"
+            statusMessage = L10n.t("common.cancelled", "Отменено")
             isBusy = false
             return nil
         } catch {

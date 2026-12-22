@@ -1,3 +1,4 @@
+import CoreModels
 import Foundation
 
 /// Режим преобразования регистра итогового имени файла.
@@ -10,11 +11,11 @@ public enum CaseTransformMode: String, CaseIterable, Codable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .unchanged: return "Без изменений"
-        case .lowercase: return "нижний регистр"
-        case .uppercase: return "ВЕРХНИЙ РЕГИСТР"
-        case .firstUpper: return "Первая заглавная"
-        case .titleCase: return "Каждое Слово С Заглавной"
+        case .unchanged: return L10n.t("rename.case.unchanged", "Без изменений")
+        case .lowercase: return L10n.t("rename.case.lowercase", "нижний регистр")
+        case .uppercase: return L10n.t("rename.case.uppercase", "ВЕРХНИЙ РЕГИСТР")
+        case .firstUpper: return L10n.t("rename.case.first_upper", "Первая заглавная")
+        case .titleCase: return L10n.t("rename.case.title_case", "Каждое Слово С Заглавной")
         }
     }
 

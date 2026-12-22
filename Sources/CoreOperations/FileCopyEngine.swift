@@ -64,7 +64,7 @@ struct FileCopyEngine: Sendable {
 
         if fileType == mode_t(S_IFDIR) {
             if isSameOrDescendant(target: dst, of: src) {
-                throw VFSError.invalidLocation("Нельзя копировать или перемещать папку внутрь самой себя: \(src.path)")
+                throw VFSError.invalidLocation(L10n.f("op.err.copy_into_self", "Нельзя копировать или перемещать папку внутрь самой себя: %@", src.path))
             }
             try autoreleasepool {
                 try fm.createDirectory(at: dst, withIntermediateDirectories: true)
@@ -141,13 +141,13 @@ struct FileCopyEngine: Sendable {
 
     func validateNotSameObject(sourceURL: URL, sourceStat: Darwin.stat, destinationURL: URL) throws {
         if sourceURL.standardizedFileURL.path == destinationURL.standardizedFileURL.path {
-            throw VFSError.invalidLocation("Нельзя копировать или перемещать объект сам на себя: \(sourceURL.path)")
+            throw VFSError.invalidLocation(L10n.f("op.err.same_object", "Нельзя копировать или перемещать объект сам на себя: %@", sourceURL.path))
         }
         var dstStat = Darwin.stat()
         if Darwin.lstat(destinationURL.path, &dstStat) == 0,
            dstStat.st_dev == sourceStat.st_dev,
            dstStat.st_ino == sourceStat.st_ino {
-            throw VFSError.invalidLocation("Нельзя копировать или перемещать объект сам на себя: \(sourceURL.path)")
+            throw VFSError.invalidLocation(L10n.f("op.err.same_object", "Нельзя копировать или перемещать объект сам на себя: %@", sourceURL.path))
         }
     }
 

@@ -130,7 +130,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
         selectedProfileID = nil
         selectedDiscoveredServiceID = service.id
         errorMessage = nil
-        statusMessage = "Определение адреса: \(service.displayName)..."
+        statusMessage = L10n.f("remote.resolving_host", "Определение адреса: %@...", service.displayName)
     }
 
     /// Подставляет устройство, найденное по Bonjour в локальной сети.
@@ -146,7 +146,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
         quickAddress = formatted
         lastSyncedQuickAddress = formatted
         errorMessage = nil
-        statusMessage = "Выбрано устройство: \(service.displayName)"
+        statusMessage = L10n.f("remote.device_selected", "Выбрано устройство: %@", service.displayName)
     }
 
     private func applyQuickAddressIfNeeded() -> Bool {
@@ -163,7 +163,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
         guard applyQuickAddressIfNeeded() else { return nil }
         let host = draftHost.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !host.isEmpty else {
-            errorMessage = "Укажите адрес сервера (например, smb://192.168.1.1/usb)"
+            errorMessage = L10n.t("remote.enter_host", "Укажите адрес сервера (например, smb://192.168.1.1/usb)")
             return nil
         }
         let targetID = selectedProfileID ?? UUID()
@@ -202,7 +202,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
             profiles = try profilesStore.loadProfiles()
             selectedProfileID = profile.id
             errorMessage = nil
-            statusMessage = "Сохранено: \(profile.name)"
+            statusMessage = L10n.f("remote.saved_profile", "Сохранено: %@", profile.name)
             return profile
         } catch {
             errorMessage = error.localizedDescription
@@ -225,7 +225,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
             } else {
                 startNewProfile()
             }
-            statusMessage = "Профиль удалён"
+            statusMessage = L10n.t("remote.profile_deleted", "Профиль удалён")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -236,7 +236,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
     public func connect(to pane: FilePaneViewModel) -> Bool {
         guard applyQuickAddressIfNeeded(), let profile = saveDraft() else { return false }
         if profile.protocolType == .smb {
-            statusMessage = "Запуск подключения SMB..."
+            statusMessage = L10n.t("remote.starting_smb", "Запуск подключения SMB...")
             return true
         }
         openRemoteVFS(profile: profile, in: pane)
@@ -265,7 +265,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
         }
         isConnecting = true
         errorMessage = nil
-        statusMessage = "Подключение к \(profile.host)..."
+        statusMessage = L10n.f("remote.connecting_to", "Подключение к %@...", profile.host)
         defer { isConnecting = false }
 
         let storedPass = profile.useAnonymous
@@ -275,7 +275,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
             let result = try await smbMounter.mount(profile: profile, password: storedPass)
             onVolumesChanged?()
             _ = pane.navigate(to: result.targetDirectoryURL)
-            statusMessage = "Подключено: \(result.targetDirectoryURL.lastPathComponent)"
+            statusMessage = L10n.f("remote.connected_to", "Подключено: %@", result.targetDirectoryURL.lastPathComponent)
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -288,7 +288,7 @@ public final class RemoteConnectionsViewModel: ObservableObject {
         let provider = networkProviderOverride ?? NetworkVFSProvider(profilesStore: profilesStore, credentialsStore: credentialsStore)
         pane.setNetworkProvider(provider)
         pane.openVFSLocation(.remote(profileID: profile.id, path: profile.initialPath))
-        statusMessage = "Подключено: \(profile.name)"
+        statusMessage = L10n.f("remote.connected_to", "Подключено: %@", profile.name)
     }
 
     public static func keychainService(for profileID: UUID) -> String { "com.maccomander.remote.\(profileID.uuidString)" }

@@ -1,11 +1,19 @@
+import CoreModels
 import CoreOperations
 import Darwin
 import Foundation
 
 /// Режим окна контрольных сумм.
 public enum ChecksumMode: String, CaseIterable, Sendable {
-    case create = "Создать манифест"
-    case verify = "Проверить"
+    case create = "create"
+    case verify = "verify"
+
+    public var title: String {
+        switch self {
+        case .create: return L10n.t("checksum.mode_create", "Создать манифест")
+        case .verify: return L10n.t("checksum.mode_verify", "Проверить")
+        }
+    }
 }
 
 /// Модель состояния окна контрольных сумм (`SHA256`, `MD5`, `CRC32/.sfv`) с защитой от перезаписи.
@@ -45,10 +53,10 @@ public final class ChecksumViewModel: ObservableObject {
     /// Проверяет допустимость имени файла манифеста (запрет path traversal и пустых имён).
     public static func validateManifestFileName(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return "Имя файла манифеста не может быть пустым" }
-        if trimmed == "." || trimmed == ".." { return "Недопустимое имя файла: \(trimmed)" }
+        if trimmed.isEmpty { return L10n.t("checksum.err_empty_name", "Имя файла манифеста не может быть пустым") }
+        if trimmed == "." || trimmed == ".." { return L10n.f("checksum.err_invalid_name", "Недопустимое имя файла: %@", trimmed) }
         if trimmed.hasPrefix("/") || trimmed.contains("/") || trimmed.contains("\\") {
-            return "Имя манифеста не должно содержать разделители пути"
+            return L10n.t("checksum.err_name_separators", "Имя манифеста не должно содержать разделители пути")
         }
         return nil
     }
@@ -83,19 +91,19 @@ public final class ChecksumViewModel: ObservableObject {
             )
             manifestPreview = text
             guard let outputURL = resolvedOutputURL else {
-                statusMessage = "Рассчитано файлов: \(filesToHash.count)"
+                statusMessage = L10n.f("checksum.calculated_count", "Рассчитано файлов: %d", filesToHash.count)
                 return
             }
             let saved = try await Self.writeExclusive(text: text, to: outputURL)
             if saved {
-                statusMessage = "Сохранено: \(outputURL.lastPathComponent)"
+                statusMessage = L10n.f("remote.saved_profile", "Сохранено: %@", outputURL.lastPathComponent)
             } else {
                 pendingOverwriteURL = outputURL
                 pendingManifestText = text
-                statusMessage = "Файл уже существует: подтвердите замену"
+                statusMessage = L10n.t("checksum.exists_confirm", "Файл уже существует: подтвердите замену")
             }
         } catch is CancellationError {
-            statusMessage = "Отменено"
+            statusMessage = L10n.t("common.cancelled", "Отменено")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -111,9 +119,9 @@ public final class ChecksumViewModel: ObservableObject {
             try await Self.writeAtomicReplace(text: text, to: outputURL)
             pendingOverwriteURL = nil
             pendingManifestText = nil
-            statusMessage = "Перезаписано: \(outputURL.lastPathComponent)"
+            statusMessage = L10n.f("checksum.overwritten", "Перезаписано: %@", outputURL.lastPathComponent)
         } catch is CancellationError {
-            statusMessage = "Отменено"
+            statusMessage = L10n.t("common.cancelled", "Отменено")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -122,12 +130,12 @@ public final class ChecksumViewModel: ObservableObject {
     public func cancelOverwriteManifest() {
         pendingOverwriteURL = nil
         pendingManifestText = nil
-        statusMessage = "Сохранение отменено"
+        statusMessage = L10n.t("checksum.save_cancelled", "Сохранение отменено")
     }
 
     public func verify(manifestURL: URL? = nil) async {
         guard let target = manifestURL ?? verifyManifestURL else {
-            errorMessage = "Не выбран файл манифеста (.sha256 / .md5 / .sfv)"
+            errorMessage = L10n.t("checksum.no_manifest", "Не выбран файл манифеста (.sha256 / .md5 / .sfv)")
             return
         }
         isBusy = true
@@ -138,9 +146,9 @@ public final class ChecksumViewModel: ObservableObject {
             let verified = try await engine.verifyManifest(at: target, baseDirectory: baseDirectory)
             verificationResults = verified
             let okCount = verified.filter { $0.status == .ok }.count
-            statusMessage = "OK: \(okCount) из \(verified.count)"
+            statusMessage = L10n.f("checksum.ok_count", "OK: %d из %d", okCount, verified.count)
         } catch is CancellationError {
-            statusMessage = "Отменено"
+            statusMessage = L10n.t("common.cancelled", "Отменено")
         } catch {
             errorMessage = error.localizedDescription
         }

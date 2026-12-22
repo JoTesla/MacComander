@@ -24,19 +24,19 @@ public struct MaskSelectionSheetView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(isSelecting ? "Выделить по маске" : "Снять выделение по маске")
+            Text(isSelecting ? L10n.t("sheet.mask.select_title", "Выделить по маске") : L10n.t("sheet.mask.deselect_title", "Снять выделение по маске"))
                 .font(.headline)
                 .foregroundStyle(appTheme.resolvedPrimaryText)
-            TextField("Например: *.txt; invoice_*", text: $pattern)
+            TextField(L10n.t("sheet.mask.placeholder", "Например: *.txt; invoice_*"), text: $pattern)
                 .themedSheetField(appTheme)
                 .frame(width: 300)
                 .onSubmit(onApply)
             HStack {
                 Spacer()
-                Button("Отмена", action: onCancel)
+                Button(L10n.t("common.cancel", "Отмена"), action: onCancel)
                     .buttonStyle(ThemedSheetButtonStyle(variant: .secondary, theme: appTheme))
                     .keyboardShortcut(.cancelAction)
-                Button("Применить", action: onApply)
+                Button(L10n.t("common.apply", "Применить"), action: onApply)
                     .buttonStyle(ThemedSheetButtonStyle(variant: .primary, theme: appTheme))
                     .keyboardShortcut(.defaultAction)
             }

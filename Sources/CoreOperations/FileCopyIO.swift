@@ -152,7 +152,7 @@ internal enum FileCopyIO {
                 throw posixError(errno, path: path)
             }
             if n == 0 {
-                throw VFSError.ioError("Прервана запись во временный файл: \(path)")
+                throw VFSError.ioError(L10n.f("op.err.write_interrupted", "Прервана запись во временный файл: %@", path))
             }
             totalWritten += n
         }

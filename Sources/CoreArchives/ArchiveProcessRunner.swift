@@ -70,7 +70,7 @@ public struct ArchiveProcessRunner: Sendable {
     ) async throws -> ArchiveProcessResult {
         try Task.checkCancellation()
         guard FileManager.default.isExecutableFile(atPath: executablePath) else {
-            throw VFSError.unsupportedOperation("Утилита не найдена: \(executablePath)")
+            throw VFSError.unsupportedOperation(L10n.f("archive.err.tool_not_found", "Утилита не найдена: %@", executablePath))
         }
 
         let process = makeProcess(executablePath: executablePath, arguments: arguments, currentDirectory: currentDirectory)
@@ -117,7 +117,7 @@ public struct ArchiveProcessRunner: Sendable {
                     outDone.notify(queue: DispatchQueue.global(qos: .userInitiated)) {
                         let data = buffers.withLock { $0 }
                         if data.overflow {
-                            continuation.resume(throwing: VFSError.ioError("Превышен лимит вывода процесса (\(maxStdoutBytes) байт)"))
+                            continuation.resume(throwing: VFSError.ioError(L10n.f("archive.err.output_limit", "Превышен лимит вывода процесса (%d байт)", maxStdoutBytes)))
                         } else {
                             continuation.resume(returning: ArchiveProcessResult(
                                 exitCode: finished.terminationStatus, stdout: data.out, stderr: data.err
@@ -154,10 +154,10 @@ public struct ArchiveProcessRunner: Sendable {
     ) async throws -> ArchiveProcessResult {
         try Task.checkCancellation()
         guard FileManager.default.isExecutableFile(atPath: executablePath) else {
-            throw VFSError.unsupportedOperation("Утилита не найдена: \(executablePath)")
+            throw VFSError.unsupportedOperation(L10n.f("archive.err.tool_not_found", "Утилита не найдена: %@", executablePath))
         }
         guard FileManager.default.createFile(atPath: outputFileURL.path, contents: nil) else {
-            throw VFSError.ioError("Не удалось создать временный файл: \(outputFileURL.path)")
+            throw VFSError.ioError(L10n.f("sync.err.temp_create_failed", "Не удалось создать временный файл: %@", outputFileURL.path))
         }
         let outputHandle = try FileHandle(forWritingTo: outputFileURL)
         let process = makeProcess(executablePath: executablePath, arguments: arguments, currentDirectory: currentDirectory)

@@ -8,8 +8,8 @@ public enum PanelSide: String, CaseIterable, Codable, Sendable {
 
     public var title: String {
         switch self {
-        case .left: return "Левая панель"
-        case .right: return "Правая панель"
+        case .left: return L10n.t("pane.side.left", "Левая панель")
+        case .right: return L10n.t("pane.side.right", "Правая панель")
         }
     }
 

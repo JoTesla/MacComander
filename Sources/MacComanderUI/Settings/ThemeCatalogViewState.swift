@@ -81,7 +81,7 @@ final class ThemeCatalogViewState: ObservableObject {
                 if let cached = cachedCatalog {
                     catalogItems = cached.items
                     isError = false
-                    statusMessage = "Из кэша: \(cached.items.count) тем"
+                    statusMessage = L10n.f("settings.themes.from_cache", "Из кэша: %d тем", cached.items.count)
                     themeCacheLogger.info("Восстановлен кэш каталога \(source.rawValue, privacy: .public): \(cached.items.count) тем")
                 } else {
                     catalogItems = []
@@ -123,7 +123,7 @@ final class ThemeCatalogViewState: ObservableObject {
                 guard !Task.isCancelled else { return }
 
                 catalogItems = items
-                statusMessage = "Обновлено: \(items.count) тем"
+                statusMessage = L10n.f("settings.themes.updated_count", "Обновлено: %d тем", items.count)
                 isLoadingCatalog = false
                 themeCacheLogger.info("Каталог \(source.rawValue, privacy: .public) загружен: \(items.count) тем")
 

@@ -1,3 +1,4 @@
+import CoreModels
 import Foundation
 
 /// Тип элемента автодополнения в строке ввода встроенного терминала.
@@ -252,14 +253,14 @@ public enum TerminalCompletionEngine {
     private static func matchingHistoryItems(prefix: String, history: [String], limit: Int) -> [TerminalCompletionItem] {
         var result: [TerminalCompletionItem] = []; var seen = Set<String>()
         for entry in history.reversed() where entry.lowercased().hasPrefix(prefix.lowercased()) && entry != prefix && seen.insert(entry).inserted {
-            result.append(TerminalCompletionItem(id: "hist:\(entry)", displayText: entry, insertionText: entry, kind: .history, replacesFullInput: true, detail: "история"))
+            result.append(TerminalCompletionItem(id: "hist:\(entry)", displayText: entry, insertionText: entry, kind: .history, replacesFullInput: true, detail: L10n.t("terminal.history_detail", "история")))
             if result.count >= limit { break }
         }
         return result
     }
 
     private static func recentHistoryItems(history: [String], limit: Int) -> [TerminalCompletionItem] {
-        history.reversed().prefix(limit).map { TerminalCompletionItem(id: "hist:\($0)", displayText: $0, insertionText: $0, kind: .history, replacesFullInput: true, detail: "история") }
+        history.reversed().prefix(limit).map { TerminalCompletionItem(id: "hist:\($0)", displayText: $0, insertionText: $0, kind: .history, replacesFullInput: true, detail: L10n.t("terminal.history_detail", "история")) }
     }
 
     private static func indexFromUTF16Offset(_ offset: Int?, in text: String) -> String.Index {

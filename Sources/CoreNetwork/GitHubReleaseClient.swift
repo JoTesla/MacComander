@@ -20,19 +20,19 @@ public enum AppUpdateError: LocalizedError, Sendable, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .invalidReleaseResponse: return "Некорректный ответ GitHub Releases API."
-        case .httpError(let code): return "Ошибка HTTP \(code) при обращении к GitHub."
-        case .noStableRelease: return "Стабильный релиз пока не опубликован."
-        case .noDMGAssetFound: return "В релизе не найден образ .dmg для установки."
-        case .insecureDownloadURL: return "Ссылка на загрузку обновления должна использовать HTTPS."
-        case .checksumMismatch: return "Контрольная сумма SHA-256 загруженного образа не совпадает."
-        case .notRunningFromAppBundle: return "Автообновление доступно только при запуске из бандла .app."
-        case .readOnlyInstallLocation(let path): return "Нет прав на запись в папку «\(path)». Переместите приложение в /Applications."
-        case .mountFailed(let msg): return "Не удалось смонтировать образ DMG: \(msg)"
-        case .appNotFoundInDMG: return "Внутри образа DMG не найдено приложение MacComander.app."
-        case .invalidBundleSignature(let msg): return "Проверка подписи нового приложения не пройдена: \(msg)"
-        case .copyFailed(let msg): return "Не удалось скопировать новую версию: \(msg)"
-        case .helperLaunchFailed(let msg): return "Не удалось запустить установщик обновления: \(msg)"
+        case .invalidReleaseResponse: return L10n.t("update.err.invalid_response", "Некорректный ответ GitHub Releases API.")
+        case .httpError(let code): return L10n.f("update.err.http", "Ошибка HTTP %d при обращении к GitHub.", code)
+        case .noStableRelease: return L10n.t("update.err.no_stable", "Стабильный релиз пока не опубликован.")
+        case .noDMGAssetFound: return L10n.t("update.err.no_dmg", "В релизе не найден образ .dmg для установки.")
+        case .insecureDownloadURL: return L10n.t("update.err.insecure_url", "Ссылка на загрузку обновления должна использовать HTTPS.")
+        case .checksumMismatch: return L10n.t("update.err.checksum_mismatch", "Контрольная сумма SHA-256 загруженного образа не совпадает.")
+        case .notRunningFromAppBundle: return L10n.t("update.err.not_app_bundle", "Автообновление доступно только при запуске из бандла .app.")
+        case .readOnlyInstallLocation(let path): return L10n.f("update.err.read_only", "Нет прав на запись в папку «%@». Переместите приложение в /Applications.", path)
+        case .mountFailed(let msg): return L10n.f("update.err.mount_failed", "Не удалось смонтировать образ DMG: %@", msg)
+        case .appNotFoundInDMG: return L10n.t("update.err.app_not_in_dmg", "Внутри образа DMG не найдено приложение MacComander.app.")
+        case .invalidBundleSignature(let msg): return L10n.f("update.err.invalid_signature", "Проверка подписи нового приложения не пройдена: %@", msg)
+        case .copyFailed(let msg): return L10n.f("update.err.copy_failed", "Не удалось скопировать новую версию: %@", msg)
+        case .helperLaunchFailed(let msg): return L10n.f("update.err.helper_failed", "Не удалось запустить установщик обновления: %@", msg)
         }
     }
 }

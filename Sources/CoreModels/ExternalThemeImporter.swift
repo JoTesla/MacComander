@@ -9,10 +9,10 @@ public enum ThemeImportError: LocalizedError, Sendable, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .invalidEncoding: return "Файл темы не в кодировке UTF-8"
-        case .invalidJSON(let msg): return "Ошибка разбора JSON/JSONC: \(msg)"
-        case .unsupportedFormat(let msg): return "Неподдерживаемый формат темы: \(msg)"
-        case .invalidXML(let msg): return "Ошибка разбора XML-темы: \(msg)"
+        case .invalidEncoding: return L10n.t("theme_import.err.invalid_encoding", "Файл темы не в кодировке UTF-8")
+        case .invalidJSON(let msg): return L10n.f("theme_import.err.invalid_json", "Ошибка разбора JSON/JSONC: %@", msg)
+        case .unsupportedFormat(let msg): return L10n.f("theme_import.err.unsupported_format", "Неподдерживаемый формат темы: %@", msg)
+        case .invalidXML(let msg): return L10n.f("theme_import.err.invalid_xml", "Ошибка разбора XML-темы: %@", msg)
         }
     }
 }

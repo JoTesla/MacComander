@@ -220,7 +220,7 @@ public final class ListerViewModel: ObservableObject {
         if encoding != .utf8 {
             let enc: String.Encoding = encoding == .windows1251 ? .windowsCP1251 : .ascii
             if query.data(using: enc) == nil {
-                searchStatus = "Текст не представим в \(encoding.displayName)"
+                searchStatus = L10n.f("viewer.unrepresentable", "Текст не представим в %@", encoding.displayName)
                 return
             }
         }
@@ -234,7 +234,7 @@ public final class ListerViewModel: ObservableObject {
         }
         let startOffset = encoding == .utf8 ? Self.alignUTF8Start(rawStart, in: reader) : rawStart
         let currentEncoding = encoding
-        searchStatus = "Поиск..."
+        searchStatus = L10n.t("viewer.searching", "Поиск...")
 
         searchTask = Task { [weak self] in
             do {
@@ -250,10 +250,10 @@ public final class ListerViewModel: ObservableObject {
                     let jumpOffset = max(0, range.lowerBound - 128)
                     self.windowOffset = currentEncoding == .utf8 ? Self.alignUTF8Start(jumpOffset, in: reader) : jumpOffset
                     await self.refreshWindowAsync(isDarkMode: isDarkMode)
-                    self.searchStatus = String(format: "Найдено: 0x%08X", range.lowerBound)
+                    self.searchStatus = String(format: L10n.t("viewer.found_at", "Найдено: 0x%08X"), range.lowerBound)
                 } else {
                     self.lastMatchRange = nil
-                    self.searchStatus = "Больше совпадений не найдено"
+                    self.searchStatus = L10n.t("viewer.no_more_matches", "Больше совпадений не найдено")
                 }
             } catch is CancellationError {
                 return

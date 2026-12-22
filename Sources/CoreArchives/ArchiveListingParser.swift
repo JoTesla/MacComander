@@ -23,10 +23,10 @@ enum ArchiveListingParser {
         for entry in entries {
             let cleaned = stripLeadingDotSlash(entry.path)
             if !cleaned.isEmpty && !isSafeArchivePath(cleaned) {
-                throw VFSError.invalidLocation("Обнаружен небезопасный путь в архиве (Zip-Slip): \(entry.path)")
+                throw VFSError.invalidLocation(L10n.f("archive.err.unsafe_path", "Обнаружен небезопасный путь в архиве (Zip-Slip): %@", entry.path))
             }
             if entry.isSymlink {
-                throw VFSError.unsupportedOperation("Распаковка симлинков из архива заблокирована: \(entry.path)")
+                throw VFSError.unsupportedOperation(L10n.f("archive.err.symlink_blocked", "Распаковка симлинков из архива заблокирована: %@", entry.path))
             }
         }
     }

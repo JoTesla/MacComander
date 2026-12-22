@@ -53,14 +53,14 @@ public final class PTYTerminalSession: ObservableObject {
     public func start(initialDirectory: URL) {
         guard !isRunning else { return }
         let master = Darwin.posix_openpt(O_RDWR | O_NOCTTY)
-        guard master >= 0 else { appendSystemMessage("Ошибка: posix_openpt завершился с кодом \(errno)\n"); return }
+        guard master >= 0 else { appendSystemMessage(L10n.f("terminal.err_openpt", "Ошибка: posix_openpt завершился с кодом %d\n", errno)); return }
         guard Darwin.grantpt(master) == 0, Darwin.unlockpt(master) == 0, let slaveNamePtr = Darwin.ptsname(master) else {
-            Darwin.close(master); appendSystemMessage("Ошибка: не удалось инициализировать PTY slave\n"); return
+            Darwin.close(master); appendSystemMessage(L10n.t("terminal.err_pts", "Ошибка: не удалось инициализировать PTY slave\n")); return
         }
         applyWindowSize(fd: master, columns: lastWindowCols, rows: lastWindowRows)
         let slavePath = String(cString: slaveNamePtr)
         let slave = Darwin.open(slavePath, O_RDWR)
-        guard slave >= 0 else { Darwin.close(master); appendSystemMessage("Ошибка: не удалось открыть \(slavePath)\n"); return }
+        guard slave >= 0 else { Darwin.close(master); appendSystemMessage(L10n.f("terminal.err_open_slave", "Ошибка: не удалось открыть %@\n", slavePath)); return }
         let slaveHandle = FileHandle(fileDescriptor: slave, closeOnDealloc: true)
         let masterHandle = FileHandle(fileDescriptor: master, closeOnDealloc: false)
         let proc = Process()
@@ -86,7 +86,7 @@ public final class PTYTerminalSession: ObservableObject {
                 self.drainRemainingOutput(); self.cleanupResources()
             }
         }
-        do { try proc.run(); isRunning = true } catch { appendSystemMessage("Не удалось запустить /bin/zsh: \(error.localizedDescription)\n"); stop() }
+        do { try proc.run(); isRunning = true } catch { appendSystemMessage(L10n.f("terminal.err_start_zsh", "Не удалось запустить /bin/zsh: %@\n", error.localizedDescription)); stop() }
     }
 
     public func configureDisplay(fontSize: CGFloat, isDarkMode: Bool, defaultForeground: RGBAColor? = nil) {

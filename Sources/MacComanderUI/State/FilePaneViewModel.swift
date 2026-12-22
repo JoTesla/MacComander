@@ -180,7 +180,7 @@ public final class FilePaneViewModel: ObservableObject {
         let target = url.standardizedFileURL
         let previousSearchID = tabs[activeTabIndex].searchResultsID
         guard tabs[activeTabIndex].navigate(to: target) else {
-            statusMessage = "Вкладка закреплена: \(tabs[activeTabIndex].rootLockURL?.path ?? "")"
+            statusMessage = L10n.f("pane.tab_locked_status", "Вкладка закреплена: %@", tabs[activeTabIndex].rootLockURL?.path ?? "")
             return false
         }
         if let previousSearchID { searchResultsByTabID.removeValue(forKey: previousSearchID) }
@@ -248,7 +248,7 @@ public final class FilePaneViewModel: ObservableObject {
         stopWatcher()
         isLoading = false
         loadingPath = ""
-        statusMessage = "Загрузка отменена"
+        statusMessage = L10n.t("pane.load_cancelled", "Загрузка отменена")
     }
 
     /// Отменяет загрузку и переводит панель в домашнюю директорию.

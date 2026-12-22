@@ -5,7 +5,7 @@ import Foundation
 
 /// Воркер фоновых файловых операций (потоковый POSIX, clonefile, F6, F7, F8, Shift+F6).
 public struct FileOperationsWorker: Sendable {
-    public static let trashUnsupportedErrorPrefix = "Том не поддерживает Корзину:"
+    public static var trashUnsupportedErrorPrefix: String { L10n.t("op.trash_unsupported_prefix", "Том не поддерживает Корзину:") }
 
     private let copyEngine: FileCopyEngine
     private let renameHandler: @Sendable (String, String) -> Int32
@@ -87,7 +87,7 @@ public struct FileOperationsWorker: Sendable {
             }
             if (st.st_mode & mode_t(S_IFMT)) == mode_t(S_IFDIR) {
                 if copyEngine.isSameOrDescendant(target: dstURL, of: srcURL) {
-                    throw VFSError.invalidLocation("Нельзя перемещать папку внутрь самой себя: \(srcURL.path)")
+                    throw VFSError.invalidLocation(L10n.f("op.err.move_into_self", "Нельзя перемещать папку внутрь самой себя: %@", srcURL.path))
                 }
             } else {
                 try copyEngine.validateNotSameObject(sourceURL: srcURL, sourceStat: st, destinationURL: dstURL)
@@ -134,7 +134,7 @@ public struct FileOperationsWorker: Sendable {
     public func createDirectory(named relativePath: String, in parentURL: URL) throws -> URL {
         let trimmed = relativePath.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            throw VFSError.invalidLocation("Имя директории не может быть пустым")
+            throw VFSError.invalidLocation(L10n.t("op.err.empty_dir_name", "Имя директории не может быть пустым"))
         }
         let targetURL = parentURL.standardizedFileURL.appendingPathComponent(trimmed)
         try FileManager.default.createDirectory(at: targetURL, withIntermediateDirectories: true)
@@ -146,7 +146,7 @@ public struct FileOperationsWorker: Sendable {
     public func renameItem(at sourceURL: URL, toNewName newName: String) throws -> URL {
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.contains("/") else {
-            throw VFSError.invalidLocation("Некорректное новое имя: \(newName)")
+            throw VFSError.invalidLocation(L10n.f("op.err.invalid_new_name", "Некорректное новое имя: %@", newName))
         }
         let src = sourceURL.standardizedFileURL
         let dst = src.deletingLastPathComponent().appendingPathComponent(trimmed)
@@ -154,7 +154,7 @@ public struct FileOperationsWorker: Sendable {
             throw VFSError.alreadyExists(dst.path)
         }
         guard Darwin.rename(src.path, dst.path) == 0 else {
-            throw VFSError.ioError("Не удалось переименовать \(src.path): \(String(cString: Darwin.strerror(errno)))")
+            throw VFSError.ioError(L10n.f("op.err.rename_failed", "Не удалось переименовать %@: %@", src.path, String(cString: Darwin.strerror(errno))))
         }
         return dst
     }

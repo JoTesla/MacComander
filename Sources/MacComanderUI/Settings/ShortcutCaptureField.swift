@@ -59,7 +59,7 @@ struct ShortcutCaptureField: NSViewRepresentable {
             NSColor.controlAccentColor.setStroke()
             path.lineWidth = 1.5
             path.stroke()
-            let text = "Нажмите клавиши..." as NSString
+            let text = L10n.t("settings.shortcuts.press_keys", "Нажмите клавиши...") as NSString
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: 11),
                 .foregroundColor: NSColor.labelColor
