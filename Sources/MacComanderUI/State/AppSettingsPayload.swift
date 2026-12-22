@@ -29,6 +29,7 @@ struct AppSettingsPayload: Codable {
     var lightAppearanceThemeID: String?
     var darkAppearanceThemeID: String?
     var appLanguageCode: String
+    var analyzerPathBarStyle: AnalyzerPathBarStyle
 
     init(
         showTabCloseButtons: Bool,
@@ -56,7 +57,8 @@ struct AppSettingsPayload: Codable {
         followSystemAppearance: Bool = false,
         lightAppearanceThemeID: String? = nil,
         darkAppearanceThemeID: String? = nil,
-        appLanguageCode: String = "ru"
+        appLanguageCode: String = "ru",
+        analyzerPathBarStyle: AnalyzerPathBarStyle = .compact
     ) {
         self.showTabCloseButtons = showTabCloseButtons
         self.showPathInTabTitle = showPathInTabTitle
@@ -84,6 +86,7 @@ struct AppSettingsPayload: Codable {
         self.lightAppearanceThemeID = lightAppearanceThemeID
         self.darkAppearanceThemeID = darkAppearanceThemeID
         self.appLanguageCode = appLanguageCode
+        self.analyzerPathBarStyle = analyzerPathBarStyle
     }
 
     init(from decoder: Decoder) throws {
@@ -116,5 +119,6 @@ struct AppSettingsPayload: Codable {
         lightAppearanceThemeID = try c.decodeIfPresent(String.self, forKey: .lightAppearanceThemeID)
         darkAppearanceThemeID = try c.decodeIfPresent(String.self, forKey: .darkAppearanceThemeID)
         appLanguageCode = try c.decodeIfPresent(String.self, forKey: .appLanguageCode) ?? "ru"
+        analyzerPathBarStyle = try c.decodeIfPresent(AnalyzerPathBarStyle.self, forKey: .analyzerPathBarStyle) ?? .compact
     }
 }

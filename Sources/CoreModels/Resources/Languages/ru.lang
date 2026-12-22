@@ -280,6 +280,12 @@ analyzer.sparse_detail = * Разрежённый файл: на диске %@, 
 analyzer.network_volume = Сетевой диск
 analyzer.external_volume = Внешний диск
 analyzer.up_to_folder = В «%@»
+analyzer.copy_path = Копировать путь
+analyzer.app_bundle_label = Приложение
+settings.interface.analyzer_section = Анализатор диска
+settings.interface.analyzer_path_style = Стиль строки пути
+settings.interface.analyzer_path_compact = Компактный (подсветка при наведении)
+settings.interface.analyzer_path_chips = Чипсы
 
 # --- Общие кнопки и баннеры ---
 common.save = Сохранить

@@ -1,4 +1,5 @@
 import CoreFileSystem
+import CoreModels
 import Darwin
 import Foundation
 import Testing
@@ -159,5 +160,57 @@ struct DiskAnalyzerRefinementTests {
         #expect(vm.currentURL.standardizedFileURL == sub.standardizedFileURL)
         #expect(vm.selectedNodeID == deepNode.id)
         #expect(vm.currentNode?.id == subNode.id)
+    }
+
+    @Test("Хлебные крошки всегда начинаются с / и позволяют перейти выше исходной папки")
+    @MainActor
+    func breadcrumbsAlwaysStartAtRootAndNavigateAboveInitialRoot() async throws {
+        let root = try makeTempDir("crumbs")
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let dirA = root.appendingPathComponent("a", isDirectory: true)
+        let dirB = dirA.appendingPathComponent("b", isDirectory: true)
+        try writeBytes(512, to: dirB.appendingPathComponent("file.txt"))
+
+        let cache = FolderSizeCache()
+        let vm = DiskAnalyzerViewModel(cache: cache)
+        vm.open(rootURL: dirB)
+        for _ in 0..<50 {
+            if !vm.isScanning && vm.rootNode != nil { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        #expect(vm.breadcrumbs.first?.path == "/")
+        #expect(vm.breadcrumbs.last?.standardizedFileURL == dirB.standardizedFileURL)
+        #expect(vm.canNavigateUp)
+
+        vm.navigateBreadcrumb(to: dirA)
+        #expect(vm.currentURL.standardizedFileURL == dirA.standardizedFileURL)
+        #expect(vm.scanRootURL.standardizedFileURL == dirA.standardizedFileURL)
+    }
+
+    @Test("AppSettingsPayload безопасно читает analyzerPathBarStyle со значением по умолчанию для старого JSON")
+    func analyzerPathBarStylePersistenceAndBackwardCompatibility() throws {
+        let legacyJSON = Data("{\"showTabCloseButtons\":true}".utf8)
+        let decoded = try JSONDecoder().decode(AppSettingsPayload.self, from: legacyJSON)
+        #expect(decoded.analyzerPathBarStyle == .compact)
+
+        let custom = AppSettingsPayload(
+            showTabCloseButtons: true,
+            closeTabOnMiddleClick: true,
+            restoreTabsOnLaunch: true,
+            showToolbarButtonLabels: true,
+            fastTooltipDelayMs: 250,
+            defaultPaneViewMode: .table,
+            iconsViewSize: 72,
+            briefColumnWidth: 190,
+            shortcuts: [:],
+            activeThemeID: AppColorTheme.macComanderAdaptive.id,
+            customThemes: [],
+            analyzerPathBarStyle: .chips
+        )
+        let encoded = try JSONEncoder().encode(custom)
+        let roundTrip = try JSONDecoder().decode(AppSettingsPayload.self, from: encoded)
+        #expect(roundTrip.analyzerPathBarStyle == .chips)
     }
 }

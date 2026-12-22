@@ -141,26 +141,16 @@ public struct DiskAnalyzerWindowView: View {
     }
 
     private func pathAndBreadcrumbsBar(theme: AppColorTheme) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            if viewModel.currentURL.standardizedFileURL.path != "/" {
-                Text(viewModel.currentURL.path)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(theme.resolvedSecondaryText)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .textSelection(.enabled)
-            }
-
-            DiskAnalyzerBreadcrumbsView(
-                breadcrumbs: viewModel.breadcrumbs,
-                rootVolumeName: rootVolumeName,
-                theme: theme,
-                onSelect: { viewModel.navigateBreadcrumb(to: $0) }
-            )
-            .help(viewModel.currentURL.path)
-        }
+        DiskAnalyzerBreadcrumbsView(
+            style: settings.analyzerPathBarStyle,
+            breadcrumbs: viewModel.breadcrumbs,
+            rootVolumeName: rootVolumeName,
+            currentPath: viewModel.currentURL.path,
+            theme: theme,
+            onSelect: { viewModel.navigateBreadcrumb(to: $0) }
+        )
         .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.vertical, 5)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)

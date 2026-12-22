@@ -132,6 +132,23 @@ public enum SunburstLayoutBuilder {
         return path.dropFirst().map(\.name).joined(separator: " / ")
     }
 
+    /// Кандидаты доли угла для подписи сегмента с разнесением по номеру кольца, чтобы соседние кольца не накладывались.
+    public static func labelAngleRatios(forRing ring: Int) -> [Double] {
+        let matrix: [[Double]] = [
+            [0.5, 0.35, 0.65],
+            [0.35, 0.65, 0.5, 0.25, 0.75],
+            [0.65, 0.35, 0.5, 0.78, 0.22],
+            [0.42, 0.58, 0.28, 0.72, 0.5]
+        ]
+        return matrix[abs(ring) % matrix.count]
+    }
+
+    /// Проверяет, свободно ли место для подписи с небольшим запасом.
+    public static func canPlaceLabel(_ rect: CGRect, among placed: [CGRect]) -> Bool {
+        let padded = rect.insetBy(dx: -3, dy: -2)
+        return !placed.contains(where: { $0.intersects(padded) })
+    }
+
     public static func paletteColor(index: Int, ring: Int) -> Color {
         let base: [Color] = [
             Color(red: 0.24, green: 0.56, blue: 0.98),

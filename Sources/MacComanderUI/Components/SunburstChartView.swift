@@ -54,8 +54,13 @@ struct SunburstChartView: View {
                     for seg in segments {
                         drawSegment(seg, in: &context, center: center, innerRadius: innerRadius, ringWidth: ringWidth, activeChain: activeChain)
                     }
+                    var placedLabelRects: [CGRect] = []
                     for seg in segments {
-                        drawLabelIfFits(seg, in: &context, center: center, innerRadius: innerRadius, ringWidth: ringWidth, activeChain: activeChain)
+                        drawLabelIfFits(
+                            seg, in: &context, center: center,
+                            innerRadius: innerRadius, ringWidth: ringWidth,
+                            activeChain: activeChain, placedRects: &placedLabelRects
+                        )
                     }
                 }
                 .onContinuousHover { phase in
@@ -175,7 +180,8 @@ struct SunburstChartView: View {
         center: CGPoint,
         innerRadius: CGFloat,
         ringWidth: CGFloat,
-        activeChain: Set<FolderSizeNode.ID>
+        activeChain: Set<FolderSizeNode.ID>,
+        placedRects: inout [CGRect]
     ) {
         let sweep = seg.endAngle - seg.startAngle
         guard sweep >= 0.52, ringWidth >= 22 else { return }
@@ -186,28 +192,29 @@ struct SunburstChartView: View {
         guard arcLen >= 42 else { return }
 
         let isDimmed = !activeChain.isEmpty && !activeChain.contains(seg.node.id)
-        let midAngle = (seg.startAngle + seg.endAngle) / 2
-        let point = CGPoint(x: center.x + cos(midAngle) * midR, y: center.y + sin(midAngle) * midR)
         let rawLabel = seg.node.isDirectory ? "\(seg.node.name)/" : seg.node.name
         let maxChars = max(5, Int((arcLen - 16) / 6.2))
         let display = rawLabel.count > maxChars ? String(rawLabel.prefix(maxChars - 1)) + "…" : rawLabel
-
         let text = Text(display)
             .font(.system(size: min(11, max(9, ringWidth * 0.34)), weight: seg.node.isDirectory ? .medium : .semibold))
             .foregroundStyle(Color.white.opacity(isDimmed ? 0.35 : 0.96))
         let resolved = context.resolve(text)
         let size = resolved.measure(in: CGSize(width: arcLen, height: ringWidth))
-        let pillRect = CGRect(
-            x: point.x - size.width / 2 - 4,
-            y: point.y - size.height / 2 - 1.5,
-            width: size.width + 8,
-            height: size.height + 3
-        )
-        context.fill(
-            Path(roundedRect: pillRect, cornerRadius: 4),
-            with: .color(Color.black.opacity(isDimmed ? 0.14 : 0.36))
-        )
-        context.draw(resolved, at: point, anchor: .center)
+
+        for ratio in SunburstLayoutBuilder.labelAngleRatios(forRing: seg.ring) {
+            let angle = seg.startAngle + sweep * ratio
+            let point = CGPoint(x: center.x + cos(angle) * midR, y: center.y + sin(angle) * midR)
+            let pillRect = CGRect(
+                x: point.x - size.width / 2 - 4, y: point.y - size.height / 2 - 1.5,
+                width: size.width + 8, height: size.height + 3
+            )
+            if SunburstLayoutBuilder.canPlaceLabel(pillRect, among: placedRects) {
+                placedRects.append(pillRect)
+                context.fill(Path(roundedRect: pillRect, cornerRadius: 4), with: .color(Color.black.opacity(isDimmed ? 0.14 : 0.36)))
+                context.draw(resolved, at: point, anchor: .center)
+                return
+            }
+        }
     }
 
     @ViewBuilder
@@ -217,7 +224,9 @@ struct SunburstChartView: View {
             let relPath = SunburstLayoutBuilder.relativePath(for: hovered.node.id, in: root)
             let sizeText = ByteCountFormatter.string(fromByteCount: hovered.node.sizeBytes, countStyle: .file)
             VStack(spacing: 2) {
-                Text(L10n.t(hovered.node.isDirectory ? "analyzer.folder_label" : "analyzer.file_label"))
+                let isAppBundle = hovered.node.isDirectory && hovered.node.name.lowercased().hasSuffix(".app")
+                let badgeKey = isAppBundle ? "analyzer.app_bundle_label" : (hovered.node.isDirectory ? "analyzer.folder_label" : "analyzer.file_label")
+                Text(L10n.t(badgeKey))
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(theme.resolvedAccentColor)
                     .padding(.horizontal, 6)

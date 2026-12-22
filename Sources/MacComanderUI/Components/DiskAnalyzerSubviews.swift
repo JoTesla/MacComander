@@ -1,3 +1,4 @@
+import AppKit
 import CoreFileSystem
 import CoreModels
 import SwiftUI
@@ -10,97 +11,114 @@ private final class PopoverToggleState: ObservableObject {
     @Published var isPresented: Bool = false
 }
 
-/// Кликабельные чипсы хлебных крошек с подсветкой при наведении и широким корнем диска.
+/// Строка пути анализатора диска (компактная с hover-подсветкой либо плотные чипсы) без стрелок `>`.
 struct DiskAnalyzerBreadcrumbsView: View {
+    let style: AnalyzerPathBarStyle
     let breadcrumbs: [URL]
     let rootVolumeName: String
+    let currentPath: String
     let theme: AppColorTheme
     let onSelect: (URL) -> Void
 
     @StateObject private var hoverStore = BreadcrumbHoverStore()
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
-                ForEach(Array(breadcrumbs.enumerated()), id: \.offset) { idx, crumb in
-                    let isRoot = crumb.path == "/"
-                    let isLast = idx == breadcrumbs.count - 1
-                    let isHovered = hoverStore.hoveredPath == crumb.path
-                    let title = isRoot
-                        ? rootVolumeName
-                        : (crumb.lastPathComponent.isEmpty ? crumb.path : crumb.lastPathComponent)
+        HStack(spacing: 6) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: style == .chips ? 3 : 0) {
+                    ForEach(Array(breadcrumbs.enumerated()), id: \.offset) { idx, crumb in
+                        let isRoot = crumb.path == "/"
+                        let isLast = idx == breadcrumbs.count - 1
+                        let isHovered = hoverStore.hoveredPath == crumb.path
 
-                    Button {
-                        onSelect(crumb)
-                    } label: {
-                        HStack(spacing: 5) {
-                            if isRoot {
-                                Image(systemName: "internaldrive")
-                                    .font(.caption.weight(.medium))
-                            }
-                            Text(title)
-                                .font(.caption.weight(isLast ? .semibold : .medium))
-                                .lineLimit(1)
+                        if style == .compact && idx > 1 {
+                            Text("/")
+                                .font(.caption.monospaced())
+                                .foregroundStyle(theme.resolvedSecondaryText.opacity(0.6))
+                                .padding(.horizontal, 1)
+                        } else if style == .compact && idx == 1 {
+                            Spacer().frame(width: 2)
                         }
-                        .padding(.horizontal, isRoot ? 10 : 8)
-                        .padding(.vertical, 5)
-                        .foregroundStyle(chipForeground(isLast: isLast, isHovered: isHovered))
-                        .background(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(chipFill(isLast: isLast, isHovered: isHovered))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .strokeBorder(chipBorder(isLast: isLast, isHovered: isHovered), lineWidth: 1)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .onHover { hovering in
-                        if hovering {
-                            hoverStore.hoveredPath = crumb.path
-                        } else if hoverStore.hoveredPath == crumb.path {
-                            hoverStore.hoveredPath = nil
-                        }
-                    }
 
-                    if !isLast {
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(theme.resolvedSecondaryText.opacity(0.7))
-                            .padding(.horizontal, 1)
+                        segmentButton(crumb: crumb, isRoot: isRoot, isLast: isLast, isHovered: isHovered)
                     }
                 }
+                .padding(.vertical, 1)
             }
-            .padding(.vertical, 1)
+
+            Button {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(currentPath, forType: .string)
+            } label: {
+                Image(systemName: "doc.on.doc")
+                    .font(.caption)
+                    .foregroundStyle(theme.resolvedSecondaryText)
+            }
+            .buttonStyle(.borderless)
+            .help(L10n.t("analyzer.copy_path", "Копировать путь"))
+        }
+    }
+
+    private func segmentButton(crumb: URL, isRoot: Bool, isLast: Bool, isHovered: Bool) -> some View {
+        let title = isRoot ? "/" : (crumb.lastPathComponent.isEmpty ? crumb.path : crumb.lastPathComponent)
+        let rootSide: CGFloat = style == .chips ? 24 : 22
+        return Button {
+            onSelect(crumb)
+        } label: {
+            Group {
+                if isRoot {
+                    Text("/")
+                        .font(.caption.monospaced().weight(.bold))
+                        .frame(width: rootSide, height: rootSide)
+                } else {
+                    Text(title)
+                        .font(.caption.weight(isLast ? .semibold : .medium))
+                        .lineLimit(1)
+                        .padding(.horizontal, style == .chips ? 6 : 5)
+                        .padding(.vertical, 3)
+                }
+            }
+            .foregroundStyle(chipForeground(isLast: isLast, isHovered: isHovered))
+            .background(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(chipFill(isRoot: isRoot, isLast: isLast, isHovered: isHovered))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .strokeBorder(chipBorder(isRoot: isRoot, isLast: isLast, isHovered: isHovered), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .contentShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .help(isRoot ? rootVolumeName : crumb.path)
+        .onHover { hovering in
+            if hovering {
+                hoverStore.hoveredPath = crumb.path
+            } else if hoverStore.hoveredPath == crumb.path {
+                hoverStore.hoveredPath = nil
+            }
         }
     }
 
     private func chipForeground(isLast: Bool, isHovered: Bool) -> Color {
-        if isHovered || isLast {
-            return theme.resolvedAccentColor
-        }
+        if isHovered || isLast { return theme.resolvedAccentColor }
         return theme.resolvedPrimaryText
     }
 
-    private func chipFill(isLast: Bool, isHovered: Bool) -> Color {
-        if isHovered {
-            return theme.resolvedAccentColor.opacity(0.26)
+    private func chipFill(isRoot: Bool, isLast: Bool, isHovered: Bool) -> Color {
+        if isHovered { return theme.resolvedAccentColor.opacity(0.26) }
+        if style == .chips {
+            return isLast ? theme.resolvedAccentColor.opacity(0.18) : theme.resolvedPrimaryText.opacity(0.07)
         }
-        if isLast {
-            return theme.resolvedAccentColor.opacity(0.18)
-        }
-        return theme.resolvedPrimaryText.opacity(0.07)
+        return isRoot ? theme.resolvedPrimaryText.opacity(0.08) : Color.clear
     }
 
-    private func chipBorder(isLast: Bool, isHovered: Bool) -> Color {
-        if isHovered {
-            return theme.resolvedAccentColor.opacity(0.75)
+    private func chipBorder(isRoot: Bool, isLast: Bool, isHovered: Bool) -> Color {
+        if isHovered { return theme.resolvedAccentColor.opacity(0.75) }
+        if style == .chips {
+            return isLast ? theme.resolvedAccentColor.opacity(0.5) : theme.resolvedPrimaryText.opacity(0.16)
         }
-        if isLast {
-            return theme.resolvedAccentColor.opacity(0.5)
-        }
-        return theme.resolvedPrimaryText.opacity(0.16)
+        return isRoot ? theme.resolvedPrimaryText.opacity(0.16) : Color.clear
     }
 }
 
@@ -163,7 +181,7 @@ struct ExternalVolumesFilterButton: View {
     }
 }
 
-/// Строка элемента в левом списке анализатора диска с фоновым прогресс-баром и пометкой sparse-файлов.
+/// Строка элемента в левом списке анализатора диска с фоновым прогресс-баром и пометкой `.app`/sparse.
 struct DiskAnalyzerRowView: View {
     let item: FolderSizeNode
     let fraction: Double
@@ -171,6 +189,10 @@ struct DiskAnalyzerRowView: View {
     let isSelected: Bool
     let isHovered: Bool
     let theme: AppColorTheme
+
+    private var isAppBundle: Bool {
+        item.isDirectory && item.name.lowercased().hasSuffix(".app")
+    }
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -180,7 +202,7 @@ struct DiskAnalyzerRowView: View {
                     .frame(width: max(2, geo.size.width * fraction))
             }
             HStack(spacing: 8) {
-                Image(systemName: item.isDirectory ? "folder.fill" : "doc.fill")
+                Image(systemName: isAppBundle ? "app.fill" : (item.isDirectory ? "folder.fill" : "doc.fill"))
                     .foregroundStyle(item.isDirectory ? theme.resolvedAccentColor : theme.resolvedSecondaryText)
                     .frame(width: 16)
                 VStack(alignment: .leading, spacing: 1) {
@@ -204,7 +226,11 @@ struct DiskAnalyzerRowView: View {
 
     @ViewBuilder
     private var subtitleView: some View {
-        if item.isDirectory {
+        if isAppBundle {
+            Text("\(L10n.t("analyzer.app_bundle_label", "Приложение")) · \(L10n.f("analyzer.items_count", "%d эл.", item.itemCount))")
+                .font(.caption2)
+                .foregroundStyle(theme.resolvedSecondaryText)
+        } else if item.isDirectory {
             Text(L10n.f("analyzer.items_count", "%d эл.", item.itemCount))
                 .font(.caption2)
                 .foregroundStyle(theme.resolvedSecondaryText)

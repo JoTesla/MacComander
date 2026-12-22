@@ -41,20 +41,13 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     }
 
     public var breadcrumbs: [URL] {
-        let rootStd = scanRootURL.standardizedFileURL
         let curStd = currentURL.standardizedFileURL
-        let rootPath = rootStd.path
-        let curPath = curStd.path
-        if rootPath == curPath { return [rootStd] }
-        guard curPath.hasPrefix(rootPath == "/" ? "/" : rootPath + "/") else {
-            return [curStd]
-        }
         var chain: [URL] = []
         var cursor = curStd
         while true {
             chain.append(cursor)
-            if cursor.path == rootPath { break }
-            let parent = cursor.deletingLastPathComponent()
+            if cursor.path == "/" { break }
+            let parent = cursor.deletingLastPathComponent().standardizedFileURL
             if parent.path == cursor.path { break }
             cursor = parent
         }
@@ -67,7 +60,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     }
 
     public var canNavigateUp: Bool {
-        currentURL.standardizedFileURL.path != scanRootURL.standardizedFileURL.path
+        currentURL.standardizedFileURL.path != "/"
     }
 
     public func open(rootURL: URL) { switchRoot(to: rootURL) }
@@ -137,9 +130,27 @@ public final class DiskAnalyzerViewModel: ObservableObject {
 
     public func navigateBreadcrumb(to url: URL) {
         let target = url.standardizedFileURL
+        let rootPath = scanRootURL.standardizedFileURL.path
+        let rootPrefix = rootPath == "/" ? "/" : rootPath + "/"
+        let outsideCurrentRoot = target.path != rootPath && !target.path.hasPrefix(rootPrefix)
+
         currentURL = target
         selectedNodeID = nil
         hoveredNodeID = nil
+        if outsideCurrentRoot {
+            scanRootURL = target
+            reloadMountedExternalVolumes()
+            Task { [weak self] in
+                guard let self else { return }
+                if let cached = await self.cache.buildTree(at: target, maxDepth: 4) {
+                    self.rootNode = cached
+                    self.currentNode = cached
+                } else {
+                    self.startScan(at: target, forceRefresh: false)
+                }
+            }
+            return
+        }
         if target == scanRootURL.standardizedFileURL, let rootNode { currentNode = rootNode; return }
         if let found = rootNode.flatMap({ Self.findNode(url: target, in: $0) }),
            !found.children.isEmpty || found.itemCount == 0 {

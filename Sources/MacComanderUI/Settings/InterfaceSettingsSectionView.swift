@@ -132,6 +132,14 @@ struct InterfaceSettingsSectionView: View {
                     .foregroundStyle(theme.resolvedSecondaryText)
             }
 
+            Section(L10n.t("settings.interface.analyzer_section", "Анализатор диска")) {
+                Picker(L10n.t("settings.interface.analyzer_path_style", "Стиль строки пути"), selection: $settings.analyzerPathBarStyle) {
+                    ForEach(AnalyzerPathBarStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+            }
+
             Section(L10n.t("settings.interface.note_section", "Примечание")) {
                 Text(L10n.t("settings.interface.note_text", "Изменения настроек применяются мгновенно и сохраняются автоматически."))
                     .font(.caption)

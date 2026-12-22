@@ -80,6 +80,7 @@ public final class AppSettingsStore: ObservableObject {
             save()
         }
     }
+    @Published public var analyzerPathBarStyle: AnalyzerPathBarStyle { didSet { save() } }
     @Published public private(set) var localizationRevision: UInt64 = 0
     @Published public var rightClickMode: RightClickMode { didSet { save() } }
     @Published public var goUpOnBackspace: Bool { didSet { save() } }
@@ -144,6 +145,7 @@ public final class AppSettingsStore: ObservableObject {
         self.lightAppearanceThemeID = AppColorTheme.macComanderAdaptive.id
         self.darkAppearanceThemeID = AppColorTheme.macComanderDarkGraphite.id
         self.appLanguageCode = "ru"
+        self.analyzerPathBarStyle = .compact
         self.rightClickMode = .contextMenu
         self.goUpOnBackspace = false
         self.updateCheckInterval = .hourly
@@ -231,6 +233,7 @@ public final class AppSettingsStore: ObservableObject {
         }
         activeThemeID = Self.migrateBuiltinThemeID(payload.activeThemeID)
         appLanguageCode = payload.appLanguageCode
+        analyzerPathBarStyle = payload.analyzerPathBarStyle
         LocalizationManager.shared.setLanguage(appLanguageCode)
         normalizeThemeSelections()
     }
@@ -283,7 +286,8 @@ public final class AppSettingsStore: ObservableObject {
             followSystemAppearance: followSystemAppearance,
             lightAppearanceThemeID: lightAppearanceThemeID,
             darkAppearanceThemeID: darkAppearanceThemeID,
-            appLanguageCode: appLanguageCode
+            appLanguageCode: appLanguageCode,
+            analyzerPathBarStyle: analyzerPathBarStyle
         )
         if let data = try? JSONEncoder().encode(payload) {
             defaults.set(data, forKey: storageKey)

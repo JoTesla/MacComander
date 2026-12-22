@@ -280,6 +280,12 @@ analyzer.sparse_detail = * Sparse file: %@ on disk, %@ logical limit
 analyzer.network_volume = Network volume
 analyzer.external_volume = External volume
 analyzer.up_to_folder = To "%@"
+analyzer.copy_path = Copy path
+analyzer.app_bundle_label = App Bundle
+settings.interface.analyzer_section = Disk Space Analyzer
+settings.interface.analyzer_path_style = Path bar style
+settings.interface.analyzer_path_compact = Compact (highlight on hover)
+settings.interface.analyzer_path_chips = Chips
 
 # --- Common buttons & banners ---
 common.save = Save
