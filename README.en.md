@@ -14,6 +14,10 @@ We save bytes of data, so we dropped the extra `m`.
 | --- | --- |
 | ![MacComander Dark Theme](docs/screenshots/maccomander-dark.jpg) | ![MacComander Light Theme](docs/screenshots/maccomander-light.jpg) |
 
+| Updated Interface & Docked Disk Analyzer | Disk Space Analyzer (Standalone Window) |
+| --- | --- |
+| ![MacComander Updated Interface with Docked Disk Analyzer](docs/screenshots/maccomander-new-ui.jpg) | ![MacComander Disk Space Analyzer](docs/screenshots/maccomander-disk-analyzer.jpg) |
+
 ## Features
 
 - **Dual floating panes (`HSplitView` + `NSVisualEffectView`)** — native translucency/vibrancy, macOS Light & Dark theme support, and three per-tab view modes: Table (100,000+ rows), Brief list, and Icons.
@@ -26,6 +30,8 @@ We save bytes of data, so we dropped the extra `m`.
 - **Lister viewer (`F3`) & Quick Look (`Cmd+Y`)** — `mmap`-backed gigabyte file viewing with minimal RAM footprint, `UTF-8`/`CP1251`/`ASCII` switching, Hex dump, theme-aware syntax highlighting, media preview (`AVKit`, `PDFKit`), and Quick View (`Cmd+Q`).
 - **Built-in tools** — Multi-Rename (`Cmd+M`) with `Undo`, line-by-line file diff, directory synchronization, checksum calculation & verification (`SHA256`, `MD5`, `CRC32`), VFS for archives (`.zip`, `.tar`, `.gz`, `.tgz`, `.7z`), and quick SFTP/FTP/SMB connect (`Cmd+K`) with Bonjour discovery and Keychain credentials.
 - **Embedded PTY terminal (`Ctrl+O` / `F9`)** — VT100/ANSI parser (CSI/SGR, OSC, `TIOCSWINSZ`, UTF-8 buffering) with automatic working directory (`cd`) sync to the active pane.
+- **Disk Space Analyzer (Sunburst)** — progressive live scanning, cached folder sizes, docked bottom panel with tabs (terminals + analyzer) or standalone window, external volume filter, and Trash cleanup.
+- **Customizable toolbar, languages & themes** — show/hide and reorder toolbar actions, dedicated Tools menu bar item, external `.lang` localization (EN/RU), system appearance theme switching, and startup theme rotation.
 - **Modular SPM architecture (Swift 6 Strict Concurrency)** — 9 isolated targets without `.xcodeproj` or `xcodebuild`.
 
 ## Tech Stack
