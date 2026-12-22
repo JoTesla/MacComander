@@ -273,7 +273,7 @@ public final class CommanderCollectionView: NSCollectionView {
         case 114: onToggleSelectAndMoveDown?()
         case 36, 76: onOpenSelectedRow?()
         case 51:
-            if flags.contains(.command) { onDelete?(false) } else { onGoUp?() }
+            if flags.contains(.command) { onDelete?(flags.contains(.shift)) } else { onGoUp?() }
         case 117: onDelete?(flags.contains(.shift))
         case 96: onCopy?()
         case 97: onMove?()

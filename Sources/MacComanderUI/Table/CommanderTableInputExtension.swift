@@ -124,7 +124,7 @@ extension CommanderTableView {
         case 114: onToggleSelectAndMoveDown?()
         case 36, 76: onOpenSelectedRow?()
         case 51:
-            if flags.contains(.command) { onDelete?(false) } else { onGoUp?() }
+            if flags.contains(.command) { onDelete?(flags.contains(.shift)) } else { onGoUp?() }
         case 117: onDelete?(flags.contains(.shift))
         case 96: onCopy?()
         case 97:
@@ -135,7 +135,8 @@ extension CommanderTableView {
         case 78: onRequestMaskSelect?(false)
         case 67: onInvertSelection?()
         default:
-            if event.characters == "+" { onRequestMaskSelect?(true) }
+            if event.charactersIgnoringModifiers?.unicodeScalars.first?.value == UInt32(NSF8FunctionKey) { onDelete?(flags.contains(.shift)) }
+            else if event.characters == "+" { onRequestMaskSelect?(true) }
             else if event.characters == "-" { onRequestMaskSelect?(false) }
             else if event.characters == "*" { onInvertSelection?() }
             else if !flags.contains(.command), !flags.contains(.control), !flags.contains(.option),

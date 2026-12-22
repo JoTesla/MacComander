@@ -75,7 +75,7 @@ public struct WorkspaceRootView: View {
                     onCopy: { operations.requestCopy() },
                     onMove: { operations.requestMove() },
                     onCreateDirectory: { operations.requestCreateDirectory() },
-                    onDelete: { operations.requestDelete(permanent: false) },
+                    onDelete: { operations.requestDelete(permanent: NSEvent.modifierFlags.contains(.shift)) },
                     onToggleTerminal: {
                         tools.bottomPanel.toggleTerminal(syncURL: workspace.activePane.currentURL)
                         workspace.showTerminal = tools.bottomPanel.isVisible
@@ -96,7 +96,8 @@ public struct WorkspaceRootView: View {
             onSelectDrive: { PanelDrivePickerPresenter.present(for: $0, workspace: workspace, tools: tools, anchors: driveAnchors) },
             onCycleTab: { delta in
                 delta >= 0 ? workspace.activePane.selectNextTab() : workspace.activePane.selectPreviousTab()
-            }
+            },
+            onDelete: { permanent in operations.requestDelete(permanent: permanent) }
         ))
         .overlay(alignment: .bottom) {
             WorkspaceNotificationBanner(

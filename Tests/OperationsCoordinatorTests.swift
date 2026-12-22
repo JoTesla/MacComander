@@ -238,4 +238,58 @@ struct OperationsCoordinatorTests {
         }
         #expect(coordinator.activeConflict == nil)
     }
+
+    @Test("WorkspaceFunctionKeyMonitor: F8 -> Корзина, Shift+F8 -> безвозвратно, игнор при вводе текста")
+    func functionKeyMonitorDeleteClassification() {
+        #expect(WorkspaceFunctionKeyMonitor.classify(
+            keyCode: 100, charactersIgnoringModifiers: "\u{F70B}", modifierFlags: [.function], isTextInputFocused: false
+        ) == .deleteItems(permanent: false))
+
+        #expect(WorkspaceFunctionKeyMonitor.classify(
+            keyCode: 100, charactersIgnoringModifiers: "\u{F70B}", modifierFlags: [.shift, .function], isTextInputFocused: false
+        ) == .deleteItems(permanent: true))
+
+        #expect(WorkspaceFunctionKeyMonitor.classify(
+            keyCode: 0, charactersIgnoringModifiers: "\u{F70B}", modifierFlags: [.shift], isTextInputFocused: false
+        ) == .deleteItems(permanent: true))
+
+        #expect(WorkspaceFunctionKeyMonitor.classify(
+            keyCode: 100, charactersIgnoringModifiers: "\u{F70B}", modifierFlags: [.shift, .function], isTextInputFocused: true
+        ) == nil)
+    }
+
+    @Test("OperationsCoordinator: Shift+F8 открывает диалог безвозвратного удаления и удаляет файл напрямую")
+    @MainActor
+    func permanentDeleteViaCoordinator() async throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("MC-PermDelete-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+
+        let target = dir.appendingPathComponent("remove_me.bin")
+        try Data("gone".utf8).write(to: target)
+
+        let defaults = try #require(UserDefaults(suiteName: "MC-PermDel-\(UUID().uuidString)"))
+        let workspace = WorkspaceViewModel(defaults: defaults, loadInitialData: false)
+        let coordinator = OperationsCoordinator()
+        coordinator.attach(workspace: workspace)
+
+        let item = FileItem(
+            name: "remove_me.bin", isDirectory: false, size: 4,
+            modificationDate: Date(), permissions: FilePermissions(mode: 0o644), location: .local(target)
+        )
+        workspace.leftPane.items = [item]
+        workspace.leftPane.cursorID = item.id
+
+        coordinator.requestDelete(permanent: true)
+        #expect(coordinator.activeDialog == .delete(permanent: true))
+        #expect(coordinator.deleteTrashUnsupported == false)
+
+        coordinator.confirmDelete(permanent: true)
+        for _ in 0..<40 {
+            if !fm.fileExists(atPath: target.path) { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(!fm.fileExists(atPath: target.path))
+    }
 }

@@ -96,6 +96,7 @@ public enum FileContextMenuBuilder {
                 menu.addItem(FileContextMenuItem(title: L10n.t("ctx.rename", "Переименовать (Shift+F6)"), actionBlock: rename))
             }
             menu.addItem(FileContextMenuItem(title: L10n.t("ctx.delete_trash", "Удалить в корзину (F8)")) { callbacks.onDelete(false) })
+            menu.addItem(FileContextMenuItem(title: L10n.t("ctx.delete_permanent", "Удалить безвозвратно (Shift+F8)")) { callbacks.onDelete(true) })
             menu.addItem(.separator())
             let isSelected = pane.selectedIDs.contains(item.id)
             menu.addItem(FileContextMenuItem(title: isSelected ? L10n.t("ctx.deselect", "Снять выделение") : L10n.t("ctx.select", "Выделить")) {

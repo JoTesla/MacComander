@@ -11,6 +11,7 @@ public enum WorkspaceFunctionKeyAction: Equatable, Sendable {
     case selectRightDrive
     case selectNextTab
     case selectPreviousTab
+    case deleteItems(permanent: Bool)
 }
 
 /// Локальный монитор клавиш (`F4`, `F9`, `Shift+F2`, выбор дисков `Ctrl+F1/F2`) уровня главного окна.
@@ -22,6 +23,7 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
     public let rightDriveShortcut: KeyShortcutSpec
     public let onSelectDrive: (PanelSide) -> Void
     public let onCycleTab: (Int) -> Void
+    public let onDelete: (Bool) -> Void
 
     public init(
         onEditFile: @escaping () -> Void,
@@ -30,7 +32,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         leftDriveShortcut: KeyShortcutSpec = ShortcutAction.selectLeftDrive.defaultShortcut,
         rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut,
         onSelectDrive: @escaping (PanelSide) -> Void = { _ in },
-        onCycleTab: @escaping (Int) -> Void = { _ in }
+        onCycleTab: @escaping (Int) -> Void = { _ in },
+        onDelete: @escaping (Bool) -> Void = { _ in }
     ) {
         self.onEditFile = onEditFile
         self.onToggleTerminal = onToggleTerminal
@@ -39,6 +42,7 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         self.rightDriveShortcut = rightDriveShortcut
         self.onSelectDrive = onSelectDrive
         self.onCycleTab = onCycleTab
+        self.onDelete = onDelete
     }
 
     /// Классифицирует нажатие функциональной или хоткей-клавиши с учётом модификаторов и фокуса текста.
@@ -79,6 +83,9 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         if relevantModifiers == [.shift] && (keyCode == 120 || scalar == UInt32(NSF2FunctionKey)) {
             return .compareDirectories
         }
+        let isF8 = keyCode == 100 || scalar == UInt32(NSF8FunctionKey)
+        if isF8 && relevantModifiers == [.shift] { return .deleteItems(permanent: true) }
+        if isF8 && relevantModifiers.isEmpty { return .deleteItems(permanent: false) }
         if keyCode == 48 {
             if relevantModifiers == [.control] { return .selectNextTab }
             if relevantModifiers == [.control, .shift] { return .selectPreviousTab }
@@ -104,6 +111,7 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         view.rightDriveShortcut = rightDriveShortcut
         view.onSelectDrive = onSelectDrive
         view.onCycleTab = onCycleTab
+        view.onDelete = onDelete
     }
 
     @MainActor
@@ -115,6 +123,7 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         var rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut
         var onSelectDrive: ((PanelSide) -> Void)?
         var onCycleTab: ((Int) -> Void)?
+        var onDelete: ((Bool) -> Void)?
         private nonisolated(unsafe) var eventMonitor: Any?
 
         public override func viewDidMoveToWindow() {
@@ -155,6 +164,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
                     self.onCycleTab?(1)
                 case .selectPreviousTab:
                     self.onCycleTab?(-1)
+                case .deleteItems(let permanent):
+                    self.onDelete?(permanent)
                 }
                 return nil
             }
