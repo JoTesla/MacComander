@@ -10,9 +10,17 @@ public struct DiskAnalyzerContentView: View {
     @Environment(\.appTheme) private var theme
     let isEmbedded: Bool
     let pathBarStyle: AnalyzerPathBarStyle
+    private let isHostActive: Bool
 
-    public init(viewModel: DiskAnalyzerViewModel, workspace: WorkspaceViewModel, isEmbedded: Bool, pathBarStyle: AnalyzerPathBarStyle = .compact) {
-        self.viewModel = viewModel; self.workspace = workspace; self.isEmbedded = isEmbedded; self.pathBarStyle = pathBarStyle
+    public init(
+        viewModel: DiskAnalyzerViewModel,
+        workspace: WorkspaceViewModel,
+        isEmbedded: Bool,
+        pathBarStyle: AnalyzerPathBarStyle = .compact,
+        isHostActive: Bool = true
+    ) {
+        self.viewModel = viewModel; self.workspace = workspace; self.isEmbedded = isEmbedded
+        self.pathBarStyle = pathBarStyle; self.isHostActive = isHostActive
     }
 
     private var rootVolumeName: String {
@@ -53,7 +61,14 @@ public struct DiskAnalyzerContentView: View {
         }
         .foregroundStyle(theme.resolvedPrimaryText)
         .onAppear { viewModel.ensureLoadedIfIdle() }
-        .confirmationDialog(confirmTitle, isPresented: Binding(get: { viewModel.pendingTrashNode != nil }, set: { if !$0 { viewModel.pendingTrashNode = nil } }), titleVisibility: .visible) {
+        .confirmationDialog(
+            confirmTitle,
+            isPresented: Binding(
+                get: { isHostActive && viewModel.pendingTrashNode != nil },
+                set: { if !$0 && isHostActive { viewModel.pendingTrashNode = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
             Button(confirmButton, role: .destructive) { if let node = viewModel.pendingTrashNode { viewModel.trashNode(node) } }
             Button(L10n.t("analyzer.cancel"), role: .cancel) { viewModel.pendingTrashNode = nil }
         }

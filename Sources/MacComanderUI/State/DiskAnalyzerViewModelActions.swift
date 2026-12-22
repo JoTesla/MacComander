@@ -4,6 +4,63 @@ import CoreOperations
 import Foundation
 
 extension DiskAnalyzerViewModel {
+    /// План переключения между встроенной вкладкой и отдельным окном анализатора диска.
+    public struct DisplayModeTransition: Equatable, Sendable {
+        public let dismissSeparateWindow: Bool
+        public let openSeparateWindow: Bool
+        public let openBottomTab: Bool
+        public let closeBottomTab: Bool
+
+        public init(
+            dismissSeparateWindow: Bool,
+            openSeparateWindow: Bool,
+            openBottomTab: Bool,
+            closeBottomTab: Bool
+        ) {
+            self.dismissSeparateWindow = dismissSeparateWindow
+            self.openSeparateWindow = openSeparateWindow
+            self.openBottomTab = openBottomTab
+            self.closeBottomTab = closeBottomTab
+        }
+    }
+
+    /// Определяет, является ли конкретный хост активным владельцем UI и диалогов анализатора.
+    public static func isHostActive(
+        isEmbedded: Bool,
+        displayMode: DiskAnalyzerDisplayMode,
+        isBottomPanelVisible: Bool,
+        isAnalyzerTabSelected: Bool
+    ) -> Bool {
+        if isEmbedded {
+            return displayMode == .bottomPanel && isBottomPanelVisible && isAnalyzerTabSelected
+        }
+        return displayMode == .separateWindow
+    }
+
+    /// Вычисляет взаимоисключающие действия при смене режима отображения анализатора.
+    public static func transitionForDisplayModeChange(
+        to newMode: DiskAnalyzerDisplayMode,
+        isSeparateWindowPresented: Bool,
+        isBottomTabOpen: Bool
+    ) -> DisplayModeTransition {
+        switch newMode {
+        case .bottomPanel:
+            return DisplayModeTransition(
+                dismissSeparateWindow: true,
+                openSeparateWindow: false,
+                openBottomTab: isSeparateWindowPresented && !isBottomTabOpen,
+                closeBottomTab: false
+            )
+        case .separateWindow:
+            return DisplayModeTransition(
+                dismissSeparateWindow: false,
+                openSeparateWindow: isBottomTabOpen && !isSeparateWindowPresented,
+                openBottomTab: false,
+                closeBottomTab: isBottomTabOpen
+            )
+        }
+    }
+
     public static var userTrashURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".Trash", isDirectory: true)

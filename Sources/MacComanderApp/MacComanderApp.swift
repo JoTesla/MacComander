@@ -132,6 +132,7 @@ struct MacComanderApp: App {
                 .environment(\.interfaceScale, interfaceScaleBinding.wrappedValue)
         }
         .defaultSize(width: 960, height: 640)
+        .restorationBehavior(.disabled)
     }
 }
 

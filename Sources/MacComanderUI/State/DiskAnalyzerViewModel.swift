@@ -19,6 +19,7 @@ public final class DiskAnalyzerViewModel: ObservableObject {
     @Published public private(set) var scannedBytes: Int64 = 0
     @Published public var errorMessage: String?
     @Published public var pendingTrashNode: FolderSizeNode?
+    @Published public var isSeparateWindowPresented: Bool = false
     @Published public private(set) var mountedExternalVolumes: [MountedExternalVolume] = []
     @Published public var includedExternalVolumePaths: Set<String> = []
     @Published public internal(set) var deletingNodeIDs: Set<FolderSizeNode.ID> = []

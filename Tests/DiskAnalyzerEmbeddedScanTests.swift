@@ -1,4 +1,5 @@
 import CoreFileSystem
+import CoreModels
 import Foundation
 @testable import MacComanderUI
 import Testing
@@ -84,5 +85,68 @@ struct DiskAnalyzerEmbeddedScanTests {
         bottom.hide()
         bottom.openOrToggleDiskAnalyzer(syncURL: dir, currentScanRoot: dir, hasLoadedContent: false) { _ in reopenCount += 1 }
         #expect(reopenCount == 2)
+    }
+
+    @Test("isHostActive строго взаимоисключает вкладку нижней панели и отдельное окно")
+    @MainActor
+    func hostMutualExclusionMatrix() {
+        for mode in [DiskAnalyzerDisplayMode.bottomPanel, .separateWindow] {
+            for visible in [false, true] {
+                for selected in [false, true] {
+                    let embeddedActive = DiskAnalyzerViewModel.isHostActive(
+                        isEmbedded: true,
+                        displayMode: mode,
+                        isBottomPanelVisible: visible,
+                        isAnalyzerTabSelected: selected
+                    )
+                    let windowActive = DiskAnalyzerViewModel.isHostActive(
+                        isEmbedded: false,
+                        displayMode: mode,
+                        isBottomPanelVisible: visible,
+                        isAnalyzerTabSelected: selected
+                    )
+                    #expect(!(embeddedActive && windowActive))
+                }
+            }
+        }
+
+        #expect(DiskAnalyzerViewModel.isHostActive(
+            isEmbedded: true, displayMode: .bottomPanel, isBottomPanelVisible: true, isAnalyzerTabSelected: true
+        ))
+        #expect(!DiskAnalyzerViewModel.isHostActive(
+            isEmbedded: false, displayMode: .bottomPanel, isBottomPanelVisible: true, isAnalyzerTabSelected: true
+        ))
+        #expect(!DiskAnalyzerViewModel.isHostActive(
+            isEmbedded: true, displayMode: .bottomPanel, isBottomPanelVisible: false, isAnalyzerTabSelected: true
+        ))
+        #expect(!DiskAnalyzerViewModel.isHostActive(
+            isEmbedded: true, displayMode: .bottomPanel, isBottomPanelVisible: true, isAnalyzerTabSelected: false
+        ))
+        #expect(DiskAnalyzerViewModel.isHostActive(
+            isEmbedded: false, displayMode: .separateWindow, isBottomPanelVisible: true, isAnalyzerTabSelected: true
+        ))
+        #expect(!DiskAnalyzerViewModel.isHostActive(
+            isEmbedded: true, displayMode: .separateWindow, isBottomPanelVisible: true, isAnalyzerTabSelected: true
+        ))
+    }
+
+    @Test("transitionForDisplayModeChange синхронно закрывает старый хост и переносит открытый анализатор")
+    @MainActor
+    func displayModeTransitionPolicy() {
+        #expect(DiskAnalyzerViewModel.transitionForDisplayModeChange(
+            to: .bottomPanel, isSeparateWindowPresented: true, isBottomTabOpen: false
+        ) == .init(dismissSeparateWindow: true, openSeparateWindow: false, openBottomTab: true, closeBottomTab: false))
+
+        #expect(DiskAnalyzerViewModel.transitionForDisplayModeChange(
+            to: .bottomPanel, isSeparateWindowPresented: false, isBottomTabOpen: false
+        ) == .init(dismissSeparateWindow: true, openSeparateWindow: false, openBottomTab: false, closeBottomTab: false))
+
+        #expect(DiskAnalyzerViewModel.transitionForDisplayModeChange(
+            to: .separateWindow, isSeparateWindowPresented: false, isBottomTabOpen: true
+        ) == .init(dismissSeparateWindow: false, openSeparateWindow: true, openBottomTab: false, closeBottomTab: true))
+
+        #expect(DiskAnalyzerViewModel.transitionForDisplayModeChange(
+            to: .separateWindow, isSeparateWindowPresented: false, isBottomTabOpen: false
+        ) == .init(dismissSeparateWindow: false, openSeparateWindow: false, openBottomTab: false, closeBottomTab: false))
     }
 }

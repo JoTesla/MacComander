@@ -45,6 +45,8 @@ public struct BottomPanelHostView: View {
     let scale: InterfaceScale
     @StateObject private var heightController = TerminalHeightController(maxWindowHeightFraction: 0.62)
     @Environment(\.appTheme) private var appTheme
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
 
     public init(
         bottomPanel: BottomPanelCoordinator,
@@ -221,13 +223,23 @@ public struct BottomPanelHostView: View {
 
     private var addAnalyzerButton: some View {
         Button {
-            bottomPanel.openDiskAnalyzerTab(
-                syncURL: workspace.activePane.currentURL,
-                hasLoadedContent: tools.diskAnalyzer.currentNode != nil || tools.diskAnalyzer.isScanning
-            ) { url in
-                tools.openDiskAnalyzer(rootURL: url)
+            if settings.diskAnalyzerDisplayMode == .separateWindow {
+                bottomPanel.closeDiskAnalyzerTab()
+                workspace.showTerminal = bottomPanel.isVisible
+                tools.openDiskAnalyzer(rootURL: workspace.activePane.currentURL)
+                openWindow(id: DiskAnalyzerViewModel.windowID)
+            } else {
+                tools.diskAnalyzer.isSeparateWindowPresented = false
+                dismissWindow(id: DiskAnalyzerViewModel.windowID)
+                bottomPanel.openDiskAnalyzerTab(
+                    syncURL: workspace.activePane.currentURL,
+                    hasLoadedContent: tools.diskAnalyzer.currentNode != nil || tools.diskAnalyzer.isScanning
+                ) { url in
+                    tools.openDiskAnalyzer(rootURL: url)
+                }
+                workspace.showTerminal = bottomPanel.isVisible
+                tools.diskAnalyzer.ensureLoadedIfIdle()
             }
-            workspace.showTerminal = bottomPanel.isVisible
         } label: {
             Image(systemName: "chart.pie")
                 .font(.system(size: headerFontSize, weight: .medium))
@@ -262,7 +274,13 @@ public struct BottomPanelHostView: View {
                 viewModel: tools.diskAnalyzer,
                 workspace: workspace,
                 isEmbedded: true,
-                pathBarStyle: settings.analyzerPathBarStyle
+                pathBarStyle: settings.analyzerPathBarStyle,
+                isHostActive: DiskAnalyzerViewModel.isHostActive(
+                    isEmbedded: true,
+                    displayMode: settings.diskAnalyzerDisplayMode,
+                    isBottomPanelVisible: bottomPanel.isVisible,
+                    isAnalyzerTabSelected: bottomPanel.isDiskAnalyzerTabActive
+                )
             )
         case nil:
             EmptyView()

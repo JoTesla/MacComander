@@ -108,8 +108,13 @@ public struct WorkspaceRootView: View {
         .environment(\.interfaceScale, interfaceScale)
         .applyMacComanderTheme(settings.activeTheme, applyWindowBackground: false)
         .environment(\.fastTooltipDelayMs, settings.fastTooltipDelayMs)
-        .onAppear { operations.attach(workspace: workspace); workspace.setHideDSStoreFiles(settings.hideDSStoreFiles) }
+        .onAppear {
+            operations.attach(workspace: workspace)
+            workspace.setHideDSStoreFiles(settings.hideDSStoreFiles)
+            dismissSeparateAnalyzerIfEmbedded()
+        }
         .onChange(of: settings.hideDSStoreFiles) { _, hide in workspace.setHideDSStoreFiles(hide) }
+        .onChange(of: settings.diskAnalyzerDisplayMode) { _, newMode in handleDiskAnalyzerDisplayModeChange(newMode) }
         .onChange(of: workspace.terminalSyncURL) { _, url in tools.bottomPanel.syncActiveTerminalDirectory(to: url) }
         .sheet(isPresented: $maskDialog.isPresented) {
             MaskSelectionSheetView(

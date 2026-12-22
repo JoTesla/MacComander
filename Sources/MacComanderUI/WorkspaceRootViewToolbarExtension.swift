@@ -35,6 +35,7 @@ extension WorkspaceRootView {
             },
             onDiskAnalyzer: {
                 if settings.diskAnalyzerDisplayMode == .bottomPanel {
+                    tools.diskAnalyzer.isSeparateWindowPresented = false
                     dismissWindow(id: DiskAnalyzerViewModel.windowID)
                     tools.bottomPanel.openOrToggleDiskAnalyzer(
                         syncURL: workspace.activePane.currentURL,
@@ -66,5 +67,43 @@ extension WorkspaceRootView {
                 openWindow(id: SettingsWindowPersistence.windowID)
             }
         )
+    }
+
+    func dismissSeparateAnalyzerIfEmbedded() {
+        guard settings.diskAnalyzerDisplayMode == .bottomPanel else { return }
+        tools.diskAnalyzer.isSeparateWindowPresented = false
+        dismissWindow(id: DiskAnalyzerViewModel.windowID)
+    }
+
+    func handleDiskAnalyzerDisplayModeChange(_ newMode: DiskAnalyzerDisplayMode) {
+        let transition = DiskAnalyzerViewModel.transitionForDisplayModeChange(
+            to: newMode,
+            isSeparateWindowPresented: tools.diskAnalyzer.isSeparateWindowPresented,
+            isBottomTabOpen: tools.bottomPanel.isDiskAnalyzerOpen
+        )
+        if transition.dismissSeparateWindow {
+            tools.diskAnalyzer.isSeparateWindowPresented = false
+            dismissWindow(id: DiskAnalyzerViewModel.windowID)
+        }
+        if transition.closeBottomTab {
+            tools.bottomPanel.closeDiskAnalyzerTab()
+            workspace.showTerminal = tools.bottomPanel.isVisible
+        }
+        if transition.openBottomTab {
+            tools.bottomPanel.openDiskAnalyzerTab(
+                syncURL: tools.diskAnalyzer.scanRootURL,
+                hasLoadedContent: tools.diskAnalyzer.currentNode != nil || tools.diskAnalyzer.isScanning
+            ) { url in
+                tools.openDiskAnalyzer(rootURL: url)
+            }
+            workspace.showTerminal = tools.bottomPanel.isVisible
+            tools.diskAnalyzer.ensureLoadedIfIdle()
+        }
+        if transition.openSeparateWindow {
+            if tools.diskAnalyzer.currentNode == nil && !tools.diskAnalyzer.isScanning {
+                tools.openDiskAnalyzer(rootURL: workspace.activePane.currentURL)
+            }
+            openWindow(id: DiskAnalyzerViewModel.windowID)
+        }
     }
 }
