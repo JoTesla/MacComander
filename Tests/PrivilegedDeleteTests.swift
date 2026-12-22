@@ -148,4 +148,76 @@ struct PrivilegedDeleteTests {
         #expect(vm.deletingNodeIDs.isEmpty)
         #expect(vm.errorMessage == nil)
     }
+
+    @Test("Реальный прогон osascript + /bin/sh: синтаксис, удаление папок/симлинков и перенос с коллизией")
+    func realOsascriptAndShellExecution() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("MC-Osascript-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+
+        let trickyDir = root.appendingPathComponent("Папка 'тест' $(echo nope)", isDirectory: true)
+        try fm.createDirectory(at: trickyDir, withIntermediateDirectories: true)
+        try Data("nested".utf8).write(to: trickyDir.appendingPathComponent("file.txt"))
+
+        let targetFile = root.appendingPathComponent("keep_target.txt")
+        try Data("keep".utf8).write(to: targetFile)
+        let symlink = root.appendingPathComponent("link_to_target")
+        try fm.createSymbolicLink(at: symlink, withDestinationURL: targetFile)
+
+        let permScript = PrivilegedFileDeleter.buildPermanentDeleteScript(paths: [trickyDir.path, symlink.path])
+        let permLiteral = PrivilegedFileDeleter.appleScriptLiteral(permScript)
+        #expect(try Self.runProcess("/bin/sh", args: ["-n"], stdin: permScript).status == 0)
+
+        let roundTripped = try Self.runProcess("/usr/bin/osascript", args: ["-"], stdin: "return \(permLiteral)")
+        #expect(roundTripped.status == 0)
+        #expect(roundTripped.stdout.contains("\n"))
+
+        let permExec = try Self.runProcess("/usr/bin/osascript", args: ["-"], stdin: "do shell script \(permLiteral)")
+        #expect(permExec.status == 0, "stderr: \(permExec.stderr)")
+        #expect(!fm.fileExists(atPath: trickyDir.path))
+        #expect(!fm.fileExists(atPath: symlink.path))
+        #expect(fm.fileExists(atPath: targetFile.path))
+
+        let trashDir = root.appendingPathComponent("MockTrash", isDirectory: true)
+        try fm.createDirectory(at: trashDir, withIntermediateDirectories: true)
+        try Data("existing".utf8).write(to: trashDir.appendingPathComponent("report.txt"))
+        let sourceReport = root.appendingPathComponent("report.txt")
+        try Data("moved".utf8).write(to: sourceReport)
+
+        let trashScript = PrivilegedFileDeleter.buildMoveToTrashScript(paths: [sourceReport.path], trashDirectoryPath: trashDir.path)
+        let trashLiteral = PrivilegedFileDeleter.appleScriptLiteral(trashScript)
+        #expect(try Self.runProcess("/bin/sh", args: ["-n"], stdin: trashScript).status == 0)
+
+        let trashExec = try Self.runProcess("/usr/bin/osascript", args: ["-"], stdin: "do shell script \(trashLiteral)")
+        #expect(trashExec.status == 0, "stderr: \(trashExec.stderr)")
+        #expect(!fm.fileExists(atPath: sourceReport.path))
+        #expect(fm.fileExists(atPath: trashDir.appendingPathComponent("report.txt").path))
+        #expect(fm.fileExists(atPath: trashDir.appendingPathComponent("report 2.txt").path))
+    }
+
+    private static func runProcess(_ executable: String, args: [String], stdin: String) throws -> (status: Int32, stdout: String, stderr: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = args
+        let inPipe = Pipe()
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        process.standardInput = inPipe
+        process.standardOutput = outPipe
+        process.standardError = errPipe
+        try process.run()
+        if let data = stdin.data(using: .utf8) {
+            inPipe.fileHandleForWriting.write(data)
+        }
+        try? inPipe.fileHandleForWriting.close()
+        let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return (
+            process.terminationStatus,
+            String(data: outData, encoding: .utf8) ?? "",
+            String(data: errData, encoding: .utf8) ?? ""
+        )
+    }
 }

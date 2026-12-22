@@ -61,13 +61,14 @@ public enum PrivilegedFileDeleter: Sendable {
         "'\(value.replacingOccurrences(of: "'", with: "'\\''"))'"
     }
 
-    /// Безопасное экранирование строкового литерала AppleScript.
+    /// Безопасное экранирование строкового литерала AppleScript с сохранением переносов строк.
     public static func appleScriptLiteral(_ value: String) -> String {
         let escaped = value
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
-            .replacingOccurrences(of: "\r", with: " ")
-            .replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\r\n", with: "\\n")
+            .replacingOccurrences(of: "\r", with: "\\n")
+            .replacingOccurrences(of: "\n", with: "\\n")
         return "\"\(escaped)\""
     }
 
