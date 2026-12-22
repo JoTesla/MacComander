@@ -140,13 +140,28 @@ extension FilePaneViewModel {
         onSessionChanged?()
     }
 
+    public func closeTab(id: UUID) {
+        guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
+        closeTab(at: index)
+    }
+
     public func closeTab(at index: Int) {
         guard tabs.count > 1, tabs.indices.contains(index) else { return }
-        cancelAllSizeCalculations()
+        let wasActive = (index == activeTabIndex)
         let removed = tabs.remove(at: index)
         removeSearchResultsStorage(for: removed)
-        activeTabIndex = min(activeTabIndex, tabs.count - 1)
-        reload()
+        if index < activeTabIndex {
+            activeTabIndex -= 1
+            onSessionChanged?()
+            return
+        }
+        if wasActive {
+            cancelAllSizeCalculations()
+            activeTabIndex = min(activeTabIndex, tabs.count - 1)
+            selectedIDs.removeAll()
+            cursorID = nil
+            reload()
+        }
         onSessionChanged?()
     }
 

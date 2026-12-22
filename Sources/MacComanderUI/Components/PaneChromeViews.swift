@@ -14,6 +14,8 @@ public struct TabBarView: View {
     let onActivatePanel: () -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appTheme) private var appTheme
+    @StateObject private var tabFramesStore = TabFramesStore()
+    private let tabBarSpaceName = "MacComanderTabBarSpace"
 
     public init(
         pane: FilePaneViewModel, scale: InterfaceScale,
@@ -37,6 +39,14 @@ public struct TabBarView: View {
                 }
             }
             .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .coordinateSpace(name: tabBarSpaceName)
+            .onPreferenceChange(TabChipFramesPreferenceKey.self) { tabFramesStore.frames = $0 }
+            .background(
+                MiddleClickTabBarMonitor(isEnabled: closeOnMiddleClick, framesStore: tabFramesStore) { tabID in
+                    guard pane.tabs.count > 1, let target = pane.tabs.first(where: { $0.id == tabID }), !target.isLocked else { return }
+                    pane.closeTab(id: tabID)
+                }
+            )
             Button {
                 onActivatePanel()
                 pane.addTab(viewMode: defaultNewTabViewMode)
@@ -77,9 +87,7 @@ public struct TabBarView: View {
                 .truncationMode(.middle)
                 .frame(maxWidth: showPathInTabTitle ? 220 : 150, alignment: .leading)
             if showCloseButtons && canClose {
-                Button {
-                    pane.closeTab(at: index)
-                } label: {
+                Button { pane.closeTab(id: tab.id) } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(appTheme.resolvedSecondaryText)
@@ -88,21 +96,10 @@ public struct TabBarView: View {
                 .fastTooltip(L10n.t("pane.tab.close", "Закрыть вкладку"))
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(isActive ? accent.opacity(0.20) : Color.clear)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .strokeBorder(isActive ? accent.opacity(0.45) : border, lineWidth: 0.8)
-        )
-        .overlay {
-            MiddleClickTabMonitor(isEnabled: closeOnMiddleClick && canClose) {
-                pane.closeTab(at: index)
-            }
-        }
+        .padding(.horizontal, 8).padding(.vertical, 3)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(isActive ? accent.opacity(0.20) : Color.clear))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(isActive ? accent.opacity(0.45) : border, lineWidth: 0.8))
+        .background(TabChipFrameReporter(tabID: tab.id, spaceName: tabBarSpaceName))
         .contentShape(Rectangle())
         .onTapGesture {
             onActivatePanel()
@@ -136,7 +133,7 @@ public struct TabBarView: View {
             Button(L10n.t("pane.tab.duplicate", "Дублировать вкладку")) {
                 pane.duplicateTab(at: index)
             }
-            if pane.tabs.count > 1 { Button(L10n.t("pane.tab.close", "Закрыть вкладку")) { pane.closeTab(at: index) } }
+            if pane.tabs.count > 1 { Button(L10n.t("pane.tab.close", "Закрыть вкладку")) { pane.closeTab(id: tab.id) } }
         }
         .help(TabAndTerminalTitleFormatter.tabTooltip(for: tab, remoteProfileNames: remoteProfileNames))
     }
