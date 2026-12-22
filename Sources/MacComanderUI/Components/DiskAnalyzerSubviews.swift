@@ -261,7 +261,9 @@ struct DiskAnalyzerRowView: View {
             }
             .padding(.horizontal, isCompact ? 5 : 6)
             .padding(.vertical, isCompact ? 2 : 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder

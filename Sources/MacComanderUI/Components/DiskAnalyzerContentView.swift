@@ -27,6 +27,11 @@ public struct DiskAnalyzerContentView: View {
         workspace.volumes.first(where: { $0.url.standardizedFileURL.path == "/" })?.displayName ?? "Macintosh HD"
     }
 
+    /// Вычисляет равную ширину левой и правой половин анализатора (строго 50/50 с учётом разделителя).
+    public static func splitHalfWidth(totalWidth: CGFloat) -> CGFloat {
+        max(160, floor((max(0, totalWidth) - 1) / 2))
+    }
+
     public var body: some View {
         let pendingPermanent = viewModel.pendingTrashNode.map { viewModel.isItemInTrash($0) } ?? false
         let confirmTitle = pendingPermanent
@@ -46,7 +51,7 @@ public struct DiskAnalyzerContentView: View {
                 headerBar(isCompact: isCompact)
                 pathAndBreadcrumbsBar(isCompact: isCompact)
                 if let error = viewModel.errorMessage, !error.isEmpty { errorBanner(error) }
-                contentSplit(isCompact: isCompact, showLegend: showLegend)
+                contentSplit(isCompact: isCompact, showLegend: showLegend, totalWidth: max(0, geo.size.width - outerPad * 2))
                 if viewModel.volumeTotalBytes > 0 || !viewModel.deletingNodeIDs.isEmpty {
                     DiskAnalyzerDiskSpaceBar(
                         volumeName: viewModel.volumeName, usedBytes: viewModel.volumeUsedBytes,
@@ -171,7 +176,7 @@ public struct DiskAnalyzerContentView: View {
         )
         .padding(.horizontal, isCompact ? 6 : 10)
         .padding(.vertical, isCompact ? 2 : 5)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.05) : theme.cardBackground.swiftUIColor)
@@ -189,13 +194,18 @@ public struct DiskAnalyzerContentView: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.14)))
     }
 
-    private func contentSplit(isCompact: Bool, showLegend: Bool) -> some View {
-        HSplitView {
+    private func contentSplit(isCompact: Bool, showLegend: Bool, totalWidth: CGFloat) -> some View {
+        let halfWidth = Self.splitHalfWidth(totalWidth: totalWidth)
+        return HStack(spacing: 0) {
             entriesListPanel(isCompact: isCompact)
-                .frame(minWidth: isEmbedded ? 220 : 320, idealWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
+                .frame(width: halfWidth)
+                .frame(maxHeight: .infinity, alignment: .topLeading)
+            Divider()
             chartPanel(isCompact: isCompact, showLegend: showLegend)
-                .frame(minWidth: isEmbedded ? 200 : 320, idealWidth: 480, maxWidth: .infinity, maxHeight: .infinity)
+                .frame(width: halfWidth)
+                .frame(maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func entriesListPanel(isCompact: Bool) -> some View {
@@ -252,10 +262,7 @@ public struct DiskAnalyzerContentView: View {
                     .background(theme.resolvedAccentColor.opacity(0.08))
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.03) : theme.cardBackground.swiftUIColor)
-        )
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.03) : theme.cardBackground.swiftUIColor))
     }
 
     private func chartPanel(isCompact: Bool, showLegend: Bool) -> some View {
@@ -270,30 +277,20 @@ public struct DiskAnalyzerContentView: View {
                         onNavigateUp: { viewModel.navigateUp() }
                     )
                     .padding(isCompact ? 4 : 12)
-                    if showLegend {
-                        SunburstLegendView(theme: theme)
-                            .padding(.bottom, isCompact ? 3 : 8)
-                    }
+                    if showLegend { SunburstLegendView(theme: theme).padding(.bottom, isCompact ? 3 : 8) }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if viewModel.isScanning {
-                ProgressView(L10n.t("analyzer.loading"))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView(L10n.t("analyzer.loading")).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(spacing: 8) {
                     Text(viewModel.errorMessage ?? L10n.t("analyzer.no_data", "Нет данных для отображения"))
-                        .font(.system(size: interfaceScale.captionFontSize))
-                        .foregroundStyle(theme.resolvedSecondaryText)
-                        .multilineTextAlignment(.center)
-                    Button(L10n.t("analyzer.refresh")) { viewModel.refresh() }
-                        .controlSize(.small)
+                        .font(.system(size: interfaceScale.captionFontSize)).foregroundStyle(theme.resolvedSecondaryText).multilineTextAlignment(.center)
+                    Button(L10n.t("analyzer.refresh")) { viewModel.refresh() }.controlSize(.small)
                 }
-                .padding(12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.03) : theme.cardBackground.swiftUIColor)
-        )
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.isAdaptiveSystemDefault ? Color.primary.opacity(0.03) : theme.cardBackground.swiftUIColor))
     }
 }

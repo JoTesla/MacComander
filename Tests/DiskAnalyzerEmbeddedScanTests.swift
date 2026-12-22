@@ -149,4 +149,23 @@ struct DiskAnalyzerEmbeddedScanTests {
             to: .separateWindow, isSeparateWindowPresented: false, isBottomTabOpen: false
         ) == .init(dismissSeparateWindow: false, openSeparateWindow: false, openBottomTab: false, closeBottomTab: false))
     }
+
+    @Test("splitHalfWidth делит анализатор диска ровно 50/50 на разных ширинах окна")
+    @MainActor
+    func splitHalfWidthIsAlwaysFiftyFifty() {
+        let cases: [(CGFloat, CGFloat)] = [
+            (1400, 699),
+            (1120, 559),
+            (820, 409),
+            (300, 160),
+            (0, 160)
+        ]
+        for (width, expected) in cases {
+            let half = DiskAnalyzerContentView.splitHalfWidth(totalWidth: width)
+            #expect(half == expected)
+            if width >= 321 {
+                #expect(2 * half + 1 <= width)
+            }
+        }
+    }
 }
