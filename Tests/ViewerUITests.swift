@@ -49,6 +49,29 @@ struct ViewerUITests {
         #expect(coordinator.quickViewSide == nil)
     }
 
+    @Test("Escape закрывает встроенный Quick View только при активном предпросмотре и без ввода текста")
+    func escapeClosesQuickViewWithPriorityGuards() {
+        #expect(WorkspaceFunctionKeyMonitor.classify(
+            keyCode: 53, charactersIgnoringModifiers: "\u{1B}", modifierFlags: [],
+            isTextInputFocused: false, canCloseQuickView: true
+        ) == .closeQuickView)
+
+        #expect(WorkspaceFunctionKeyMonitor.classify(
+            keyCode: 53, charactersIgnoringModifiers: "\u{1B}", modifierFlags: [],
+            isTextInputFocused: false, canCloseQuickView: false
+        ) == nil)
+
+        #expect(WorkspaceFunctionKeyMonitor.classify(
+            keyCode: 53, charactersIgnoringModifiers: "\u{1B}", modifierFlags: [],
+            isTextInputFocused: true, canCloseQuickView: true
+        ) == nil)
+
+        #expect(WorkspaceFunctionKeyMonitor.classify(
+            keyCode: 53, charactersIgnoringModifiers: "\u{1B}", modifierFlags: [.command],
+            isTextInputFocused: false, canCloseQuickView: true
+        ) == nil)
+    }
+
     @Test("QuickLookDataSource потокобезопасно отдаёт количество и элементы")
     func quickLookDataSourceThreadSafety() {
         let ds = QuickLookDataSource()

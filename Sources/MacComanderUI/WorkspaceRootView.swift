@@ -97,7 +97,15 @@ public struct WorkspaceRootView: View {
             onCycleTab: { delta in
                 delta >= 0 ? workspace.activePane.selectNextTab() : workspace.activePane.selectPreviousTab()
             },
-            onDelete: { permanent in operations.requestDelete(permanent: permanent) }
+            onDelete: { permanent in operations.requestDelete(permanent: permanent) },
+            canCloseQuickView: {
+                let pane = workspace.activePane
+                return tools.quickViewSide != nil
+                    && !pane.isQuickFilterVisible
+                    && pane.quickFilterText.isEmpty
+                    && pane.calculatingSizeIDs.isEmpty
+            },
+            onCloseQuickView: { tools.closeQuickView() }
         ))
         .overlay(alignment: .bottom) {
             WorkspaceNotificationBanner(

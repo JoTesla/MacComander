@@ -12,6 +12,7 @@ public enum WorkspaceFunctionKeyAction: Equatable, Sendable {
     case selectNextTab
     case selectPreviousTab
     case deleteItems(permanent: Bool)
+    case closeQuickView
 }
 
 /// Локальный монитор клавиш (`F4`, `F9`, `Shift+F2`, выбор дисков `Ctrl+F1/F2`) уровня главного окна.
@@ -24,6 +25,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
     public let onSelectDrive: (PanelSide) -> Void
     public let onCycleTab: (Int) -> Void
     public let onDelete: (Bool) -> Void
+    public let canCloseQuickView: () -> Bool
+    public let onCloseQuickView: () -> Void
 
     public init(
         onEditFile: @escaping () -> Void,
@@ -33,7 +36,9 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut,
         onSelectDrive: @escaping (PanelSide) -> Void = { _ in },
         onCycleTab: @escaping (Int) -> Void = { _ in },
-        onDelete: @escaping (Bool) -> Void = { _ in }
+        onDelete: @escaping (Bool) -> Void = { _ in },
+        canCloseQuickView: @escaping () -> Bool = { false },
+        onCloseQuickView: @escaping () -> Void = {}
     ) {
         self.onEditFile = onEditFile
         self.onToggleTerminal = onToggleTerminal
@@ -43,6 +48,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         self.onSelectDrive = onSelectDrive
         self.onCycleTab = onCycleTab
         self.onDelete = onDelete
+        self.canCloseQuickView = canCloseQuickView
+        self.onCloseQuickView = onCloseQuickView
     }
 
     /// Классифицирует нажатие функциональной или хоткей-клавиши с учётом модификаторов и фокуса текста.
@@ -52,7 +59,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         modifierFlags: NSEvent.ModifierFlags,
         isTextInputFocused: Bool,
         leftDriveShortcut: KeyShortcutSpec = ShortcutAction.selectLeftDrive.defaultShortcut,
-        rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut
+        rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut,
+        canCloseQuickView: Bool = false
     ) -> WorkspaceFunctionKeyAction? {
         let relevantModifiers = modifierFlags.intersection([.command, .option, .control, .shift])
         let scalar = charactersIgnoringModifiers?.unicodeScalars.first?.value
@@ -61,6 +69,9 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
             return .toggleTerminal
         }
         guard !isTextInputFocused else { return nil }
+        if canCloseQuickView && keyCode == 53 && relevantModifiers.isEmpty {
+            return .closeQuickView
+        }
 
         if leftDriveShortcut.matches(
             keyCode: keyCode,
@@ -112,6 +123,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         view.onSelectDrive = onSelectDrive
         view.onCycleTab = onCycleTab
         view.onDelete = onDelete
+        view.canCloseQuickView = canCloseQuickView
+        view.onCloseQuickView = onCloseQuickView
     }
 
     @MainActor
@@ -124,6 +137,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         var onSelectDrive: ((PanelSide) -> Void)?
         var onCycleTab: ((Int) -> Void)?
         var onDelete: ((Bool) -> Void)?
+        var canCloseQuickView: (() -> Bool)?
+        var onCloseQuickView: (() -> Void)?
         private nonisolated(unsafe) var eventMonitor: Any?
 
         public override func viewDidMoveToWindow() {
@@ -145,7 +160,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
                     modifierFlags: event.modifierFlags,
                     isTextInputFocused: isTextInputFocused,
                     leftDriveShortcut: self.leftDriveShortcut,
-                    rightDriveShortcut: self.rightDriveShortcut
+                    rightDriveShortcut: self.rightDriveShortcut,
+                    canCloseQuickView: self.canCloseQuickView?() ?? false
                 ) else {
                     return event
                 }
@@ -166,6 +182,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
                     self.onCycleTab?(-1)
                 case .deleteItems(let permanent):
                     self.onDelete?(permanent)
+                case .closeQuickView:
+                    self.onCloseQuickView?()
                 }
                 return nil
             }
