@@ -860,6 +860,7 @@ shortcuts.act.equalize_panels = Синхронизировать путь (от�
 shortcuts.act.open_in_right = Открыть курсор в правой панели
 shortcuts.act.open_in_left = Открыть курсор в левой панели
 shortcuts.act.toggle_hidden = Показать/скрыть скрытые файлы
+shortcuts.act.toggle_full_screen = Полноэкранный режим
 shortcuts.act.toggle_terminal = Показать/скрыть терминал
 shortcuts.act.new_terminal_tab = Новая вкладка терминала
 shortcuts.act.connect_server = Подключиться к серверу

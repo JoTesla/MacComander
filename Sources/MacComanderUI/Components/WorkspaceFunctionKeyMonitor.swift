@@ -6,6 +6,7 @@ import SwiftUI
 public enum WorkspaceFunctionKeyAction: Equatable, Sendable {
     case editFile
     case toggleTerminal
+    case toggleFullScreen
     case compareDirectories
     case selectLeftDrive
     case selectRightDrive
@@ -22,11 +23,13 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
     public let onCompareDirectories: () -> Void
     public let leftDriveShortcut: KeyShortcutSpec
     public let rightDriveShortcut: KeyShortcutSpec
+    public let toggleFullScreenShortcut: KeyShortcutSpec
     public let onSelectDrive: (PanelSide) -> Void
     public let onCycleTab: (Int) -> Void
     public let onDelete: (Bool) -> Void
     public let canCloseQuickView: () -> Bool
     public let onCloseQuickView: () -> Void
+    public let onToggleFullScreen: () -> Void
 
     public init(
         onEditFile: @escaping () -> Void,
@@ -34,22 +37,26 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         onCompareDirectories: @escaping () -> Void,
         leftDriveShortcut: KeyShortcutSpec = ShortcutAction.selectLeftDrive.defaultShortcut,
         rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut,
+        toggleFullScreenShortcut: KeyShortcutSpec = ShortcutAction.toggleFullScreen.defaultShortcut,
         onSelectDrive: @escaping (PanelSide) -> Void = { _ in },
         onCycleTab: @escaping (Int) -> Void = { _ in },
         onDelete: @escaping (Bool) -> Void = { _ in },
         canCloseQuickView: @escaping () -> Bool = { false },
-        onCloseQuickView: @escaping () -> Void = {}
+        onCloseQuickView: @escaping () -> Void = {},
+        onToggleFullScreen: @escaping () -> Void = {}
     ) {
         self.onEditFile = onEditFile
         self.onToggleTerminal = onToggleTerminal
         self.onCompareDirectories = onCompareDirectories
         self.leftDriveShortcut = leftDriveShortcut
         self.rightDriveShortcut = rightDriveShortcut
+        self.toggleFullScreenShortcut = toggleFullScreenShortcut
         self.onSelectDrive = onSelectDrive
         self.onCycleTab = onCycleTab
         self.onDelete = onDelete
         self.canCloseQuickView = canCloseQuickView
         self.onCloseQuickView = onCloseQuickView
+        self.onToggleFullScreen = onToggleFullScreen
     }
 
     /// Классифицирует нажатие функциональной или хоткей-клавиши с учётом модификаторов и фокуса текста.
@@ -60,6 +67,7 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         isTextInputFocused: Bool,
         leftDriveShortcut: KeyShortcutSpec = ShortcutAction.selectLeftDrive.defaultShortcut,
         rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut,
+        toggleFullScreenShortcut: KeyShortcutSpec = ShortcutAction.toggleFullScreen.defaultShortcut,
         canCloseQuickView: Bool = false
     ) -> WorkspaceFunctionKeyAction? {
         let relevantModifiers = modifierFlags.intersection([.command, .option, .control, .shift])
@@ -67,6 +75,18 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
 
         if relevantModifiers.isEmpty && (keyCode == 101 || scalar == UInt32(NSF9FunctionKey)) {
             return .toggleTerminal
+        }
+        let allowsFullScreenInText = toggleFullScreenShortcut.command
+            || toggleFullScreenShortcut.control
+            || toggleFullScreenShortcut.option
+            || toggleFullScreenShortcut.key.lowercased().hasPrefix("f")
+        if (!isTextInputFocused || allowsFullScreenInText),
+           toggleFullScreenShortcut.matches(
+               keyCode: keyCode,
+               charactersIgnoringModifiers: charactersIgnoringModifiers,
+               modifierFlags: modifierFlags
+           ) {
+            return .toggleFullScreen
         }
         guard !isTextInputFocused else { return nil }
         if canCloseQuickView && keyCode == 53 && relevantModifiers.isEmpty {
@@ -120,11 +140,13 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         view.onCompareDirectories = onCompareDirectories
         view.leftDriveShortcut = leftDriveShortcut
         view.rightDriveShortcut = rightDriveShortcut
+        view.toggleFullScreenShortcut = toggleFullScreenShortcut
         view.onSelectDrive = onSelectDrive
         view.onCycleTab = onCycleTab
         view.onDelete = onDelete
         view.canCloseQuickView = canCloseQuickView
         view.onCloseQuickView = onCloseQuickView
+        view.onToggleFullScreen = onToggleFullScreen
     }
 
     @MainActor
@@ -134,11 +156,13 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
         var onCompareDirectories: (() -> Void)?
         var leftDriveShortcut: KeyShortcutSpec = ShortcutAction.selectLeftDrive.defaultShortcut
         var rightDriveShortcut: KeyShortcutSpec = ShortcutAction.selectRightDrive.defaultShortcut
+        var toggleFullScreenShortcut: KeyShortcutSpec = ShortcutAction.toggleFullScreen.defaultShortcut
         var onSelectDrive: ((PanelSide) -> Void)?
         var onCycleTab: ((Int) -> Void)?
         var onDelete: ((Bool) -> Void)?
         var canCloseQuickView: (() -> Bool)?
         var onCloseQuickView: (() -> Void)?
+        var onToggleFullScreen: (() -> Void)?
         private nonisolated(unsafe) var eventMonitor: Any?
 
         public override func viewDidMoveToWindow() {
@@ -161,6 +185,7 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
                     isTextInputFocused: isTextInputFocused,
                     leftDriveShortcut: self.leftDriveShortcut,
                     rightDriveShortcut: self.rightDriveShortcut,
+                    toggleFullScreenShortcut: self.toggleFullScreenShortcut,
                     canCloseQuickView: self.canCloseQuickView?() ?? false
                 ) else {
                     return event
@@ -170,6 +195,8 @@ public struct WorkspaceFunctionKeyMonitor: NSViewRepresentable {
                     self.onEditFile?()
                 case .toggleTerminal:
                     self.onToggleTerminal?()
+                case .toggleFullScreen:
+                    self.onToggleFullScreen?()
                 case .compareDirectories:
                     self.onCompareDirectories?()
                 case .selectLeftDrive:

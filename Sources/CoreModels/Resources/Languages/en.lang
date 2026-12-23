@@ -860,6 +860,7 @@ shortcuts.act.equalize_panels = Sync path (open in other panel)
 shortcuts.act.open_in_right = Open cursor in right panel
 shortcuts.act.open_in_left = Open cursor in left panel
 shortcuts.act.toggle_hidden = Toggle hidden files
+shortcuts.act.toggle_full_screen = Toggle Full Screen
 shortcuts.act.toggle_terminal = Toggle terminal
 shortcuts.act.new_terminal_tab = New terminal tab
 shortcuts.act.connect_server = Connect to server

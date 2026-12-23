@@ -18,6 +18,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
     case openCursorInRightPanel
     case openCursorInLeftPanel
     case toggleHiddenFiles
+    case toggleFullScreen
     case toggleTerminal
     case newTerminalTab
     case connectServer
@@ -39,7 +40,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         case .scrollToTop, .scrollToBottom, .pageUp, .pageDown: return .navigation
         case .selectLeftDrive, .selectRightDrive: return .drives
         case .activateLeftPanel, .activateRightPanel, .equalizePanels,
-             .openCursorInRightPanel, .openCursorInLeftPanel, .toggleHiddenFiles:
+             .openCursorInRightPanel, .openCursorInLeftPanel, .toggleHiddenFiles, .toggleFullScreen:
             return .panels
         case .toggleTerminal, .newTerminalTab: return .terminal
         case .connectServer, .advancedSearch, .quickFilter,
@@ -49,7 +50,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         }
     }
 
-    public var allowsModifierlessSpecialKey: Bool { category == .navigation }
+    public var allowsModifierlessSpecialKey: Bool { category == .navigation || self == .toggleFullScreen }
 
     public static func actions(in category: ShortcutCategory) -> [ShortcutAction] {
         allCases.filter { $0.category == category }
@@ -72,6 +73,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         case .openCursorInRightPanel: return L10n.t("shortcuts.act.open_in_right", "Открыть курсор в правой панели")
         case .openCursorInLeftPanel: return L10n.t("shortcuts.act.open_in_left", "Открыть курсор в левой панели")
         case .toggleHiddenFiles: return L10n.t("shortcuts.act.toggle_hidden", "Показать/скрыть скрытые файлы")
+        case .toggleFullScreen: return L10n.t("shortcuts.act.toggle_full_screen", "Полноэкранный режим")
         case .toggleTerminal: return L10n.t("shortcuts.act.toggle_terminal", "Показать/скрыть терминал")
         case .newTerminalTab: return L10n.t("shortcuts.act.new_terminal_tab", "Новая вкладка терминала")
         case .connectServer: return L10n.t("shortcuts.act.connect_server", "Подключиться к серверу")
@@ -104,6 +106,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         case .openCursorInRightPanel: return KeyShortcutSpec(key: "right", command: true)
         case .openCursorInLeftPanel: return KeyShortcutSpec(key: "left", command: true)
         case .toggleHiddenFiles: return KeyShortcutSpec(key: ".", command: true)
+        case .toggleFullScreen: return KeyShortcutSpec(key: "f", command: true, control: true)
         case .toggleTerminal: return KeyShortcutSpec(key: "o", command: false, control: true)
         case .newTerminalTab: return KeyShortcutSpec(key: "t", command: true, option: true)
         case .connectServer: return KeyShortcutSpec(key: "k", command: true)

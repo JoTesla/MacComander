@@ -5,7 +5,7 @@ import Testing
 
 @Suite("Shortcuts Catalog Tests", .serialized)
 struct ShortcutsCatalogTests {
-    @Test("Все 27 настраиваемых команд уникальны, без конфликтов и без Cmd+,")
+    @Test("Все 28 настраиваемых команд уникальны, без конфликтов и без Cmd+,")
     @MainActor
     func customizableCatalogCompletenessAndNoConflicts() throws {
         let suiteName = "MC-ShortcutsCatalog-\(UUID().uuidString)"
@@ -14,9 +14,12 @@ struct ShortcutsCatalogTests {
 
         let settings = AppSettingsStore(defaults: defaults, storageKey: "test.shortcuts.catalog")
 
-        #expect(ShortcutAction.allCases.count == 27)
+        #expect(ShortcutAction.allCases.count == 28)
         #expect(ShortcutAction.actions(in: .tabs).count == 3)
         #expect(ShortcutAction.actions(in: .navigation).count == 4)
+        #expect(ShortcutAction.toggleFullScreen.category == .panels)
+        #expect(ShortcutAction.toggleFullScreen.defaultShortcut == KeyShortcutSpec(key: "f", command: true, control: true))
+        #expect(ShortcutAction.toggleFullScreen.allowsModifierlessSpecialKey == true)
         #expect(settings.shortcutConflicts().isEmpty)
 
         #expect(ShortcutAction.newTerminalTab.defaultShortcut == KeyShortcutSpec(key: "t", command: true, option: true))

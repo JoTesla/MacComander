@@ -93,6 +93,7 @@ public struct WorkspaceRootView: View {
             onCompareDirectories: triggerCompareDirectories,
             leftDriveShortcut: settings.selectLeftDriveShortcut,
             rightDriveShortcut: settings.selectRightDriveShortcut,
+            toggleFullScreenShortcut: settings.shortcut(for: .toggleFullScreen),
             onSelectDrive: { PanelDrivePickerPresenter.present(for: $0, workspace: workspace, tools: tools, anchors: driveAnchors) },
             onCycleTab: { delta in
                 delta >= 0 ? workspace.activePane.selectNextTab() : workspace.activePane.selectPreviousTab()
@@ -105,7 +106,10 @@ public struct WorkspaceRootView: View {
                     && pane.quickFilterText.isEmpty
                     && pane.calculatingSizeIDs.isEmpty
             },
-            onCloseQuickView: { tools.closeQuickView() }
+            onCloseQuickView: { tools.closeQuickView() },
+            onToggleFullScreen: {
+                (NSApp.keyWindow ?? NSApp.windows.first { $0.identifier?.rawValue == "MacComanderMainWindow" })?.toggleFullScreen(nil)
+            }
         ))
         .overlay(alignment: .bottom) {
             WorkspaceNotificationBanner(
@@ -143,6 +147,7 @@ public struct WorkspaceRootView: View {
             activeTheme: settings.activeTheme
         )
         .workspaceUpdateOverlay(updater: settings.updater, onOpenSettings: { openWindow(id: SettingsWindowPersistence.windowID) })
+        .syncFullScreenMenuShortcut(with: settings)
     }
 
     private func panelCard(side: PanelSide, pane: FilePaneViewModel) -> some View {

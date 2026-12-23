@@ -106,6 +106,36 @@ public struct KeyShortcutSpec: Codable, Sendable, Equatable, Hashable {
         return mods
     }
 
+    public var appKitKeyEquivalent: String {
+        switch key.lowercased() {
+        case "home": return String(UnicodeScalar(NSHomeFunctionKey)!)
+        case "end": return String(UnicodeScalar(NSEndFunctionKey)!)
+        case "pageup": return String(UnicodeScalar(NSPageUpFunctionKey)!)
+        case "pagedown": return String(UnicodeScalar(NSPageDownFunctionKey)!)
+        case "up": return String(UnicodeScalar(NSUpArrowFunctionKey)!)
+        case "down": return String(UnicodeScalar(NSDownArrowFunctionKey)!)
+        case "left": return String(UnicodeScalar(NSLeftArrowFunctionKey)!)
+        case "right": return String(UnicodeScalar(NSRightArrowFunctionKey)!)
+        case let k where k.hasPrefix("f"):
+            if let num = Int(k.dropFirst()), (1...12).contains(num),
+               let scalar = UnicodeScalar(NSF1FunctionKey + num - 1) {
+                return String(scalar)
+            }
+            return k
+        default:
+            return key.lowercased()
+        }
+    }
+
+    public var appKitModifierMask: NSEvent.ModifierFlags {
+        var mods: NSEvent.ModifierFlags = []
+        if command { mods.insert(.command) }
+        if shift { mods.insert(.shift) }
+        if option { mods.insert(.option) }
+        if control { mods.insert(.control) }
+        return mods
+    }
+
     public func matches(
         keyCode: UInt16,
         charactersIgnoringModifiers: String?,
