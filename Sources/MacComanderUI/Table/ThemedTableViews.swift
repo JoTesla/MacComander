@@ -3,8 +3,16 @@ import CoreModels
 
 /// Тематизированная строка `NSTableView` с поддержкой курсора активной/неактивной панели и отмеченных элементов.
 public final class ThemedTableRowView: NSTableRowView {
-    public var theme: AppColorTheme = .macComanderAdaptive
-    public var isActivePanel: Bool = true
+    public var theme: AppColorTheme = .macComanderAdaptive {
+        didSet {
+            if oldValue != theme { CursorRowTextContrastUpdater.refresh(rowView: self) }
+        }
+    }
+    public var isActivePanel: Bool = true {
+        didSet {
+            if oldValue != isActivePanel { CursorRowTextContrastUpdater.refresh(rowView: self) }
+        }
+    }
     public var isMarkedItem: Bool = false
     public var isCalculatingSize: Bool = false
     public var sizeBarFraction: CGFloat = 0 {
@@ -38,6 +46,22 @@ public final class ThemedTableRowView: NSTableRowView {
         isCalculatingSize = false
         sizeBarFraction = 0
         RowProgressShimmer.update(on: self, isActive: false, accentColor: .controlAccentColor)
+    }
+
+    public override var isSelected: Bool {
+        didSet {
+            if oldValue != isSelected { CursorRowTextContrastUpdater.refresh(rowView: self) }
+        }
+    }
+
+    public override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        CursorRowTextContrastUpdater.refresh(rowView: self)
+    }
+
+    public override func didAddSubview(_ subview: NSView) {
+        super.didAddSubview(subview)
+        if isSelected { CursorRowTextContrastUpdater.refresh(rowView: self) }
     }
 
     public override var interiorBackgroundStyle: NSView.BackgroundStyle {

@@ -17,6 +17,8 @@ enum FileTableCellFactory {
         tableColumn: NSTableColumn,
         item: FileItem,
         isSelected: Bool,
+        isCursor: Bool = false,
+        isActivePanel: Bool = true,
         scale: InterfaceScale,
         quickFilterText: String,
         theme: AppColorTheme
@@ -28,7 +30,22 @@ enum FileTableCellFactory {
         let font: NSFont = (id.rawValue == "permissions" || id.rawValue == "size")
             ? .monospacedDigitSystemFont(ofSize: max(10, fontSize - 1), weight: isSelected ? .semibold : .regular)
             : .systemFont(ofSize: fontSize, weight: isSelected ? .semibold : .regular)
-        let color = textColor(for: item, isSelected: isSelected, theme: theme)
+        let baseColor = textColor(for: item, isSelected: isSelected, theme: theme)
+        let hasCursorFill = isCursor && (!theme.isAdaptiveSystemDefault || isActivePanel)
+        let color = hasCursorFill
+            ? CursorRowTextContrastUpdater.resolvedColor(
+                baseColor: baseColor,
+                theme: theme,
+                isActivePanel: isActivePanel,
+                appearance: tableView.effectiveAppearance
+            )
+            : baseColor
+        if let contrastCell = cell as? FileTableCellView {
+            contrastCell.baseTextColor = baseColor
+            contrastCell.isNameColumn = (id.rawValue == "name")
+            contrastCell.rawNameText = item.name
+            contrastCell.quickFilterQuery = quickFilterText
+        }
         cell.clipsToBounds = true
         if let tf = cell.textField {
             tf.font = font

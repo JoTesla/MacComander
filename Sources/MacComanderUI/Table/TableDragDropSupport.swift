@@ -5,7 +5,7 @@ import CoreModels
 @MainActor
 enum TableDragDropSupport {
     static func makeCell(identifier: NSUserInterfaceItemIdentifier, fontSize: CGFloat) -> NSTableCellView {
-        let cell = NSTableCellView(frame: NSRect(x: 0, y: 0, width: 120, height: 24))
+        let cell = FileTableCellView(frame: NSRect(x: 0, y: 0, width: 120, height: 24))
         cell.autoresizingMask = [.width, .height]
         cell.identifier = identifier
         cell.clipsToBounds = true

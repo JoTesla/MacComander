@@ -138,12 +138,15 @@ final class FileGridCollectionItem: NSCollectionViewItem {
         iconHeightConstraint?.constant = targetIconSize
         iconView.image = FileIconCache.shared.icon(for: item, size: targetIconSize)
 
-        let baseColor: NSColor
-        if isCursor && isActivePanel && theme.isAdaptiveSystemDefault {
-            baseColor = .white
-        } else {
-            baseColor = FileTableCellFactory.textColor(for: item, isSelected: isSelectedItem, theme: theme)
-        }
+        let rawColor = FileTableCellFactory.textColor(for: item, isSelected: isSelectedItem, theme: theme)
+        let baseColor = isCursor
+            ? CursorRowTextContrastUpdater.resolvedColor(
+                baseColor: rawColor,
+                theme: theme,
+                isActivePanel: isActivePanel,
+                appearance: view.effectiveAppearance
+            )
+            : rawColor
 
         let fontSize = mode == .brief ? CGFloat(scale.fontSize) : CGFloat(max(11, scale.fontSize - 1))
         let font = NSFont.systemFont(ofSize: fontSize, weight: item.isDirectory ? .medium : .regular)

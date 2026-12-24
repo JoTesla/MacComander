@@ -204,6 +204,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
                 let color = FileTableCellFactory.textColor(for: original, isSelected: selected, theme: parent.theme)
                 let font = NSFont.systemFont(ofSize: parent.scale.fontSize, weight: selected ? .semibold : .regular)
                 field.attributedStringValue = CommanderTableView.highlightedName(original.name, query: parent.pane.quickFilterText, baseColor: color, font: font)
+                if let tv = tableView, let row = parent.pane.visibleItems.firstIndex(where: { $0.id == original.id }) { CursorRowTextContrastUpdater.refreshRow(at: row, in: tv) }
             }
             tableView?.window?.makeFirstResponder(tableView)
             return true
@@ -286,7 +287,7 @@ public struct FileTableViewRepresentable: NSViewRepresentable {
         public func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
             guard let tableColumn, parent.pane.visibleItems.indices.contains(row) else { return nil }
             let item = parent.pane.visibleItems[row]
-            return FileTableCellFactory.makeOrConfigureCell(tableView: tableView, owner: self, tableColumn: tableColumn, item: item, isSelected: parent.pane.selectedIDs.contains(item.id), scale: parent.scale, quickFilterText: parent.pane.quickFilterText, theme: parent.theme)
+            return FileTableCellFactory.makeOrConfigureCell(tableView: tableView, owner: self, tableColumn: tableColumn, item: item, isSelected: parent.pane.selectedIDs.contains(item.id), isCursor: tableView.selectedRow == row || parent.pane.cursorID == item.id, isActivePanel: parent.isActivePanel, scale: parent.scale, quickFilterText: parent.pane.quickFilterText, theme: parent.theme)
         }
     }
 }
