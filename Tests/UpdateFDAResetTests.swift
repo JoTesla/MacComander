@@ -115,9 +115,9 @@ struct UpdateFDAResetTests {
         #expect(defaults.string(forKey: "com.maccomander.updater.lastSeenVersion") == "1.3.2")
     }
 
-    @Test("Обновление версии при слетевшем FDA показывает баннер и ровно один раз сбрасывает TCC и открывает настройки")
+    @Test("Обновление версии при слетевшем FDA показывает баннер, но не сбрасывает TCC и не открывает настройки автоматически")
     @MainActor
-    func versionUpdateWithLostFDAAutoOpensSettingsOnce() {
+    func versionUpdateWithLostFDAShowsBannerWithoutAutoOpen() {
         let (defaults, suite) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
 
@@ -130,21 +130,20 @@ struct UpdateFDAResetTests {
         newCoord1.verifyFullDiskAccessOnLaunch()
 
         #expect(newCoord1.isFullDiskAccessResetBannerVisible)
-        #expect(fda.resetCalls == 1)
-        #expect(fda.openCalls == 1)
+        #expect(fda.resetCalls == 0)
+        #expect(fda.openCalls == 0)
 
-        // Повторный запуск той же версии 1.3.3 показывает баннер, но не открывает Системные настройки снова.
         let newCoord2 = makeCoordinator(version: SemanticVersion(major: 1, minor: 3, patch: 3), defaults: defaults, fda: fda)
         newCoord2.verifyFullDiskAccessOnLaunch()
 
         #expect(newCoord2.isFullDiskAccessResetBannerVisible)
-        #expect(fda.resetCalls == 1)
-        #expect(fda.openCalls == 1)
+        #expect(fda.resetCalls == 0)
+        #expect(fda.openCalls == 0)
     }
 
-    @Test("Флаг markPendingFDACheckBeforeInstallIfGranted вызывает автосброс и открытие настроек даже без lastSeenVersion")
+    @Test("Флаг markPendingFDACheckBeforeInstallIfGranted показывает баннер без автооткрытия и очищается по кнопке")
     @MainActor
-    func pendingFlagBeforeInstallTriggersAutoRecovery() {
+    func pendingFlagBeforeInstallShowsBannerUntilManualAction() {
         let (defaults, suite) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
 
@@ -157,8 +156,13 @@ struct UpdateFDAResetTests {
         postUpdateCoord.verifyFullDiskAccessOnLaunch()
 
         #expect(postUpdateCoord.isFullDiskAccessResetBannerVisible)
+        #expect(fda.resetCalls == 0)
+        #expect(fda.openCalls == 0)
+
+        postUpdateCoord.resetAndOpenFullDiskAccessSettings()
         #expect(fda.resetCalls == 1)
         #expect(fda.openCalls == 1)
+        #expect(!defaults.bool(forKey: "com.maccomander.fda.pendingPostUpdateCheck"))
     }
 
     @Test("Возврат из Системных настроек после выдачи FDA автоматически скрывает баннер")
@@ -207,9 +211,9 @@ struct UpdateFDAResetTests {
         #expect(!coord.isFullDiskAccessResetBannerVisible)
     }
 
-    @Test("Переустановка той же версии с новым mtime бинарника однократно сбрасывает TCC и открывает настройки")
+    @Test("Переустановка той же версии с новым mtime бинарника показывает баннер без автооткрытия настроек")
     @MainActor
-    func reinstallSameVersionWithNewExecutableStampTriggersAutoRecovery() {
+    func reinstallSameVersionWithNewExecutableStampShowsBannerWithoutAutoOpen() {
         let (defaults, suite) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
 
@@ -232,12 +236,11 @@ struct UpdateFDAResetTests {
         )
         reinstall.verifyFullDiskAccessOnLaunch()
         #expect(reinstall.isFullDiskAccessResetBannerVisible)
-        #expect(fda.resetCalls == 1)
-        #expect(fda.openCalls == 1)
+        #expect(fda.resetCalls == 0)
+        #expect(fda.openCalls == 0)
 
-        // Повторный запуск того же переустановленного бинарника больше не открывает настройки.
         reinstall.verifyFullDiskAccessOnLaunch()
-        #expect(fda.resetCalls == 1)
-        #expect(fda.openCalls == 1)
+        #expect(fda.resetCalls == 0)
+        #expect(fda.openCalls == 0)
     }
 }
