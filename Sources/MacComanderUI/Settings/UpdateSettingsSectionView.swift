@@ -71,21 +71,40 @@ public struct UpdateSettingsSectionView: View {
                     .padding(.top, 2)
                 }
 
-                Divider()
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(L10n.t("settings.updates.manual_hint", "Если автоматическая проверка недоступна, можно скачать свежую версию вручную:"))
-                        .font(.system(size: interfaceScale.captionFontSize))
-                        .foregroundStyle(theme.resolvedSecondaryText)
-                    HStack(spacing: 12) {
-                        Link(destination: AboutAppInfo.githubReleasesURL) {
-                            Label(L10n.t("settings.updates.open_releases", "Релизы на GitHub"), systemImage: "tag")
-                        }
-                        Link(destination: AboutAppInfo.latestDMGDownloadURL) {
-                            Label(L10n.t("settings.updates.download_dmg", "Скачать последний DMG"), systemImage: "arrow.down.circle")
-                        }
-                    }
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(
+                        L10n.t("settings.updates.manual_hint", "Если автоматическая проверка недоступна, откройте страницу в браузере:"),
+                        systemImage: "globe"
+                    )
                     .font(.system(size: interfaceScale.captionFontSize))
+                    .foregroundStyle(theme.resolvedSecondaryText)
+                    HStack(spacing: 16) {
+                        BrowserHyperlinkView(
+                            title: L10n.t("settings.updates.open_releases", "Релизы на GitHub"),
+                            systemImage: "tag",
+                            url: AboutAppInfo.githubReleasesURL,
+                            accentColor: theme.resolvedAccentColor,
+                            fontSize: interfaceScale.captionFontSize
+                        )
+                        BrowserHyperlinkView(
+                            title: L10n.t("settings.updates.download_dmg", "Скачать последний DMG"),
+                            systemImage: "arrow.down.circle",
+                            url: AboutAppInfo.latestDMGDownloadURL,
+                            accentColor: theme.resolvedAccentColor,
+                            fontSize: interfaceScale.captionFontSize
+                        )
+                    }
                 }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(theme.resolvedSecondaryText.opacity(0.06))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(theme.isAdaptiveSystemDefault ? Color(nsColor: .separatorColor) : theme.borderColor.swiftUIColor, lineWidth: 1)
+                )
             }
 
             Section(L10n.t("settings.updates.options_section", "Параметры автообновления")) {

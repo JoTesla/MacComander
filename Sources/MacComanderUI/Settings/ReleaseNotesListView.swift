@@ -1,5 +1,53 @@
+import AppKit
 import CoreModels
 import SwiftUI
+
+@MainActor
+private final class HyperlinkHoverState: ObservableObject {
+    @Published var isHovered = false
+}
+
+/// Гиперссылка для внешнего перехода в браузер (подчёркивание, стрелка, курсор руки).
+struct BrowserHyperlinkView: View {
+    let title: String
+    let systemImage: String
+    let url: URL
+    let accentColor: Color
+    var fontSize: CGFloat = 12
+    @StateObject private var hoverState = HyperlinkHoverState()
+
+    var body: some View {
+        Link(destination: url) {
+            HStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.system(size: max(10, fontSize - 1)))
+                Text(title)
+                    .underline()
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: max(8, fontSize - 3), weight: .semibold))
+                    .opacity(0.8)
+            }
+            .font(.system(size: fontSize))
+            .foregroundStyle(hoverState.isHovered ? accentColor.opacity(0.82) : accentColor)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            if hovering && !hoverState.isHovered {
+                hoverState.isHovered = true
+                NSCursor.pointingHand.push()
+            } else if !hovering && hoverState.isHovered {
+                hoverState.isHovered = false
+                NSCursor.pop()
+            }
+        }
+        .onDisappear {
+            if hoverState.isHovered {
+                NSCursor.pop()
+                hoverState.isHovered = false
+            }
+        }
+    }
+}
 
 /// Форматирует заметки о релизе GitHub Releases для компактного показа пользователю.
 public enum ReleaseNotesFormatter {

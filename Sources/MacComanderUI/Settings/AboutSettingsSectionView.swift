@@ -196,25 +196,45 @@ struct AboutSettingsSectionView: View {
                         }
                     }
 
-                    HStack(spacing: 10) {
-                        Button {
-                            NSWorkspace.shared.open(AboutAppInfo.githubRepoURL)
-                        } label: {
-                            Label(L10n.t("about.open_github", "Открыть GitHub"), systemImage: "chevron.left.forwardslash.chevron.right")
-                        }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(L10n.t("about.browser_links_title", "Откроется в браузере"), systemImage: "globe")
+                            .font(.system(size: interfaceScale.captionFontSize))
+                            .foregroundStyle(theme.resolvedSecondaryText)
 
-                        Button {
-                            NSWorkspace.shared.open(AboutAppInfo.githubReleasesURL)
-                        } label: {
-                            Label(L10n.t("about.open_releases", "Релизы на GitHub"), systemImage: "tag")
-                        }
-
-                        Button {
-                            NSWorkspace.shared.open(AboutAppInfo.latestDMGDownloadURL)
-                        } label: {
-                            Label(L10n.t("about.download_latest_dmg", "Скачать последний DMG"), systemImage: "arrow.down.circle")
+                        HStack(spacing: 16) {
+                            BrowserHyperlinkView(
+                                title: L10n.t("about.open_github", "Открыть GitHub"),
+                                systemImage: "chevron.left.forwardslash.chevron.right",
+                                url: AboutAppInfo.githubRepoURL,
+                                accentColor: theme.resolvedAccentColor,
+                                fontSize: interfaceScale.captionFontSize
+                            )
+                            BrowserHyperlinkView(
+                                title: L10n.t("about.open_releases", "Релизы на GitHub"),
+                                systemImage: "tag",
+                                url: AboutAppInfo.githubReleasesURL,
+                                accentColor: theme.resolvedAccentColor,
+                                fontSize: interfaceScale.captionFontSize
+                            )
+                            BrowserHyperlinkView(
+                                title: L10n.t("about.download_latest_dmg", "Скачать последний DMG"),
+                                systemImage: "arrow.down.circle",
+                                url: AboutAppInfo.latestDMGDownloadURL,
+                                accentColor: theme.resolvedAccentColor,
+                                fontSize: interfaceScale.captionFontSize
+                            )
                         }
                     }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(theme.resolvedSecondaryText.opacity(0.06))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(theme.isAdaptiveSystemDefault ? Color(nsColor: .separatorColor) : theme.borderColor.swiftUIColor, lineWidth: 1)
+                    )
                 }
 
                 if let msg = feedback.copiedMessage {
