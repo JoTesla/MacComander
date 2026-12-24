@@ -10,6 +10,8 @@ struct AboutSettingsTests {
         #expect(AboutAppInfo.contactEmail == "jofagoth@gmail.com")
         #expect(AboutAppInfo.githubRepoURL.absoluteString == "https://github.com/JoTesla/MacComander")
         #expect(AboutAppInfo.githubIssuesURL.absoluteString == "https://github.com/JoTesla/MacComander/issues/new")
+        #expect(AboutAppInfo.githubReleasesURL.absoluteString == "https://github.com/JoTesla/MacComander/releases")
+        #expect(AboutAppInfo.latestDMGDownloadURL.absoluteString == "https://github.com/JoTesla/MacComander/releases/latest/download/MacComander.dmg")
 
         let summary = AboutAppInfo.diagnosticSummary(
             appVersion: "1.3.3",

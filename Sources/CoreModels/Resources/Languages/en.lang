@@ -247,12 +247,17 @@ settings.permissions.disk_hint = Turning this on opens Full Disk Access in Syste
 
 # --- Settings: About ---
 about.open_github = Open GitHub
+about.open_releases = GitHub Releases
+about.download_latest_dmg = Download Latest DMG
 about.report_issue = Report an Issue on GitHub
 about.write_email = Send Email
 about.copy_email = Copy Email
 about.email_copied = Email copied
 about.copy_diag = Copy Diagnostics
 about.diag_copied = Copied
+settings.updates.manual_hint = If automatic updates are unavailable, you can download the latest version manually:
+settings.updates.open_releases = GitHub Releases
+settings.updates.download_dmg = Download Latest DMG
 
 # --- Disk Space Analyzer ---
 analyzer.window_title = Disk Space Analyzer — MacComander

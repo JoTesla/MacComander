@@ -43,18 +43,32 @@ public protocol UpdateHTTPTransport: Sendable {
     func download(from url: URL, to destinationURL: URL, onProgress: @escaping @Sendable (Double) -> Void) async throws
 }
 
-/// Системный сетевой транспорт поверх `URLSession.shared`.
+/// Системный сетевой транспорт поверх одноразовых `URLSession.ephemeral` без переиспользования битых HTTP/2-сокетов.
 public final class URLSessionUpdateTransport: UpdateHTTPTransport {
     public init() {}
 
+    private static func makeEphemeralSession(resourceTimeout: TimeInterval) -> URLSession {
+        let config = URLSessionConfiguration.ephemeral
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.urlCache = nil
+        config.waitsForConnectivity = false
+        config.timeoutIntervalForRequest = 20
+        config.timeoutIntervalForResource = resourceTimeout
+        return URLSession(configuration: config)
+    }
+
     public func data(for request: URLRequest) async throws -> (Data, URLResponse) {
-        try await URLSession.shared.data(for: request)
+        let session = Self.makeEphemeralSession(resourceTimeout: max(30, request.timeoutInterval))
+        defer { session.finishTasksAndInvalidate() }
+        return try await session.data(for: request)
     }
 
     public func download(from url: URL, to destinationURL: URL, onProgress: @escaping @Sendable (Double) -> Void) async throws {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 120)
         request.setValue("MacComander-Updater", forHTTPHeaderField: "User-Agent")
-        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        let session = Self.makeEphemeralSession(resourceTimeout: 180)
+        defer { session.finishTasksAndInvalidate() }
+        let (bytes, response) = try await session.bytes(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             throw AppUpdateError.httpError(http.statusCode)
         }
@@ -114,11 +128,49 @@ public final class GitHubReleaseClient: Sendable {
     public let owner: String
     public let repo: String
     private let transport: any UpdateHTTPTransport
+    private let maxRetryAttempts: Int
+    private let retryBaseDelayNanoseconds: UInt64
 
-    public init(owner: String = "JoTesla", repo: String = "MacComander", transport: any UpdateHTTPTransport = URLSessionUpdateTransport()) {
+    public init(
+        owner: String = "JoTesla",
+        repo: String = "MacComander",
+        transport: any UpdateHTTPTransport = URLSessionUpdateTransport(),
+        maxRetryAttempts: Int = 3,
+        retryBaseDelayNanoseconds: UInt64 = 400_000_000
+    ) {
         self.owner = owner
         self.repo = repo
         self.transport = transport
+        self.maxRetryAttempts = max(1, maxRetryAttempts)
+        self.retryBaseDelayNanoseconds = retryBaseDelayNanoseconds
+    }
+
+    private static func isTransientNetworkError(_ error: Error) -> Bool {
+        guard let urlError = error as? URLError else { return false }
+        switch urlError.code {
+        case .networkConnectionLost, .timedOut, .cannotConnectToHost, .dnsLookupFailed, .secureConnectionFailed:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func performWithTransientRetry<T>(_ operation: () async throws -> T) async throws -> T {
+        var attempt = 1
+        while true {
+            try Task.checkCancellation()
+            do {
+                return try await operation()
+            } catch {
+                guard attempt < maxRetryAttempts, Self.isTransientNetworkError(error) else {
+                    throw error
+                }
+                if retryBaseDelayNanoseconds > 0 {
+                    try await Task.sleep(nanoseconds: retryBaseDelayNanoseconds * UInt64(attempt))
+                }
+                attempt += 1
+            }
+        }
     }
 
     /// Получает информацию о последнем стабильном релизе с GitHub.
@@ -130,7 +182,7 @@ public final class GitHubReleaseClient: Sendable {
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("MacComander-Updater", forHTTPHeaderField: "User-Agent")
 
-        let (data, response) = try await transport.data(for: request)
+        let (data, response) = try await performWithTransientRetry { try await transport.data(for: request) }
         guard let http = response as? HTTPURLResponse else { throw AppUpdateError.invalidReleaseResponse }
         guard (200...299).contains(http.statusCode) else { throw AppUpdateError.httpError(http.statusCode) }
         guard let dto = try? JSONDecoder().decode(GitHubReleaseDTO.self, from: data) else {
@@ -177,15 +229,17 @@ public final class GitHubReleaseClient: Sendable {
     ) async throws -> URL {
         try FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
         let dmgURL = stagingDir.appendingPathComponent(release.dmgFileName)
-        if FileManager.default.fileExists(atPath: dmgURL.path) {
-            try? FileManager.default.removeItem(at: dmgURL)
+        try await performWithTransientRetry {
+            if FileManager.default.fileExists(atPath: dmgURL.path) {
+                try? FileManager.default.removeItem(at: dmgURL)
+            }
+            try await transport.download(from: release.dmgDownloadURL, to: dmgURL, onProgress: onProgress)
         }
-        try await transport.download(from: release.dmgDownloadURL, to: dmgURL, onProgress: onProgress)
 
         if let checksumsURL = release.checksumsDownloadURL {
             var req = URLRequest(url: checksumsURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
             req.setValue("MacComander-Updater", forHTTPHeaderField: "User-Agent")
-            let (data, response) = try await transport.data(for: req)
+            let (data, response) = try await performWithTransientRetry { try await transport.data(for: req) }
             if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
                 throw AppUpdateError.httpError(http.statusCode)
             }

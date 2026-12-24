@@ -45,6 +45,8 @@ public struct AboutAppInfo: Sendable {
     public static let licenseName = "MIT License"
     public static let githubRepoURL = URL(string: "https://github.com/JoTesla/MacComander")!
     public static let githubIssuesURL = URL(string: "https://github.com/JoTesla/MacComander/issues/new")!
+    public static let githubReleasesURL = URL(string: "https://github.com/JoTesla/MacComander/releases")!
+    public static let latestDMGDownloadURL = URL(string: "https://github.com/JoTesla/MacComander/releases/latest/download/MacComander.dmg")!
 
     public static func currentArchitecture() -> String {
         #if arch(arm64)
@@ -175,27 +177,43 @@ struct AboutSettingsSectionView: View {
                     .font(.system(size: interfaceScale.captionFontSize))
                     .foregroundStyle(theme.resolvedSecondaryText)
 
-                HStack(spacing: 10) {
-                    Button {
-                        if let url = AboutAppInfo.mailtoURL(appVersion: appVersion) {
-                            NSWorkspace.shared.open(url)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        Button {
+                            if let url = AboutAppInfo.mailtoURL(appVersion: appVersion) {
+                                NSWorkspace.shared.open(url)
+                            }
+                        } label: {
+                            Label(L10n.t("about.write_email", "Написать на email"), systemImage: "envelope")
                         }
-                    } label: {
-                        Label(L10n.t("about.write_email", "Написать на email"), systemImage: "envelope")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(theme.resolvedAccentColor)
+                        .buttonStyle(.borderedProminent)
+                        .tint(theme.resolvedAccentColor)
 
-                    Button {
-                        NSWorkspace.shared.open(AboutAppInfo.githubIssuesURL)
-                    } label: {
-                        Label(L10n.t("about.report_issue", "Сообщить об ошибке на GitHub"), systemImage: "exclamationmark.bubble")
+                        Button {
+                            NSWorkspace.shared.open(AboutAppInfo.githubIssuesURL)
+                        } label: {
+                            Label(L10n.t("about.report_issue", "Сообщить об ошибке на GitHub"), systemImage: "exclamationmark.bubble")
+                        }
                     }
 
-                    Button {
-                        NSWorkspace.shared.open(AboutAppInfo.githubRepoURL)
-                    } label: {
-                        Label(L10n.t("about.open_github", "Открыть GitHub"), systemImage: "chevron.left.forwardslash.chevron.right")
+                    HStack(spacing: 10) {
+                        Button {
+                            NSWorkspace.shared.open(AboutAppInfo.githubRepoURL)
+                        } label: {
+                            Label(L10n.t("about.open_github", "Открыть GitHub"), systemImage: "chevron.left.forwardslash.chevron.right")
+                        }
+
+                        Button {
+                            NSWorkspace.shared.open(AboutAppInfo.githubReleasesURL)
+                        } label: {
+                            Label(L10n.t("about.open_releases", "Релизы на GitHub"), systemImage: "tag")
+                        }
+
+                        Button {
+                            NSWorkspace.shared.open(AboutAppInfo.latestDMGDownloadURL)
+                        } label: {
+                            Label(L10n.t("about.download_latest_dmg", "Скачать последний DMG"), systemImage: "arrow.down.circle")
+                        }
                     }
                 }
 

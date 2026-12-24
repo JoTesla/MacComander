@@ -247,12 +247,17 @@ settings.permissions.disk_hint = Включение открывает разд�
 
 # --- Настройки: О программе ---
 about.open_github = Открыть GitHub
+about.open_releases = Релизы на GitHub
+about.download_latest_dmg = Скачать последний DMG
 about.report_issue = Сообщить об ошибке на GitHub
 about.write_email = Написать на email
 about.copy_email = Скопировать email
 about.email_copied = Email скопирован
 about.copy_diag = Скопировать диагностику
 about.diag_copied = Скопировано
+settings.updates.manual_hint = Если автоматическая проверка недоступна, можно скачать свежую версию вручную:
+settings.updates.open_releases = Релизы на GitHub
+settings.updates.download_dmg = Скачать последний DMG
 
 # --- Окно анализатора диска ---
 analyzer.window_title = Анализатор диска — MacComander
